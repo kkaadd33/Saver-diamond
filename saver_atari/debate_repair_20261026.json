@@ -1,0 +1,595 @@
+{
+  "summary": "Six role experts propose repair ideas for SAVER, debate in rounds until majority consensus, then adversarially verify the winner",
+  "agentCount": 15,
+  "logs": [
+    "18 ideas proposed by 6 experts",
+    "round 1: first-choice tally {\"I5\":4,\"I2\":2}",
+    "winner I5: consensus 4/6 in round 1"
+  ],
+  "result": {
+    "winner": {
+      "id": "I5",
+      "how": "consensus 4/6 in round 1"
+    },
+    "idea": {
+      "id": "I5",
+      "name": "WIDE / UNGATED SEL: give SEL more budget (flag 45% = SNAP's 1.9 calls, or b=1.0 ungated), plus optional adaptive halting",
+      "summary": "Keep frozen SEL (candidates {1000,980,960}, lowest own-M1 window score w3max, A always in the pool). Only change the flag budget. Primary: flag the top 45% of windows by A's M1, so the cost is 1 + 0.45x2 = 1.9, equal to SNAP at 30%. Ungated variant: b = 1.0, SEL3 on every window (3.0 calls); in the agent sampler this means all 3 denoisers on the full batch, argmin z per frame, no top-k gather. Secondary (verifier): adaptive halting on flagged windows. Try candidates in the fixed CANDS order (960, 980, 990, ...), keep the best so far, stop when it scores below the run's median A score (q=0.5), Kmax=11. Rationale: A is best on unflagged windows but worst on flagged ones (winner's curse), and SEL keeps A where it is good, so SEL keeps gaining with budget while SNAP does not. Plug-in: one constant BUDGET in select(); r['SELALL'] = L[i, S[:,:3].argmin(1)]; r['SEL45'] = np.where(flag45, L[i, S[:,:3].argmin(1)], A).",
+      "proposers": [
+        "verifier",
+        "pixel",
+        "skeptic"
+      ],
+      "evidence": "DEV boxing_v3, cluster bootstrap 2000 draws (verifier a1/a3/a4/a6/a7; pixel frontier.py/realloc.py/loro.py; skeptic an2/an4/an6/an7). Budget sweep SEL3 vs A: 20% -4.9 (-4.87), 30% -5.8 (-5.78), 45% -6.9 (-6.86), 60% -6.8 (-6.84), 80% -7.34, 100% -7.4 (-7.36). SNAP: -3.0/-3.1/-3.2/-2.8/-2.4, flat or worse. SEL3 at 45%: -6.9% [-9.9,-3.8] (pixel: [-9.6,-3.9]) vs A and -3.9% [-6.5,-1.1] (pixel/skeptic: -3.88% [-6.56,-1.12]) vs SNAP at equal 1.9 calls. Ungated b=1/K=3: -4.39% [-7.20,-1.34] vs SNAPSV; b=1/K=4: -5.10% [-8.18,-1.86]; SEL3 everywhere vs SNAPALL at 3.0 calls: -5.1% [-7.8,-1.9]. Frontier at about 1.9 calls: b=0.45/K=3 -6.9% beats b=0.15/K=7 -4.6% and b=0.1/K=11 -3.6%. pixel LORO picks b=0.45 in 5/5 folds. On unflagged windows the others are 7-17% worse than A (random +6.88%), yet M1 keeps A 58% of the time and nets -3.27% [-6.80,+0.22]. Flagged LPIPS: A 45.03e-3 vs S960 41.87 / S980 42.17; unflagged A 17.92 vs 19.77. Halting q=0.5: 3.0 calls, -8.1% [-11.0,-4.9] vs A, -5.1% [-8.0,-2.1] vs SNAP (q=0.6: 2.66 calls, -7.5%). Counter-evidence: skeptic LORO over the whole cost-1.9 grid gives only -4.92% [-7.46,-2.24] vs A and -1.87% [-4.28,+0.70] vs SNAP (n.s.); per-run SEL@45% vs SNAP is +0.4/-2.4/-7.4/+1.7/-8.7%, so 2 of 5 runs lose. Dev-to-fresh shrink: SEL -5.8 -> -4.3 vs A (factor 0.74), and vs SNAP -2.8 -> -0.9. That predicts about -1.6 to -2.9% vs SNAP on fresh. Power at b=1/K=3 is about 26%; 80% power at -2% needs about 4.4x the windows.",
+      "cost": "SEL3 at 45%: 1.9 calls/step (equal to SNAP). Ungated b=1/K=3: 3.0; b=1/K=4: 4.0. Halting Kmax=11: 3.0 (q=0.5) or 2.66 (q=0.6), not static-shape friendly, so it is eval-only. No GPU needed: all arms already exist in the npz files.",
+      "test_plan": "CPU only. (1) Pre-register in a PLAN.md amendment BEFORE opening any confirmatory data: H-main = SEL3 at b=0.45 vs SNAPSV at 30% (equal 1.9 calls); H2 = SEL3 at b=1.0 vs SNAPSV (reported compute 3.0); secondary = halting q=0.5, Kmax=11. Holm correction, cluster bootstrap, pass = upper 95% CI < 0. (2) Score once on Qbert/Krull when their S* arms exist. Whether boxing_fresh still counts as confirmatory for this one-constant change is disputed: skeptic and verifier would run it once, pixel would not count it. The lead decides. Given the low power, pool Boxing-fresh + Qbert + Krull in a pre-registered meta-test or collect about 4500 fresh windows. Report the full cost frontier."
+    },
+    "slate": [
+      {
+        "id": "I1",
+        "name": "WAVG / SOUP: weight-averaged own checkpoints (post-hoc SWA / EDM2-style EMA) as the repair source, the base model, or a SEL candidate",
+        "summary": "DIAMOND trains with constant LR and no EMA, and the U-Net has only GroupNorm/AdaGroupNorm, so it has no BN stats to recompute. Build ONE denoiser whose float tensors are a weighted average of the run's own saved checkpoints. Profiles to pre-register: W3 = mean of 960/980/1000 (same members as SNAP), W11/SOUP11 = uniform mean of 950..1000, SOUP6 = 975..1000, WE/SOUPEMA = recency-weighted (e.g. w proportional to 0.8^(age/5 epochs), EDM2 post-hoc reconstruction). Uses: (a) WSV/SOUPSV: flag the top 30% by A's M1 as now and regenerate those windows with W from the same noise, replacing SNAP's 3-model per-step output average; (b) SOUPALL: W replaces epoch 1000 everywhere (no gate); (c) W as a SEL candidate, e.g. SELW over {A, W11, S980}. Plug-in: avg_denoiser(run, epochs, weights) loads the state dicts, averages into a deepcopy of the denoiser, and adds it to `sets` as ([W], None). select() gets WSV/SOUPSV = np.where(flag, L_W, A), the same as SNAPSV.",
+        "proposers": [
+          "sampler",
+          "ensemble"
+        ],
+        "evidence": "DEV out/boxing_v3. sampler (an2.py/an3.py): the checkpoint-specific part of window log-LPIPS has correlation -0.090/-0.090/-0.089/-0.123/-0.048/-0.114/-0.086/-0.168/-0.156/-0.081 at epoch gaps 5..50. That matches the -1/(K-1) = -0.10 expected for exchangeable independent noise, with no decay. Checkpoint rollout distance is 0.00553 at gap 5 and 0.00540 at gap 50, flat and 3x the fresh-noise distance (0.00183). SNAPALL vs its member mean: -3.35% [-6.1,-0.7] all windows, -1.59% flagged. Per-checkpoint mean window LPIPS: 1000 0.02606 (best), 11-checkpoint mean 0.02678, epochs 950-975 mean 0.02701 vs 980-1000 mean 0.02649. ensemble (a2.py, a5.py, a6.py, a7.py; reproduces SEL -5.78%, SNAP -3.10%, oracle -15.82% exactly): distance 0.00553 at gap 5, 0.00578 at gap 20-30, 0.00540 at gap 50, i.e. stationary SGD iterate noise. On each checkpoint's own-flagged windows the other 10 are 3-9% better (1000 -6.2%, 960 -7.2%, 980 -3.2%, 950 -8.6%). Frame-1 std across the 11 checkpoints is 46% of mean LPIPS. At frame 1: SNAP -7.4% [-13.4,-1.3] vs A; lowest-z pick -4.1% [-10.1,+2.8]; random -0.5%; SNAP vs its own 3 members -6.9% [-10.1,-3.9]. A b + v/K extrapolation puts K=11 at about -3.6% all windows vs -2.4% for SNAPALL. Papers: SWA arXiv:1803.05407; EDM2 post-hoc EMA arXiv:2312.02696; model soups arXiv:2203.05482; Mandt 2017 arXiv:1704.04289. Counter-evidence: the mean of the 11 singles is +2.8% worse than A on all windows, SNAPALL is +1.5% worse than A on unflagged windows, and most of SNAP's flagged gain comes from re-drawing a different iterate (A 0.04503 vs member mean 0.04302), not from averaging. The expected gain over SNAP is modest (about 1 point); the sure win is cost.",
+        "cost": "WSV/SOUPSV: 1 + 0.3x1 = 1.3 calls/step (SNAP 1.9, SEL 1.6). SOUPALL: 1.0 (DIAMOND cost, no detection needed). SELW over {A, W11, S980}: 1.6. Building the weights is a one-off CPU average of up to 11 state dicts (seconds). No retraining.",
+        "test_plan": "1 GPU job (eval_saver.py run, new OUTSUB, same seeds as out/boxing_v3; check that arm A is identical). (1) Sanity check: denoising loss on 256 held-out dev frames along the linear interpolation between 950 and 1000 at alpha 0/.25/.5/.75/1. Any barrier means weight averaging is invalid. (2) Arms W3, W11/SOUP11, SOUP6, WE/SOUPEMA. DEV readouts: W3 vs SNAPALL (does the weight average match the output average?), W11 vs A, WSV vs SNAPSV, SOUPALL vs A, SELW vs SEL3. Kill on DEV if W3 is not within +1% of SNAPALL, or if WSV is not below SNAPSV. (3) Pick one profile on DEV only, freeze it in a PLAN.md amendment, confirm on Qbert/Krull (5 runs x 200 windows, cluster bootstrap, upper CI < 0 vs SNAPSV and vs SELSV, report cost). Never use boxing_fresh for choosing the profile."
+      },
+      {
+        "id": "I2",
+        "name": "Cross-checkpoint denoising-likelihood verifier (JUDGE / JURY / peer loss / SMC weight) to replace own-M1 as the SEL picker; M1 stays as the flagger",
+        "summary": "Pool unchanged ({1000,980,960}, same noise); only the picker changes. For candidate frame x_k,t generated in candidate k's own context (its last 4 frames, real actions), re-noise with a fixed eps shared across candidates (common random numbers) at a probe sigma, and score r_k,t = mean_px (D_J(x_k,t + sigma*eps, sigma | ctx_k,t, a_t) - x_k,t)^2. This is the single-level Monte Carlo term of the diffusion ELBO, a likelihood proxy as in Diffusion Classifier and DDPM-OOD. Judge J options: a held-out own checkpoint not in the pool (970 or 990), leave-self-out peers, W11 from I1, or own model 1000 (cheapest, most self-biased). Sigma grid {0.25-0.3, 0.5-0.6, 1.0}, optionally 5.0. Window score = max over t of the 3-frame mean of r (same pooling as M1), or mean_t r; argmin wins. Variants: rank-sum fusion with own-M1; exp(-r/tau) as SMC/FK potential weights. Plug-in: after each frame's x in rollout(), compute r with the judge (separate generator, so A's noise is unchanged). Save r_<arm>_<judge>_<sigma> [200,15] for all 11 candidate arms; every picker is then evaluated offline. Agent sampler: one batched judge call on a fixed [k*K] batch, then argmin and gather, static shapes.",
+        "proposers": [
+          "sampler",
+          "sequential",
+          "verifier",
+          "pixel",
+          "skeptic"
+        ],
+        "evidence": "All proposers independently find the picker saturated on DEV boxing_v3 flagged windows. Within-window Spearman(own-M1, LPIPS) across candidates: 0.125 over 11 (sampler, sequential, skeptic), 0.117 over 3 (pixel), 0.12 (K=3) / 0.13 (K=11) (verifier); per frame 0.01-0.07. Top-1 hit: 0.400 vs 0.333 chance (K=3), 0.253 vs 0.200 (K=5), 0.143 vs 0.091 (K=11). Pairwise accuracy: 56.0% (A vs 960), 56.3% (A vs 980). Own-M1 cannot separate pure-noise pairs: A vs Aseed pick +0.44% (random +0.27%, oracle -3.40%). SEL closes only 26% (K=3) / 22% (K=11) of the random-to-oracle gap: SEL K=11 -7.89% vs oracle -25.7%; K=3 -5.78% vs oracle -15.8%. sequential: SEL vs random is -18.2% [-26.0,-10.2] in the high-spread half (oracle -48%) and -0.0% [-2.8,+2.8] in the low-spread half (oracle -14%). Every own-z re-scoring fails: w1max -4.1%, mean -5.40%, log-mean -4.88%, first frame -1.76%, first-5 -2.49%, last-5 -4.37%, top-3 mean -4.39%; LORO margin -4.83% (K=3) / -7.50% (K=11); z+consensus LORO -4.46% / -8.45%; ridge pickers LORO -4.3% to -5.0% (K=3); medoid -2.3%. pixel picker-quality simulation (K=3, flag 30%): Spearman 0.29 -> -8.4%, 0.45 -> -11.3%, 0.58 -> -13.0% vs A, against SEL -5.8% and SNAP -3.1%. Compute headroom (sampler an3.py): SEL3 on all windows -7.36% [-10.3,-4.0] vs A and -4.39% [-7.3,-1.4] vs SNAPSV at 3.0 calls. Papers: Diffusion Classifier arXiv:2303.16203; DDPM-OOD arXiv:2211.07740; TDS arXiv:2306.17775; FK steering arXiv:2501.06848; Ma et al. arXiv:2501.09732 (verifier choice bounds search gains; verifier hacking). The judge score itself is UNTESTED; the npz holds no frames. Warning: the closest offline analogue, consensus/medoid, was worse (-2.3%), and every positive consensus weight hurt.",
+        "cost": "1 judge, 1 sigma, K=3, flag 30%: 1 + 0.3x(2 gen + 1 judge) = 1.9 calls/step, equal to SNAP (sampler/sequential/verifier count 1 judge call per candidate frame as 1/3 unit). pixel/skeptic count K full judge calls per frame: 1 + 0.3x(2+3) = 2.5; leave-self-out with 2 judges: 3.4; 2 sigmas: 2.2; K=5 with 1 sigma: 2.7; per-frame SMC lockstep: 2.2. At 2.4-2.5 calls the compute-matched bar is SEL with flag 70%, K=3 = -7.1% vs A (pixel frontier), not only SNAP.",
+        "test_plan": "1 GPU job on DEV boxing_v3, same seeds (arm A LPIPS identical). Deterministically regenerate the 11 candidate rollouts and save r for judges {970 or 990 held-out, leave-self-out peers, W11, own-1000} x sigma {0.25-0.3, 0.5, 1.0, (5.0)}. Offline on DEV with LORO (choose sigma/judge on 4 runs, score on the 5th). Kill criteria (pre-agreed union): within-window Spearman(r, LPIPS) < 0.25 (drop outright if < 0.2); frame-1 P(pick=best) < 0.45 at K=3 (frame-1 is exact because all candidates share the real context; M1 gets 0.38-0.40, -4.6%); pairwise accuracy < 0.62-0.65; SEL-by-r not at least 1.5-3 pp better than SEL-by-M1 (target <= -8% vs A at K=3). Guard against verifier hacking: corr(r, frame variance), PSNR, and the frame-to-frame motion of picked candidates vs the truth. If it passes, freeze one judge/sigma/aggregator in a PLAN.md amendment, then confirm on NEW fresh Boxing episodes (new seed block; boxing_fresh is spent) and Qbert/Krull. Pass: upper CI < 0 vs SNAPSV and point estimate better than the same-cost SEL frontier."
+      },
+      {
+        "id": "I3",
+        "name": "AUTOGUIDE-ITER: autoguidance with the raw final iterate as the 'bad' model, D = W + w(W - D_1000)",
+        "summary": "Treat the averaged model W (from I1) as the good model and raw epoch 1000 (no EMA, so it carries W's error plus iterate noise) as the bad one. Per Euler step: den = clamp(W(x) + w*(W(x) - A(x)), -1, 1), re-quantized to 8 bit, then the usual Euler update. Pre-registered w in {0.25, 0.5}; applied on flagged windows only (AGSV) or everywhere. Plug-in: optional guide=(good, bad, w) in rollout(); arms AG25/AG50 with W = W11 and W3. Two fixed modules, static shapes in the agent sampler.",
+        "proposers": [
+          "sampler"
+        ],
+        "evidence": "Mechanism: autoguidance, Karras et al., NeurIPS 2024, arXiv:2406.02507 (the bad model is a smaller or less-trained version of the same network). Indirect DEV support comes from I1's iterate-noise numbers: checkpoint rollout distance 0.0055 vs fresh-noise 0.0018, and independent errors across checkpoints (an2.py). No offline test is possible. The proposer ranks it lowest and expects a null: A is noisier, not systematically worse, so W - A may be mostly noise.",
+        "cost": "2 calls per Euler step on repaired frames: flagged-only 1 + 0.3x2 = 1.6 calls/step; everywhere 2.0. The marginal cost is 2 extra arms in I1's GPU job.",
+        "test_plan": "Same DEV GPU job as I1 (arms AG25, AG50 for W11 and W3). Readouts: AGSV vs WSV and vs SNAPSV; all-window AG vs W. Kill if there is no improvement over WSV at any w on DEV, or there are visible artifacts (PSNR drop with LPIPS rise). Only one frozen w goes to Qbert/Krull."
+      },
+      {
+        "id": "I4",
+        "name": "SEL-over-soups: average within, select between (M1 trajectory selection among disjoint sub-ensembles)",
+        "summary": "Keep the SEL rule exactly (flag the top 30% by A's M1; keep the lowest own-M1 window score). Replace the single-checkpoint pool {1000,980,960} with C1 = SOUP-late (975..1000, 6 checkpoints), C2 = SOUP-early (950..970, 5 checkpoints, disjoint so the two stay diverse) and C3 = A (already rolled out). Each candidate is one network, so the cost equals SEL. Variant: SOUP11 as the base everywhere, with the two half-soups as the repair pool on flagged windows. Plug-in: SELSOUP = sv(L[i, S_soup.argmin(1)]), where S_soup stacks the soup arms' wscore(z).",
+        "proposers": [
+          "ensemble"
+        ],
+        "evidence": "DEV (a7.py, a5.py, a1.py, a3.py). Averaging and selection fix different errors. SNAPALL vs A per frame is -7.4/-6.6/-7.8/-8.1% at frames 1-4, fading to -0.2/-0.1/-1.0% at frames 13-15, while SEL gives -11.2% flagged vs SNAP -6.0%. The selection gain over a random member is stable: K=3 SEL -5.8 vs random non-A -3.5; K=11 -7.9 vs -3.2; E3 -3.5% dev / -2.4% fresh. Better pickers on the single pool all fail: LORO ridge on 9 features -4.6% [-7.3,-1.8] (K=3) and -4.75% (K=11); SNAP added as a 4th M1-selected candidate -5.70%; gating SEL vs SNAP by M1 spread -4.7%. Hence the claim that the lever is the pool. Within-run averaging avoids the cross-run failure (+17.8%). Literature: Smith & Wallis 2009 (equal weights beat estimated weights); Elliott & Liao (screen, then average subsets); SWA arXiv:1803.05407.",
+        "cost": "Same as SEL: 1 + 0.3x2 = 1.6 calls/step (A reused). SOUP11-as-base variant: 1.0 + 0.3x2 = 1.6.",
+        "test_plan": "No extra job: it shares I1's GPU run (arms SOUPlate, SOUPearly, SOUP11). On DEV report SELSOUP vs SELSV vs SNAPSV, the soup oracle (if it collapses toward SEL, diversity was lost), and pool diversity (mean cand_dist between soups vs between singles). Freeze the split in a PLAN.md amendment, then confirm on Qbert/Krull: SELSOUP vs SNAPSV and vs SELSV, upper CI < 0, at equal cost 1.6."
+      },
+      {
+        "id": "I5",
+        "name": "WIDE / UNGATED SEL: give SEL more budget (flag 45% = SNAP's 1.9 calls, or b=1.0 ungated), plus optional adaptive halting",
+        "summary": "Keep frozen SEL (candidates {1000,980,960}, lowest own-M1 window score w3max, A always in the pool). Only change the flag budget. Primary: flag the top 45% of windows by A's M1, so the cost is 1 + 0.45x2 = 1.9, equal to SNAP at 30%. Ungated variant: b = 1.0, SEL3 on every window (3.0 calls); in the agent sampler this means all 3 denoisers on the full batch, argmin z per frame, no top-k gather. Secondary (verifier): adaptive halting on flagged windows. Try candidates in the fixed CANDS order (960, 980, 990, ...), keep the best so far, stop when it scores below the run's median A score (q=0.5), Kmax=11. Rationale: A is best on unflagged windows but worst on flagged ones (winner's curse), and SEL keeps A where it is good, so SEL keeps gaining with budget while SNAP does not. Plug-in: one constant BUDGET in select(); r['SELALL'] = L[i, S[:,:3].argmin(1)]; r['SEL45'] = np.where(flag45, L[i, S[:,:3].argmin(1)], A).",
+        "proposers": [
+          "verifier",
+          "pixel",
+          "skeptic"
+        ],
+        "evidence": "DEV boxing_v3, cluster bootstrap 2000 draws (verifier a1/a3/a4/a6/a7; pixel frontier.py/realloc.py/loro.py; skeptic an2/an4/an6/an7). Budget sweep SEL3 vs A: 20% -4.9 (-4.87), 30% -5.8 (-5.78), 45% -6.9 (-6.86), 60% -6.8 (-6.84), 80% -7.34, 100% -7.4 (-7.36). SNAP: -3.0/-3.1/-3.2/-2.8/-2.4, flat or worse. SEL3 at 45%: -6.9% [-9.9,-3.8] (pixel: [-9.6,-3.9]) vs A and -3.9% [-6.5,-1.1] (pixel/skeptic: -3.88% [-6.56,-1.12]) vs SNAP at equal 1.9 calls. Ungated b=1/K=3: -4.39% [-7.20,-1.34] vs SNAPSV; b=1/K=4: -5.10% [-8.18,-1.86]; SEL3 everywhere vs SNAPALL at 3.0 calls: -5.1% [-7.8,-1.9]. Frontier at about 1.9 calls: b=0.45/K=3 -6.9% beats b=0.15/K=7 -4.6% and b=0.1/K=11 -3.6%. pixel LORO picks b=0.45 in 5/5 folds. On unflagged windows the others are 7-17% worse than A (random +6.88%), yet M1 keeps A 58% of the time and nets -3.27% [-6.80,+0.22]. Flagged LPIPS: A 45.03e-3 vs S960 41.87 / S980 42.17; unflagged A 17.92 vs 19.77. Halting q=0.5: 3.0 calls, -8.1% [-11.0,-4.9] vs A, -5.1% [-8.0,-2.1] vs SNAP (q=0.6: 2.66 calls, -7.5%). Counter-evidence: skeptic LORO over the whole cost-1.9 grid gives only -4.92% [-7.46,-2.24] vs A and -1.87% [-4.28,+0.70] vs SNAP (n.s.); per-run SEL@45% vs SNAP is +0.4/-2.4/-7.4/+1.7/-8.7%, so 2 of 5 runs lose. Dev-to-fresh shrink: SEL -5.8 -> -4.3 vs A (factor 0.74), and vs SNAP -2.8 -> -0.9. That predicts about -1.6 to -2.9% vs SNAP on fresh. Power at b=1/K=3 is about 26%; 80% power at -2% needs about 4.4x the windows.",
+        "cost": "SEL3 at 45%: 1.9 calls/step (equal to SNAP). Ungated b=1/K=3: 3.0; b=1/K=4: 4.0. Halting Kmax=11: 3.0 (q=0.5) or 2.66 (q=0.6), not static-shape friendly, so it is eval-only. No GPU needed: all arms already exist in the npz files.",
+        "test_plan": "CPU only. (1) Pre-register in a PLAN.md amendment BEFORE opening any confirmatory data: H-main = SEL3 at b=0.45 vs SNAPSV at 30% (equal 1.9 calls); H2 = SEL3 at b=1.0 vs SNAPSV (reported compute 3.0); secondary = halting q=0.5, Kmax=11. Holm correction, cluster bootstrap, pass = upper 95% CI < 0. (2) Score once on Qbert/Krull when their S* arms exist. Whether boxing_fresh still counts as confirmatory for this one-constant change is disputed: skeptic and verifier would run it once, pixel would not count it. The lead decides. Given the low power, pool Boxing-fresh + Qbert + Krull in a pre-registered meta-test or collect about 4500 fresh windows. Report the full cost frontier."
+      },
+      {
+        "id": "I6",
+        "name": "Disagreement-gated adaptive K (ESS-style branching): add 4 more candidates only where the first 3 disagree",
+        "summary": "Rule AD3-7-q0.7. On each flagged window, roll out SEL's 3 candidates {1000,960,980}. Compute their mean pairwise pixel distance (cand_dist[:3,:3]; needs no ground truth). Within each run, the top 30% of flagged windows by this disagreement get 4 more candidates (990, 970, 950, 995) and an argmin of own-M1 among 7; the rest keep SEL3's pick. Plug-in: dis = D[:, :3, :3].sum((1,2))/6; hi = dis >= np.quantile(dis[flag], 0.7); pick = np.where(hi, S[:, :7].argmin(1), S[:, :3].argmin(1)). In the agent sampler this is a fixed second top-k inside the flagged top-k (static shapes).",
+        "proposers": [
+          "sequential"
+        ],
+        "evidence": "DEV (an6.py, an6.out; cluster bootstrap 4000 draws). AD3-7-q0.7: -6.8% [-9.5,-4.0] vs A at 1.96 calls; -3.8% [-6.0,-1.4] vs SNAPSV; -1.1% [-2.4,+0.2] vs SEL3; -1.0% [-2.7,+0.9] vs a random expansion of the same budget (n.s.). AD3-5-q0.7: 1.78 calls, -6.0% [-8.8,-3.2] vs A, -3.0% [-5.5,-0.5] vs SNAP. Spearman(disagreement, LPIPS spread among the first 3) = 0.699. SEL scaling on the same pipeline: K=2 -3.7% (1.30), K=3 -5.8% (1.60), K=5 -6.1% (2.20), K=7 -7.1% (2.80), K=11 -7.9% (4.00). Best of a 12-rule grid, so there is a selection effect. Fresh scaling (K=7 -6.2% vs SNAP -3.5%) suggests about -2 to -3% vs SNAP on fresh.",
+        "cost": "1 + 0.3x(2 + 0.3x4) = 1.96 calls/step (SNAP 1.9, SEL3 1.6); AD3-5 variant 1.78. CPU only: every needed field is already in the npz.",
+        "test_plan": "CPU only. Pre-register AD3-7-q0.7 frozen now. Evaluate on the Qbert/Krull npz and on a NEW fresh Boxing seed block (not boxing_fresh). Tests: vs SNAPSV (upper CI < 0), vs SEL3, and vs a random-expansion control with the same budget. The gate counts as real only if it beats random expansion. It must also beat I5's SEL3@45% at about the same 1.9 calls, its direct compute-matched rival."
+      },
+      {
+        "id": "I7",
+        "name": "Step-level / block-level selection inside the rollout (per-frame greedy best-of-K, or receding-horizon block SMC with c=5); only with a better verifier than M1",
+        "summary": "Window-level SEL cannot recover from a candidate that drifts midway. Per-frame greedy (c=1): at each frame t, run K own checkpoints from the SAME current context with the same noise, keep the lowest-score frame, and continue from it. Beam width 1, a process verifier; this is the form the agent-training sampler executes (batch 32, static top-k, K stacked denoisers, argmin and gather). Block version (sequential): commit c=5 frames, re-branch K=3 checkpoints from the committed state, score, commit the winner, repeat; lockstep [32*K] particles resampled every c frames. Score = own z (negative control) or I2's judge r. Plug-in: rollout_greedy(dens_list, ...) / rollout_block(dens_list, ctx, acts, noise, sigmas, c, scorer) in eval_saver.py; arms GREEDY3, BLK-M1, BLK-J. Agent sampler: replace _rep_impl's mean over dens with per-denoiser Euler loops, then argmin and gather.",
+        "proposers": [
+          "sequential",
+          "verifier",
+          "skeptic"
+        ],
+        "evidence": "DEV (sequential an1/an3/an4; verifier a4_diag/a7_checks; skeptic an3). Headroom: the frame-1 per-frame oracle (shared real context, exact) is -36% (-36.11% flagged) at K=3 and -55% at K=11; all windows K=3 -33.80%; block-1 oracle -28%. The window oracle's frame-1 gain is only -9%, rising to -35% by frame 15. M1 at this step is weak: frame-1 lowest-z pick -4.09% all windows (random -0.52%), flagged -4.6% [-14.4,+6.7]; vs random flagged -2.6% [-8.6,+3.6]; all windows -3.6% [-7.7,+0.4]. Per-frame within-window Spearman(z_t, LPIPS_t): 0.055 (t=1), 0.040 (t=3), 0.032 (t=5), 0.066 (t=8), 0.053 (t=15); 0.10 (K=3), 0.068 (K=11). Prefix decisions hurt: K=3 m=5 -2.8% vs m=15 -5.8%; K=11 m=5 -2.0% vs -7.9%. Whole window selected by frame-1 z: -1.76% [-4.22,+0.56]. Lookahead block scoring is noise-level: K=11 c=5 -5.1% [-11.0,+0.6]; K=3 +0.4% [-4.8,+6.2]. Block-level M1 pick accuracy is at chance: K=3 0.377 vs 0.333, K=11 0.080 vs 0.091. Per-frame chain switching by z_t (pixel): K=3 -4.0% vs window SEL -5.8%. Consensus of all three proposers: with M1 this is close to random resampling (drop); it is worth building only if I2's gate passes. Papers: arXiv:2306.17775, arXiv:2501.06848.",
+        "cost": "Greedy K=3 at 30%: 1 + 0.3x2 = 1.6 (same as SEL); with I2's own-model verifier 1.9; ungated 3.0. Block K=3, c=5, no lookahead: about 1.8; with judge about 2.1; lockstep per-frame SMC with judge 1 + 0.3x4 = 2.2. About 0.5 day of code plus 1 GPU job.",
+        "test_plan": "Gated on I2: do not build unless I2's frame-1 exact diagnostic beats chance (frame-1 P(pick=best) >= 0.45, within-frame Spearman > 0.25). Then 1 DEV GPU job on boxing_v3 seeds: arms GREEDY3 (z, then r), BLK-M1 (negative control), BLK-J, at frame budget 30% and 100%, vs window-level SEL3 and JSEL at matched calls/step, cluster bootstrap. Go only if it beats window SEL by >= 2 pp at matched compute. Also check temporal jumps at block boundaries, and the motion of picked frames vs the truth (low-z frames may look static, a form of verifier hacking). Freeze, then confirm on new fresh episodes and Qbert/Krull. In the agent setting, check returns, not only LPIPS."
+      },
+      {
+        "id": "I8",
+        "name": "LOCAL-M1: spatially pooled check focused on the sprite region (zero extra calls)",
+        "summary": "Replace z = mean over all 12288 values of (D1-D0)^2 with a localized pooling of the same map: (a) mean of the top 1-2% of pixels; (b) max over 8x8 tiles of the tile mean; (c) mean over a sprite mask (pixels where D0 differs from the last context frame by more than 32/255). Use it as both flagger and SEL picker. Plug-in: rollout() already holds Ds[0] and Ds[1]; save z_top2_<arm>, z_tile_<arm>, z_mask_<arm> per frame. Agent sampler: torch.topk over the flattened map with fixed k, or avg_pool2d + amax, static shapes.",
+        "proposers": [
+          "pixel"
+        ],
+        "evidence": "pixel (pix1.py, pix2.py, pool.py; 80 DEV windows x 15 frames; CPU LPIPS AlexNet matches stored LPIPS within 9e-5). Pixels with |err| >= 32 levels are 1.8% of pixels but hold 98.2% of squared error; setting only those pixels to the truth cuts LPIPS by 97.7%. 74% of squared error lies on the 5% of pixels that move in the truth. The per-frame error fraction grows from 0.37% to 2.6% over 15 frames. Counter-evidence: pooling the TRUE error map barely matters (per-frame Spearman with LPIPS 0.971 mean-pooled vs 0.967 top-2% vs 0.958 top-0.5%). The gain therefore depends on the z map being more diffuse than the error map, which is untested (the npz keeps only scalar z). Killed pixel ideas: 8-bit floor bias fix -0.05%; removing all errors <= 8 levels -0.3%; no discrete palette (2220 colours); colour-histogram verifier Spearman 0.25 vs z 0.52; medoid Spearman 0.068.",
+        "cost": "0 extra denoiser calls. Repair cost unchanged (SEL 1.6, or 1.9 with I5).",
+        "test_plan": "A cheap add-on to I1's DEV GPU job (same rollouts; save the pooled z variants for all 11 candidates). Offline on DEV: detection AUROC (must not drop below M1's 0.816), within-window Spearman/top-1 vs mean-M1 (0.117/0.400), and SEL with each pooling vs SNAP. Freeze one pooling, then confirm on new episodes and Qbert/Krull."
+      },
+      {
+        "id": "I9",
+        "name": "Agent-sampler repair with ONE averaged-weight denoiser per frame (replace per-frame 3-net averaging in saver_sampler.py)",
+        "summary": "In code_saver/src/saver_sampler.py, refresh() already loads the 2 most recent checkpoints in place. Instead keep ONE extra denoiser copy whose weights average the current denoiser and the last N saved checkpoints, or a running shadow EMA updated at each refresh (w_soup <- (1-beta) w_soup + beta w_new_ckpt), with no change to training. Weights are copied in place, so compiled graphs stay valid. Variant (a): keep the top-30% gate, and _rep_impl runs only the soup (1 net) instead of stacking 3. Variant (b): drop the gate and use the soup in _base for every frame (no top-k, simplest compile). This is the agent-training deployment of I1; it is listed separately because it is judged by agent score, not LPIPS.",
+        "proposers": [
+          "ensemble",
+          "sampler"
+        ],
+        "evidence": "DEV frame-1 (shared real context = the agent-sampler setting; ensemble a6.py/a7.py): SEL-by-z K=3 -4.09%, K=11 -4.08%, random K=3 -0.52%, oracle -33.8%. SNAP (per-step average of 3) -7.39% [-13.4,-1.3]; SNAP vs SEL-by-z -3.44% [-7.3,+0.9]; SNAP vs its own members -6.90% [-10.1,-3.9]. Within-frame Spearman(z, LPIPS) 0.068 (11 checkpoints) / 0.100 (3) vs across-window 0.649. Distances flat in epoch gap (a2.py). sampler proposed the same plug-in inside WAVG: replace the 2 snapshot models plus the 3-way average with one averaged module refreshed by copy_. EDM2 arXiv:2312.02696; SWA arXiv:1803.05407. Risks: replay data shifts early in agent training, so averaging stale snapshots may bias toward old dynamics; snapshots trail the current weights by up to 5 epochs; variant (b) removes SAVER's M1 check from the loop.",
+        "cost": "Variant (a): 1.3 calls/frame (current 1.9). Variant (b): 1.0 call/frame. Weight averaging only at refresh (every 100 sampler calls), a copy of a few state dicts.",
+        "test_plan": "Stage 1, eval only, inside I1's GPU job: arm SOUP2+current (average of 990/995/1000), in per-step-output-average form and weight-average form, on DEV windows, frames 1-15. If the weight average matches the per-step average within CI, the switch is free. Stage 2, only if stage 1 passes: an agent-training comparison on one game, current SaverSampler vs soup sampler (variant (a), or (b) if the gate is shown not to matter), >= 3 seeds per arm, matched env steps, Atari 100k score with variance, run as a checkpointed/resumable Slurm job. The panel must confirm that a shadow EMA counts as 'own checkpoints, no retraining'."
+      },
+      {
+        "id": "I10",
+        "name": "Status quo: SEL best-of-3 by own M1 (flag top 30% by A's M1; candidates {1000,980,960}, same noise; keep lowest own-M1 window score)",
+        "summary": "The current frozen repair rule, kept as a votable option. Unflagged windows keep A. On flagged windows, roll out 960 and 980 with the same noise and keep the candidate with the lowest max-over-t 3-frame-mean own-M1 score. Already pre-registered and evaluated; no new code.",
+        "proposers": [
+          "moderator (status quo)"
+        ],
+        "evidence": "As reproduced by every proposer on DEV boxing_v3: SEL3 -5.78% [-8.4,-3.2] vs A all windows (-11.15% flagged), SNAPSV -3.10% (-5.99% flagged), SEL vs SNAP -2.8% [-4.9,-0.6], flagged-oracle best-of-3 -15.82%. Fresh Boxing (frozen rule): -4.3% vs A, -0.9% vs SNAP (n.s.), SNAP fresh -3.5%. Every own-M1 re-scoring and LORO-tuned picker tried by the panel was equal or worse (see I2), so SEL3 is the best known own-M1 picker at K=3.",
+        "cost": "1 + 0.3x2 = 1.6 calls/step (SNAP 1.9).",
+        "test_plan": "No new test. Already confirmed on Boxing fresh (does not beat SNAP significantly). Its frozen numbers on Qbert/Krull are the baseline every other idea must beat at matched or reported compute."
+      }
+    ],
+    "rounds": [
+      {
+        "round": 1,
+        "tally": {
+          "I5": 4,
+          "I2": 2
+        },
+        "borda": {
+          "I5": 16,
+          "I1": 6,
+          "I2": 13,
+          "I6": 1
+        },
+        "votes": [
+          {
+            "who": "sampler",
+            "top": "I5",
+            "ranking": [
+              "I5",
+              "I1",
+              "I2"
+            ],
+            "changed_mind": false,
+            "new_evidence": "DEV boxing_v3 only, script /tmp/claude-2443/-home-zhiqiang-shen/b8f5076d-2fe0-4aa5-82b7-8d51ec594b03/scratchpad/debate/sampler/r1.py, output in r1.out in the same folder (cluster bootstrap over run x episode, 4000 draws, seed 0). (a) I2 peer-judge proxy (pick, among {1000,960,980}, the rollout with the smallest cand_dist to held-out checkpoint rollouts; flag 30%): J=990 vs A -2.86% [-5.46,-0.17], vs SEL3 +3.10% [+0.54,+5.64]; J=970 vs A -4.11%, vs SEL3 +1.77% [-0.70,+4.33]; J=mean of 8 held-out vs A -4.10%, vs SEL3 +1.79% [-0.79,+4.44]. Top-1 hit on flagged windows 0.387/0.387/0.417 (chance 0.333, M1 0.400). Within-window Spearman with LPIPS (K=3) 0.093 (J=990), 0.200 (all 8). (b) I5 marginal band (A-M1 rank 30-45%, 30 windows/run): SEL3 vs A pooled -5.85% (per run -5.4/-3.7/-10.5/-1.0/+1.0), SNAP vs A pooled -0.43% (per run +4.8/+9.2/-6.9/-12.9/-14.0). (c) SEL3@b vs SNAPSV@30%: b=.30 (1.6 calls) -2.76% [-4.94,-0.49]; .35 -2.97% [-5.39,-0.40]; .40 -3.64% [-6.27,-0.95]; .45 (1.9) -3.88% [-6.55,-1.08]; .50 -3.71% [-6.44,-0.89]; .55 -3.74% [-6.44,-0.87]. Per run at .45: +0.4/-2.4/-7.4/+1.7/-8.7. Same 45% flags: SEL3 vs SNAP -3.80% [-6.25,-1.22] (1.9 vs 2.35 calls). (d) The sampler sigma schedule (build_sigmas, 3 steps, rho 7) is 5.0, 0.2831, 0.002, then 0, so M1's D1 is already the own model's denoise at sigma 0.283. That makes I2's own-1000 judge at sigma 0.25-0.3 close to a duplicate of M1."
+          },
+          {
+            "who": "ensemble",
+            "top": "I5",
+            "ranking": [
+              "I5",
+              "I2",
+              "I1"
+            ],
+            "changed_mind": true,
+            "new_evidence": "My own DEV checks used boxing_v3 runs 0-4 only, cluster bootstrap over episodes with 2000 draws and seed 0. Scripts: /tmp/claude-2443/-home-zhiqiang-shen/b8f5076d-2fe0-4aa5-82b7-8d51ec594b03/scratchpad/debate/ensemble/r1.py and r2.py. They reproduce the panel's numbers: SNAPSV -3.10%, SEL30 -5.78%, SEL45 -6.86% [-9.65,-3.65], SEL100 -7.36% vs A; SEL45 vs SNAPSV -3.88% [-6.59,-1.09]; SEL100 vs SNAPSV -4.39% [-7.36,-1.35]. New results on averaged candidates (flag 30% by A's M1): (1) The flagged-window oracle over {A, SNAPALL} is -8.79% vs A, against -11.09% for {A, S960} and -10.50% for {A, S980}. An averaged member removes about 20% of the oracle headroom. (2) M1 selection within {A, SNAPALL} is -2.43% vs A, +0.70% [-1.39,+2.82] vs SNAPSV and +3.56% [+0.79,+6.17] vs SEL30. Pairwise accuracy is 0.533 for A vs SNAPALL and 0.560 for A vs S960. z_SNAPALL is not systematically lower (P(z_SNAP < z_A | flagged) = 0.45, median ratio 0.996), while single checkpoints have median z ratio 0.894 vs A on flagged windows (regression to the mean from flagging on z_A). (3) The proxy for I4, pool {SNAPALL, S990, S970} with base A, gives -4.70% vs A, +1.15% [-1.60,+3.87] vs SEL30. With SNAPALL as the base everywhere it gives -3.97%. {A, S960, S980, SNAPALL} gives -5.70%. (4) Per run, vs SNAPSV: SEL45 +0.4/-2.4/-7.4/+1.7/-8.7%, SEL100 -0.7/-2.3/-8.0/+1.4/-9.3%. The same runs (2 and 4) carry the gain, and no run loses more than 1.7%. Changed mind: I drop my own I4 and demote my own I1 to cost-only. I back I5 as the confirmatory test, with a pooled pre-registered meta-test over new Boxing episodes + Qbert + Krull."
+          },
+          {
+            "who": "sequential",
+            "top": "I2",
+            "ranking": [
+              "I2",
+              "I5",
+              "I1"
+            ],
+            "changed_mind": true,
+            "new_evidence": "Script: /tmp/claude-2443/-home-zhiqiang-shen/b8f5076d-2fe0-4aa5-82b7-8d51ec594b03/scratchpad/debate/sequential/r1.py. Data: DEV out/boxing_v3 run0-4, 1000 windows, window-mean LPIPS, cluster bootstrap by run-episode with 4000 draws. It reproduces the slate's SEL45 vs SNAP30 result exactly: -3.88% [-6.52,-1.21], per run +0.4/-2.4/-7.4/+1.7/-8.7. New results: (1) I6 adds nothing at matched compute. AD3-7-q0.7 (1.96 calls) vs SEL45 (1.90) is +0.09% [-1.77,+1.94]. AD at flag 38% (2.22) vs SEL45 is -0.03% [-1.89,+1.81]. AD45-q0.7 (2.44) vs SEL60 (2.20) is -0.37% [-2.13,+1.43]. So I withdraw my I6 lead. (2) I5 does not beat SEL on DEV: SEL45 vs SEL30 is -1.15% [-2.57,+0.31], per run -1.0/-0.8/-2.4/-0.1/+0.1. SEL60 vs SNAP30 is -3.86% [-6.54,-1.00], so the budget curve is flat beyond 45%. (3) In the 30-45% band that I5 adds, SEL3 vs A per run is -5.4/-3.7/-10.5/-1.0/+1.0%, and SNAP vs A is +4.8/+9.2/-6.9/-12.9/-14.0%. (4) The picker is the bottleneck: the oracle best-of-3 at flag 45% vs SEL45 is -15.44% [-17.71,-13.17] at the same 1.9 calls. Per run that is -16.2/-16.0/-11.6/-26.1/-15.8."
+          },
+          {
+            "who": "verifier",
+            "top": "I5",
+            "ranking": [
+              "I5",
+              "I2",
+              "I6"
+            ],
+            "changed_mind": false,
+            "new_evidence": "All numbers are my own CPU runs on DEV out/boxing_v3 run0-4, using the 11 candidate arms, w3max window score, flag = top 30% by A's M1, and a cluster bootstrap over (run, episode) with 1000-2000 draws. Scripts are in /tmp/claude-2443/-home-zhiqiang-shen/b8f5076d-2fe0-4aa5-82b7-8d51ec594b03/scratchpad/debate/verifier/v1.py, v2.py and v3.py.\n(1) Reproduction: SEL3 is -5.78% [-8.4,-3.0] vs A and -2.76% [-5.0,-0.5] vs SNAPSV.\n(2) Calibrating each checkpoint's score by dividing by its median over the run's flagged windows (label-free): -5.87% vs A, -2.86% [-5.4,+0.1] vs SNAPSV, no gain. Dividing by the median over all windows: -4.57%, worse.\n(3) Window aggregators of own z, vs A: w3max -5.78 (frozen), mean -5.40, sum-log -4.88, median -4.46, w5max -4.20, max -4.11. Per-frame majority vote of argmin z: -3.55%. Per-frame use of M1 as a picker is worse than window w3max.\n(4) Pairwise accuracy of M1 (A vs 960 and A vs 980, flagged windows, n=600) by |log z-gap| quartile: 0.540, 0.480, 0.520, 0.707. Overall 0.562. M1 is informative only when the gap is above about 1.7x.\n(5) Consensus fusion, log w3max + lam*log(mean candidate distance), vs A: lam=-1 -4.56%, -0.5 -5.44%, -0.25 -5.41%, 0 -5.78%, +0.25 -5.17%. Every nonzero weight hurts.\n(6) Decisiveness hybrid (SEL pick if the top-2 log-gap > t, else SNAP output), vs SEL3: t=0.1 +1.08%, 0.2 +1.65%, 0.3 +1.72%, 0.5 +1.02%, 1.0 +2.19%, never-SEL +2.84%. LORO picks t=0 in 5/5 folds.\n(7) Budget sweep for SEL3, vs A / vs SNAPSV: b=0.30 -5.78/-2.76; 0.45 -6.86 [-9.8,-3.9] / -3.88 [-6.6,-1.1]; 0.60 -6.84/-3.86; 1.0 -7.36/-4.39 [-7.5,-1.4].\n(8) Per run, SEL@45% vs SNAPSV: +0.4, -2.4, -7.4, +1.7, -8.7%. On the marginal 30-45% band, SEL vs A per run is -5.4, -3.7, -10.5, -1.0, +1.0% (the oracle on that band is -20 to -39%).\nVerdict for the panel: the own-M1 picker is saturated (no calibration, aggregator or consensus/decisiveness fusion beats frozen w3max). Back I5 as the confirmatory bet, and run I2's cheap kill gates as the only verifier upgrade with headroom."
+          },
+          {
+            "who": "pixel",
+            "top": "I2",
+            "ranking": [
+              "I2",
+              "I5",
+              "I1"
+            ],
+            "changed_mind": false,
+            "new_evidence": "All computed on DEV saver_atari/out/boxing_v3/run0-4.npz, CPU only. Scripts are r1.py-r4.py in /tmp/claude-2443/-home-zhiqiang-shen/b8f5076d-2fe0-4aa5-82b7-8d51ec594b03/scratchpad/debate/pixel/. LPIPS is the window mean over 15 frames, flags are the top 30% per run by A's w3max M1 score, and CIs come from a 2000-draw bootstrap of windows within each run.\n\n(1) Reproduction: SEL30 -5.78% [-8.45,-3.19] vs A; SNAP30 -3.10%. SEL3@b vs SNAP30: b=0.30 -2.76% [-5.11,-0.64]; b=0.45 -3.88% [-6.58,-1.30]; b=0.60 -3.86%; b=1.0 -4.39% [-7.03,-1.80]. Per run at b=0.45: +0.4/-2.4/-7.4/+1.7/-8.7%. SEL3@45 vs SEL3@30: -1.15% [-2.49,+0.13]. SEL3@100 vs SEL3@30: -1.67% [-3.38,+0.03]. Window halves (SEL45 vs SNAP): -3.09% / -4.65%.\n\n(2) I6 vs I5 at matched compute: AD3-7-q0.7 vs SEL3@45 is +0.09% [-1.96,+2.34], no gain.\n\n(3) SNAPALL vs the mean of its 3 members (A/960/980), all windows: LPIPS -6.9/-4.6/-3.4% at frames 1/5/15; PSNR +0.98/+0.77/+0.81 dB; own-z +12.2/+6.1/+13.6% (flagged frame 1 +21.6%). Output averaging lowers MSE much more than LPIPS (a regression-to-mean signature), and M1 scores averaged models higher (worse) even when they are better, so own-M1 is not comparable across averaged and single models.\n\n(4) Per-checkpoint z-scale (checkpoint mean / overall mean) ranges 0.85-1.18 and is unrelated to the checkpoint's LPIPS scale (per-run Spearman -0.03/-0.11/0.53/-0.17/0.27). Dividing it out hurts SEL: K=3 -4.97% (median-scaled -4.57%) vs raw -5.78%; K=11 -6.70% vs raw -7.89%.\n\n(5) SEL pick frequency vs oracle on flagged windows (A/960/980), per run: [9,33,18] vs [21,23,16]; [15,19,26] vs [17,28,15]; [6,23,31] vs [9,25,26]; [21,22,17] vs [12,20,28]; [13,25,22] vs [21,16,23]."
+          },
+          {
+            "who": "skeptic",
+            "top": "I5",
+            "ranking": [
+              "I5",
+              "I2",
+              "I1"
+            ],
+            "changed_mind": false,
+            "new_evidence": "Script /tmp/claude-2443/-home-zhiqiang-shen/b8f5076d-2fe0-4aa5-82b7-8d51ec594b03/scratchpad/debate/skeptic/r1.py, DEV boxing_v3 only, 1000 windows, 100 episode clusters, 2000-draw cluster bootstrap. It reproduces SEL3 b=0.3 at -5.78% [-8.38,-2.96] vs A and -2.76% vs SNAPSV30. Results by budget, cost: vs A / vs SNAPSV30: b=0.45 (1.9 calls) -6.86 / -3.88 [-6.59,-1.09]; b=0.6 (2.2) -6.84 / -3.86; b=1.0 (3.0) -7.36 [-10.36,-4.04] / -4.39 [-7.36,-1.35]. Per-run SEL3 b=1 vs SNAPSV30: -0.7, -2.3, -8.0, +1.4, -9.3%. With b chosen by leave-one-run-out over {.1,.2,.3,.45,.6,.8,1}, the picks were [1.0,1.0,0.8,1.0,1.0] and the held-out result is -4.33% [-7.27,-1.31] vs SNAPSV30, so no tuning optimism. Both random cluster halves favour SEL3 b=1 over SNAPSV30 in 99.6% of 500 splits. SNAPALL at 3.0 calls: -2.38% [-5.84,+1.20] vs A, so SNAP does not scale with compute. Random pick of 1 of 3 on all windows: +1.00% vs A. On unflagged windows SEL3 vs A: -1.57% [-3.32,+0.14]. At equal cost 3.0: SEL7 flagged at b=1/3 gives -7.71%, SEL11 at b=0.2 gives -5.86%, SEL3 at b=1 gives -7.36% (all vs A). Splitting compute between K and b matters little; the budget is the lever."
+          }
+        ]
+      }
+    ],
+    "verdicts": [
+      {
+        "lens": "evidence",
+        "refuted": true,
+        "reasons": "Verdict: refuted as \"the best repair idea\". The rule is clean, but the evidence that it beats SNAP is weak, and most of that evidence has already failed on fresh data. All numbers below are my own CPU recomputation on DEV boxing_v3 run0-4 (1000 windows). Scripts: /tmp/claude-2443/-home-zhiqiang-shen/b8f5076d-2fe0-4aa5-82b7-8d51ec594b03/scratchpad/debate/verify_evidence/v1.py and v2.py. Outputs: /tmp/claude-2443/-home-zhiqiang-shen/b8f5076d-2fe0-4aa5-82b7-8d51ec594b03/scratchpad/debate/verify_evidence/v1.out. I used two bootstraps, 2000 draws each: one over (run, episode) clusters like the panel's, and one hierarchical bootstrap that resamples runs first, then episodes within each run.\n\n1. No leakage. The flag uses only z_A, and the pick uses only each candidate's own z (w3max). LPIPS and ground truth enter only the scoring. The cost accounting is right: SEL at 45% is 1 + 0.45x2 = 1.9 calls, and SNAP at 30% is 1 + 0.3x3 = 1.9. The panel's numbers reproduce exactly:\n- SEL3@30 vs A: -5.78%.\n- SEL3@45 vs A: -6.86%.\n- SEL3@45 vs SNAP@30: -3.88% [-6.54, -1.22].\n- SEL3@100 vs SNAP@30: -4.39% [-7.27, -1.35].\n- Per run, SEL3@45 vs SNAP@30: +0.4 / -2.4 / -7.4 / +1.7 / -8.7%.\n\n2. Most of the gain is the part that already failed on fresh data. The H-main gain of -3.88% splits into two pieces:\n- SEL3@30 vs SNAP@30, -2.76% (about 71%). This is test E2, which shrank to -0.9% [-3.5, +1.9] on boxing_fresh and failed there.\n- The only new part, SEL3@45 vs SEL3@30: -1.15% [-2.60, +0.23], not significant on DEV itself. SEL3@100 vs SEL3@30 is -1.67% [-3.67, +0.13], also not significant.\n- With the same 45% flags on both arms, SEL3 vs SNAP is -3.80%. So the comparison is mostly \"SEL vs SNAP\", which has been confirmed not to hold, and adding budget changes little.\n\n3. On the windows the extra budget adds, the picker is not shown to work. In the 30-45% band (my recomputation):\n- SEL3 vs A: -5.85% [-12.56, +1.40], not significant.\n- SEL3 vs a random candidate: -3.25% [-9.49, +3.27], not significant, and SEL loses in 3 of 5 runs (+1.0 / +0.8 / +5.1).\n- Random candidate vs A: -2.68%.\n- Much of the band gain looks like regression to the mean from swapping away from A, which was flagged on its own z. It does not show that M1 picks well there.\n\n4. The DEV result does not hold across runs. With the hierarchical bootstrap (runs resampled, which is the right unit for generalising to new models such as Qbert/Krull), the confidence intervals cross zero even in-sample:\n- H-main, SEL3@45 vs SNAP@30: [-8.02, +0.67].\n- H2, SEL3@100 vs SNAP@30: [-8.62, +0.17].\n- SEL3@30 vs SNAP@30: [-6.43, +1.19].\n- Two runs (2 and 4) carry the effect.\n\n5. Winner's curse and expected size. Choosing b is not the main inflation: b=0.45 follows from matching SNAP's 1.9 calls, and the skeptic's LORO shows little optimism there. The inflation sits in the SEL-vs-SNAP component, which already shrank from -2.76% to -0.9%. Predicted fresh effect: -0.9 + 0.74 x (-1.15) ≈ -1.75% vs SNAP. The fresh E2 CI half-width is about 2.7 pp (SE ≈ 1.38), so one-sided power is about 25%, and lower after Holm correction and between-run spread. A null is the most likely outcome.\n\n6. The fresh data is contaminated for this idea. The panel's rationale uses fresh results: the K=5/11 scaling and the failed E2. So boxing_fresh can never be confirmatory for I5, and the proposal leaves that question open.\n\n7. A better split of the same 1.9 calls does not exist on DEV. SEL4@30 vs SNAP@30 is -2.85%, and blind swaps (always S960 or S980 on flagged windows) give -1.3% / -1.0%, not significant. Within the I5 family, b=0.45 is the best use of 1.9 calls, but the family's edge over SNAP is the unconfirmed E2 effect.\n\nBottom line: I5 is a harmless free re-analysis, but it is not evidence that we beat SNAP. Its expected fresh gain sits inside the noise.",
+        "fixes": "If the lead runs I5 anyway, as a cheap CPU-only pre-registered test, the test plan needs these changes:\n1. Exclude boxing_fresh completely. The idea was shaped by results from it, so it cannot confirm I5.\n2. Pick ONE primary before any data. The panel is split between H-main b=0.45 at 1.9 calls (sampler/verifier) and b=1.0 (skeptic). Freeze one; the other becomes a Holm-corrected secondary.\n3. Treat runs as the unit. Use a hierarchical bootstrap (resample runs, then episodes within each run) as the primary interval, report each run's effect, and require the same sign in at least 2/3 of runs. An episode-cluster bootstrap that treats the 5 models as fixed overstates certainty: on DEV the H-main CI goes from [-6.5, -1.2] to [-8.0, +0.7].\n4. Pre-register the controls that isolate what is actually new:\n   - (a) SEL3@45 vs SEL3@30. This is the real budget claim; it was -1.15%, not significant, on DEV.\n   - (b) SEL3@45 vs RND3@45 (random candidate at the same budget, like E3), so the picker's value on the added band is tested.\n   - (c) SEL3@45 vs SNAP@45 (same flags).\n5. Size the sample for an expected effect of about -1.5 to -2% vs SNAP, not the DEV -3.9%. With 5 runs per game and 1000 windows the power is about 25%. Pre-register the window count and the number of runs, aiming for about 4-5x the windows plus Qbert + Krull + a new Boxing episode block, pooled with run-level clustering. Fix the pass rule (upper 95% CI < 0, Holm) and report a null as a null.\n6. Report what is unchanged. The flag still needs A's full 15-frame rollout before repair (window-level, not causal). The agent-sampler form (argmin z per frame, ungated) is a different rule with no offline evidence: per-frame M1 picking was worse in verifier v3 (-3.55%). Label it untested and do not let the DEV numbers stand for it.\n7. Report the full cost frontier, including K=11 at 30% and the halting rule, as descriptive results only. The halting variant (q=0.5) is a tuned threshold and does not keep static shapes, so it stays exploratory."
+      },
+      {
+        "lens": "fairness",
+        "refuted": false,
+        "reasons": "Verdict: I5 survives as an offline window-level evaluation rule. Its plug-in for the agent sampler is refuted. All numbers below are my own CPU runs on DEV boxing_v3 runs 0-4 (1000 windows, cluster bootstrap over run x episode, 2000 draws, seed 0). Script: /tmp/claude-2443/-home-zhiqiang-shen/b8f5076d-2fe0-4aa5-82b7-8d51ec594b03/scratchpad/debate/verify_fairness/f1.py. Output: /tmp/claude-2443/-home-zhiqiang-shen/b8f5076d-2fe0-4aa5-82b7-8d51ec594b03/scratchpad/debate/verify_fairness/f1.out. boxing_fresh was not opened.\n\n1. The compute accounting is right. In eval_saver.py select(), A's full rollout is always run (1 call per step). SEL adds 2 full candidate rollouts (960, 980) on flagged windows, and the M1 score comes free from each rollout's own D0/D1. So the cost is 1 + 2b: 1.6 at 30% and 1.9 at 45%. SNAP is 1 + 3b, which is 1.9 at 30%, and it averages 3 denoisers at every Euler step. Both arms flag on the same non-causal 15-frame window score and the same per-run quantile, so neither one gets an information edge. I reproduce SEL3@45 vs SNAP30 at -3.88% [-6.59,-1.09], per run +0.4/-2.4/-7.4/+1.7/-8.7.\n\n2. No equal-compute baseline I could build matches it.\n- Random pick of {A,960,980} on the same 45% flags (1.9 calls): +0.30% [-1.80,+2.60] vs SNAP30. So the budget shift alone buys nothing, and selection adds -4.17% [-6.27,-1.98] over random at 45%.\n- SEL2 {A,960} at 90% flags (1.9 calls): -2.08% [-4.68,+0.65] vs SNAP30 (n.s.), and +1.87% [-0.43,+4.19] vs SEL3@45.\n- Swapping to another checkpoint without selecting, at 90% (1.9 calls): +3.90% (random of 960/980) and +5.20% (960 only) vs SNAP30, so both are worse.\n- Fresh-noise selection {A,Aseed} at 90% (1.9 calls): +3.68% vs SNAP30. At 3.0 calls, SEL3 everywhere vs SNAPALL everywhere is -5.10% [-8.01,-2.03].\n\n3. An important confound, though not a refutation. A swap with no selection, i.e. replacing A by a random one of {960,980} on the top 45% flags, costs only 1.45 calls and already gives -4.22% [-7.31,-0.88] vs A. Replacing A by 960 alone gives -4.37%. Most of SEL's gain vs A is regression to the mean from flagging on z_A: A is the winner's-curse member on those windows. SEL3@45 still beats that cheap swap, by -2.76% [-5.08,-0.46], at 1.9 vs 1.45 calls. The swap is the cheapest honest control and must be reported.\n\n4. Feasibility in eval_saver.py is trivial and the method is test-time only. It is one BUDGET constant plus an ungated arm. It uses only the run's own checkpoints 960/980, which the official code already keeps (last 11). No retraining and no other runs are involved.\n\n5. The agent-sampler claim is refuted. The proposal says ungated SEL in code_saver/src/saver_sampler.py means \"run all 3 denoisers on the full batch and take argmin z per frame\". That is a different algorithm from the one evaluated. The evaluated rule picks a whole 15-frame trajectory by its w3max window score. The agent sampler can only decide per frame, from the current context, with no lookahead. Frame 1 is the only frame in the npz where all candidates share a real context, so it is the exact per-frame proxy. On frame 1:\n- SEL3@45 vs SNAP30 (1.9 vs 1.9 calls): +1.23% [-3.11,+5.22].\n- Ungated SEL3 vs SNAPALL (3 vs 3 calls): +3.56% [-0.97,+8.25]; SNAP is better in 4 of 5 runs.\n- Ungated SEL3 at 3.0 calls vs SNAP30 at 1.9 calls: +0.95%.\n- Per-frame SEL3 vs random pick: -3.59% [-7.70,+0.28], n.s.\n\nPer frame, output averaging wins and selection does not beat it. This matches the panel's facts: per-frame Spearman of M1 is 0.01-0.07, and per-frame majority vote gives -3.55%. In the agent sampler, the candidates are also the current weights plus the 2 most recent training checkpoints, which are non-stationary. They are not end-of-training exchangeable iterates, so the \"exchangeable iterate noise\" mechanism does not carry over. The frame-1 CIs are wide (1 frame, about 1000 windows), so this suggests rather than proves. Even so, the panel has no evidence for the agent variant, and its sign points against it.\n\n6. The halting variant has a variable K and an early-exit rule, so it is eval-only, as the panel already states. Because it was picked from a grid over q, it is exploratory and cannot be a hypothesis.\n\n7. Remaining risks are statistical, not about fairness. These are DEV numbers only, 2 of 5 runs lose to SNAP, the SEL-vs-SNAP gap shrank from -2.8% on dev to -0.9% on fresh, and power is low. These belong in the test plan.",
+        "fixes": "1. Narrow the scope in the PLAN.md amendment. I5 applies only to offline window-level evaluation (eval_saver.py select()). Delete the line \"ungated variant in the agent sampler = all 3 denoisers on the full batch, argmin z per frame\". If the agent sampler is tested at all, pre-register it as a separate hypothesis: per-frame SEL3 vs per-frame SNAP at equal calls. The prior should favour SNAP (DEV frame-1 proxy: SEL ungated vs SNAPALL +3.56% [-0.97,+8.25]). Keep SNAP as the agent-sampler default.\n\n2. State in the plan that window flagging is non-causal: it needs A's full 15-frame rollout before any decision. Also state that the per-run quantile threshold is transductive. Apply both rules identically to every arm, and report cost as calls per step over the whole window.\n\n3. Pre-register these equal-compute and cheaper controls next to H-main (SEL3@45 vs SNAP30, 1.9 vs 1.9 calls):\n- RND3@45, random pick on the same flags at 1.9 calls. DEV: +0.30% vs SNAP30.\n- REPRND@45, swap A for a random one of {960,980} with no selection, at 1.45 calls. DEV: -4.22% vs A. This isolates the regression-to-the-mean part of the gain.\n- SEL2@90 at 1.9 calls. DEV: -2.08% vs SNAP30.\n\nState two secondary passes: SEL3@45 beats RND3@45 (DEV -4.17%), and SEL3@45 beats REPRND@45 (DEV -2.76%). Without them, a fresh win vs SNAP could just be \"drop A on flagged windows\".\n\n4. H2 (ungated SEL3, 3.0 calls) must be scored against SNAPALL at 3.0 calls (DEV -5.10% [-8.01,-2.03]) and also against SNAP30, with costs printed. Do not present it as equal-compute against SNAP30.\n\n5. Mark halting (q, Kmax) as exploratory only, eval-only, with no confirmatory claim.\n\n6. Confirmation: Holm over H-main and H2 only. Use a pooled run-clustered meta-test over Qbert + Krull + new Boxing seeds or episodes. Do not reuse boxing_fresh as confirmatory, since it already tested SEL@30. Report per-game estimates as descriptive. Report the full cost frontier, including SEL3@30, the REPRND swap and RND3. Freeze the plan before the S* arms for Qbert/Krull are opened."
+      }
+    ],
+    "agents": 15
+  },
+  "workflowProgress": [
+    {
+      "type": "workflow_phase",
+      "index": 1,
+      "title": "Propose"
+    },
+    {
+      "type": "workflow_phase",
+      "index": 2,
+      "title": "Slate"
+    },
+    {
+      "type": "workflow_phase",
+      "index": 3,
+      "title": "Debate"
+    },
+    {
+      "type": "workflow_phase",
+      "index": 4,
+      "title": "Verify"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 1,
+      "label": "propose:sampler",
+      "phaseIndex": 1,
+      "phaseTitle": "Propose",
+      "agentId": "a21bc9e7ff228606d",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1793042276016,
+      "queuedAt": 1793042275983,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "You are the EDM diffusion-sampling expert (guidance, restart/churn, temperature, step schedules, autoguidance, noise search) on a 6-person panel improving the REPAIR part of SAVER. \nPROJECT: /l/users/zhiqiang.shen/khaled/research/diamond_repro_20261019 (Slurm cluster). Date 2026-10-26 22:45 +04.\nDIAMOND = EDM pixel-space diffusion world model for Atari 100k (official code in code/). Next 64x64 fra…",
+      "promptFramed": true,
+      "lastProgressAt": 1793042814681,
+      "tokens": 93940,
+      "toolCalls": 22,
+      "durationMs": 538664,
+      "resultPreview": "{\"ideas\":[{\"name\":\"WAVG: weight-averaged own checkpoints (post-hoc EMA / SWA) as the repair source, plus a SEL candidate\",\"mechanism\":\"DIAMOND trains with a constant LR and no EMA. That is unusual for an EDM model, since EDM/EDM2 rely on EMA and EDM2 shows quality depends strongly on EMA length. Build one denoiser whose parameters are the average of the run's own saved checkpoints. This is safe be…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 2,
+      "label": "propose:ensemble",
+      "phaseIndex": 1,
+      "phaseTitle": "Propose",
+      "agentId": "a6d39a40d13fc86fb",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1793042276016,
+      "queuedAt": 1793042275983,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "You are the ensembles and Bayesian model-combination expert (selection vs averaging, weighting, stacking, weight-space averaging / post-hoc EMA, gating) on a 6-person panel improving the REPAIR part of SAVER. \nPROJECT: /l/users/zhiqiang.shen/khaled/research/diamond_repro_20261019 (Slurm cluster). Date 2026-10-26 22:45 +04.\nDIAMOND = EDM pixel-space diffusion world model for Atari 100k (official co…",
+      "promptFramed": true,
+      "lastProgressAt": 1793042657522,
+      "tokens": 86923,
+      "toolCalls": 17,
+      "durationMs": 379521,
+      "resultPreview": "{\"ideas\":[{\"name\":\"SOUP-SAVER: average the weights of the run's own last 11 checkpoints (post-hoc SWA/EMA) and use that single network as the repair source, and possibly as the base model\",\"mechanism\":\"Offline, before evaluation: load denoiser.state_dict() of epochs 950..1000 of run p and form a weighted average of every float tensor. The denoiser uses only GroupNorm/AdaGroupNorm (models/blocks.py…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 3,
+      "label": "propose:sequential",
+      "phaseIndex": 1,
+      "phaseTitle": "Propose",
+      "agentId": "ac659eda0279c1fc1",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1793042276016,
+      "queuedAt": 1793042275983,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "You are the sequential inference expert for autoregressive rollouts (SMC/particle filtering, per-frame selection, beam search, rollback) on a 6-person panel improving the REPAIR part of SAVER. \nPROJECT: /l/users/zhiqiang.shen/khaled/research/diamond_repro_20261019 (Slurm cluster). Date 2026-10-26 22:45 +04.\nDIAMOND = EDM pixel-space diffusion world model for Atari 100k (official code in code/). Ne…",
+      "promptFramed": true,
+      "lastProgressAt": 1793042725388,
+      "tokens": 98329,
+      "toolCalls": 22,
+      "durationMs": 447386,
+      "resultPreview": "{\"ideas\":[{\"name\":\"Candidate-specific SMC weight: a cross-checkpoint teacher-forced denoising residual (judge score) in place of M1 as the picker\",\"mechanism\":\"After the K candidate rollouts exist (same as SEL), score each candidate k frame by frame with ONE extra denoiser call from an own 'judge' checkpoint j that is not in the pool (pre-register 970 for the pool {1000,980,960}; leave-one-out is …"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 4,
+      "label": "propose:verifier",
+      "phaseIndex": 1,
+      "phaseTitle": "Propose",
+      "agentId": "afd3d0da637962ca8",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1793042276016,
+      "queuedAt": 1793042275983,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "You are the verifier designer (better scores for choosing among candidates: per-frame vs window M1, combining M1 with candidate disagreement, calibration across checkpoints); you are expected to test score ideas offline on the DEV npz on a 6-person panel improving the REPAIR part of SAVER. \nPROJECT: /l/users/zhiqiang.shen/khaled/research/diamond_repro_20261019 (Slurm cluster). Date 2026-10-26 22:4…",
+      "promptFramed": true,
+      "lastProgressAt": 1793042624231,
+      "tokens": 78884,
+      "toolCalls": 16,
+      "durationMs": 346228,
+      "resultPreview": "{\"ideas\":[{\"name\":\"V1: Give SEL the compute SNAP uses (45% flag budget, 1.9 calls/step), plus adaptive halting for larger K\",\"mechanism\":\"Keep SEL's own-M1 window score (w3max). Instead of flagging 30% of windows, flag the top 45% by A's score and run checkpoints 960 and 980 there. Cost is 1 + 0.45*2 = 1.9 calls/step, the same as SNAP at 30% (1 + 0.3*3). Secondary rule, adaptive halting: on flagge…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 5,
+      "label": "propose:pixel",
+      "phaseIndex": 1,
+      "phaseTitle": "Propose",
+      "agentId": "ab8f666a653a5ef33",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1793042276016,
+      "queuedAt": 1793042275983,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "You are the Atari pixel-space expert (discrete palettes, sprite/object structure, per-region or per-pixel repair and voting, quantization effects) on a 6-person panel improving the REPAIR part of SAVER. \nPROJECT: /l/users/zhiqiang.shen/khaled/research/diamond_repro_20261019 (Slurm cluster). Date 2026-10-26 22:45 +04.\nDIAMOND = EDM pixel-space diffusion world model for Atari 100k (official code in …",
+      "promptFramed": true,
+      "lastProgressAt": 1793042723291,
+      "tokens": 97056,
+      "toolCalls": 20,
+      "durationMs": 445288,
+      "resultPreview": "{\"ideas\":[{\"name\":\"JURY: pick candidates with a cross-checkpoint round-trip denoising residual instead of own-M1\",\"mechanism\":\"The candidate pool stays as SEL ({1000,980,960}, same noise). The picker changes. For each candidate k and frame t, take its final frame x_kt, re-noise it with one fixed eps at a mid sigma (sweep sigma in {0.3, 0.6, 1.0} on DEV only), and denoise it with a jury checkpoint …"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 6,
+      "label": "propose:skeptic",
+      "phaseIndex": 1,
+      "phaseTitle": "Propose",
+      "agentId": "ac9ac30a16d7a7f58",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1793042276016,
+      "queuedAt": 1793042275983,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "You are the skeptical statistician (equal-compute fairness, winner's curse / tuning on dev, effect sizes, what survives confirmation); you must also propose ideas, not only criticise on a 6-person panel improving the REPAIR part of SAVER. \nPROJECT: /l/users/zhiqiang.shen/khaled/research/diamond_repro_20261019 (Slurm cluster). Date 2026-10-26 22:45 +04.\nDIAMOND = EDM pixel-space diffusion world mod…",
+      "promptFramed": true,
+      "lastProgressAt": 1793042646482,
+      "tokens": 85723,
+      "toolCalls": 15,
+      "durationMs": 368479,
+      "resultPreview": "{\"ideas\":[{\"name\":\"Ungated selection: run SEL on every window (drop the M1 flag gate), with an equal-compute version at b=0.45\",\"mechanism\":\"SEL's candidate pool always contains A, so SEL falls back to A rather than forcing a change. The flag gate therefore only saves compute and is not a safety mechanism. SNAP behaves differently: it replaces A whenever it fires, so it hurts on unflagged windows.…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 7,
+      "label": "moderator:slate",
+      "phaseIndex": 2,
+      "phaseTitle": "Slate",
+      "agentId": "a2beda6b0e93e1117",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1793042816703,
+      "queuedAt": 1793042816683,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "You are the panel moderator. Merge these 18 proposed repair ideas into a deduplicated slate of at most 10 distinct ideas, ids I1..I10. Keep every distinct idea that has a concrete mechanism; merge near-duplicates (list all proposers). Keep the strongest evidence numbers verbatim with their source. Also add, as its own id, the status quo \"SEL best-of-3 by own M1\" so it can be voted for.\nIdeas (JSON…",
+      "promptFramed": true,
+      "lastProgressAt": 1793042933175,
+      "tokens": 65232,
+      "toolCalls": 1,
+      "durationMs": 116471,
+      "resultPreview": "{\"ideas\":[{\"id\":\"I1\",\"name\":\"WAVG / SOUP: weight-averaged own checkpoints (post-hoc SWA / EDM2-style EMA) as the repair source, the base model, or a SEL candidate\",\"summary\":\"DIAMOND trains with constant LR and no EMA, and the U-Net has only GroupNorm/AdaGroupNorm, so it has no BN stats to recompute. Build ONE denoiser whose float tensors are a weighted average of the run's own saved checkpoints. …"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 8,
+      "label": "debate:r1:sampler",
+      "phaseIndex": 3,
+      "phaseTitle": "Debate",
+      "agentId": "a1a4d09d4a701f7d2",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1793042935230,
+      "queuedAt": 1793042935210,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "I5",
+      "promptPreview": "You are the EDM diffusion-sampling expert (guidance, restart/churn, temperature, step schedules, autoguidance, noise search) on a 6-person panel; debate round 1 of at most 3. \nPROJECT: /l/users/zhiqiang.shen/khaled/research/diamond_repro_20261019 (Slurm cluster). Date 2026-10-26 22:45 +04.\nDIAMOND = EDM pixel-space diffusion world model for Atari 100k (official code in code/). Next 64x64 frame fro…",
+      "promptFramed": true,
+      "lastProgressAt": 1793043040767,
+      "tokens": 59996,
+      "toolCalls": 5,
+      "durationMs": 105536,
+      "resultPreview": "{\"top_choice\":\"I5\",\"ranking\":[\"I5\",\"I1\",\"I2\"],\"arguments\":[{\"idea_id\":\"I5\",\"stance\":\"for\",\"argument\":\"I5 is the only idea with DEV evidence that it beats SNAP at equal compute, and the gain is not knife-edge. My r1.py (cluster bootstrap, 4000 draws) reproduces SEL3 at b=0.45 vs SNAPSV@30% as -3.88% [-6.55,-1.08] at 1.9 vs 1.9 calls. The budget curve is flat: b=0.40 gives -3.64%, 0.50 -3.71%, 0.55 …"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 9,
+      "label": "debate:r1:ensemble",
+      "phaseIndex": 3,
+      "phaseTitle": "Debate",
+      "agentId": "aef9653db8063f901",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1793042935230,
+      "queuedAt": 1793042935210,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "I5",
+      "promptPreview": "You are the ensembles and Bayesian model-combination expert (selection vs averaging, weighting, stacking, weight-space averaging / post-hoc EMA, gating) on a 6-person panel; debate round 1 of at most 3. \nPROJECT: /l/users/zhiqiang.shen/khaled/research/diamond_repro_20261019 (Slurm cluster). Date 2026-10-26 22:45 +04.\nDIAMOND = EDM pixel-space diffusion world model for Atari 100k (official code in …",
+      "promptFramed": true,
+      "lastProgressAt": 1793043040272,
+      "tokens": 59031,
+      "toolCalls": 5,
+      "durationMs": 102115,
+      "resultPreview": "{\"top_choice\":\"I5\",\"ranking\":[\"I5\",\"I2\",\"I1\"],\"arguments\":[{\"idea_id\":\"I5\",\"stance\":\"for\",\"argument\":\"Ensemble view: SNAP (output averaging) cuts variance, and its gain fades over the rollout (per frame -7.4% at frame 1 down to about -0.2% at frames 13-15, from I4's evidence). Selection keeps A wherever A is good, so its gain is not used up when the budget grows. My rerun matches the panel exactly…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 10,
+      "label": "debate:r1:sequential",
+      "phaseIndex": 3,
+      "phaseTitle": "Debate",
+      "agentId": "a341b6e41b2d01fee",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1793042935230,
+      "queuedAt": 1793042935210,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "I2",
+      "promptPreview": "You are the sequential inference expert for autoregressive rollouts (SMC/particle filtering, per-frame selection, beam search, rollback) on a 6-person panel; debate round 1 of at most 3. \nPROJECT: /l/users/zhiqiang.shen/khaled/research/diamond_repro_20261019 (Slurm cluster). Date 2026-10-26 22:45 +04.\nDIAMOND = EDM pixel-space diffusion world model for Atari 100k (official code in code/). Next 64x…",
+      "promptFramed": true,
+      "lastProgressAt": 1793043012827,
+      "tokens": 54166,
+      "toolCalls": 3,
+      "durationMs": 74669,
+      "resultPreview": "{\"top_choice\":\"I2\",\"ranking\":[\"I2\",\"I5\",\"I1\"],\"arguments\":[{\"idea_id\":\"I2\",\"stance\":\"for\",\"argument\":\"Speaking as the sequential-inference expert: SMC, beam search and best-of-K are only as good as their weights. Every number on the slate says the weight (own-M1) is the bottleneck and the pool is not. My new check on DEV puts the oracle best-of-3 at flag 45% at -15.44% [-17.71,-13.17] vs SEL45 at …"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 11,
+      "label": "debate:r1:verifier",
+      "phaseIndex": 3,
+      "phaseTitle": "Debate",
+      "agentId": "a2cec2421559af42e",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1793042935230,
+      "queuedAt": 1793042935210,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "I5",
+      "promptPreview": "You are the verifier designer (better scores for choosing among candidates: per-frame vs window M1, combining M1 with candidate disagreement, calibration across checkpoints); you are expected to test score ideas offline on the DEV npz on a 6-person panel; debate round 1 of at most 3. \nPROJECT: /l/users/zhiqiang.shen/khaled/research/diamond_repro_20261019 (Slurm cluster). Date 2026-10-26 22:45 +04.…",
+      "promptFramed": true,
+      "lastProgressAt": 1793043073240,
+      "tokens": 60752,
+      "toolCalls": 6,
+      "durationMs": 135082,
+      "resultPreview": "{\"top_choice\":\"I5\",\"ranking\":[\"I5\",\"I2\",\"I6\"],\"arguments\":[{\"idea_id\":\"I5\",\"stance\":\"for\",\"argument\":\"As the verifier designer I tested every label-free way I could find to improve the own-M1 picker on DEV. None beat frozen SEL3's w3max window score. The lever left is compute allocation, and I5 is the only idea that pulls it with ONE pre-registerable constant, at SNAP's own cost (1.9 calls) and wi…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 12,
+      "label": "debate:r1:pixel",
+      "phaseIndex": 3,
+      "phaseTitle": "Debate",
+      "agentId": "a1a95c7bae42b9f8a",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1793042935231,
+      "queuedAt": 1793042935210,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "I2",
+      "promptPreview": "You are the Atari pixel-space expert (discrete palettes, sprite/object structure, per-region or per-pixel repair and voting, quantization effects) on a 6-person panel; debate round 1 of at most 3. \nPROJECT: /l/users/zhiqiang.shen/khaled/research/diamond_repro_20261019 (Slurm cluster). Date 2026-10-26 22:45 +04.\nDIAMOND = EDM pixel-space diffusion world model for Atari 100k (official code in code/)…",
+      "promptFramed": true,
+      "lastProgressAt": 1793043078754,
+      "tokens": 59215,
+      "toolCalls": 6,
+      "durationMs": 140595,
+      "resultPreview": "{\"top_choice\":\"I2\",\"ranking\":[\"I2\",\"I5\",\"I1\"],\"arguments\":[{\"idea_id\":\"I2\",\"stance\":\"for\",\"argument\":\"The bottleneck is the picker, not the pool or the budget. Own-M1 closes only 26% of the random-to-oracle gap at K=3. Within-window Spearman is 0.117 and per frame 0.01-0.07. My picker-quality simulation (K=3, flag 30%) says that lifting Spearman to 0.29 alone gives -8.4% vs A, against SEL's -5.8%.…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 13,
+      "label": "debate:r1:skeptic",
+      "phaseIndex": 3,
+      "phaseTitle": "Debate",
+      "agentId": "a497e464f68e1518e",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1793042935231,
+      "queuedAt": 1793042935210,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "I5",
+      "promptPreview": "You are the skeptical statistician (equal-compute fairness, winner's curse / tuning on dev, effect sizes, what survives confirmation); you must also propose ideas, not only criticise on a 6-person panel; debate round 1 of at most 3. \nPROJECT: /l/users/zhiqiang.shen/khaled/research/diamond_repro_20261019 (Slurm cluster). Date 2026-10-26 22:45 +04.\nDIAMOND = EDM pixel-space diffusion world model for…",
+      "promptFramed": true,
+      "lastProgressAt": 1793043016899,
+      "tokens": 54092,
+      "toolCalls": 3,
+      "durationMs": 78740,
+      "resultPreview": "{\"top_choice\":\"I5\",\"ranking\":[\"I5\",\"I2\",\"I1\"],\"arguments\":[{\"idea_id\":\"I5\",\"stance\":\"for\",\"argument\":\"I5 is the only idea whose dev gain shows no sign of winner's curse. (1) The ungated arm b=1.0 has no free parameter: it is the end of the budget axis. I re-ran leave-one-run-out tuning of b over the grid {0.1,0.2,0.3,0.45,0.6,0.8,1.0}, choosing b on 4 runs and scoring the 5th. It chose b=1.0 in 4 …"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 14,
+      "label": "verify:evidence",
+      "phaseIndex": 4,
+      "phaseTitle": "Verify",
+      "agentId": "adbfb98d512632b49",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1793043080748,
+      "queuedAt": 1793043080729,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "Verdict: refuted as \"the best repair idea\". The rule is cle…",
+      "promptPreview": "Try to REFUTE the panel's chosen repair idea. Default to refuted=true if the case is weak or unsupported. EVIDENCE lens: re-run or recompute the key offline numbers behind it on the DEV npz yourself; check for leakage (any use of LPIPS/ground truth inside the rule), tuning on dev, and whether the gain could be winner's-curse inflation. \nPROJECT: /l/users/zhiqiang.shen/khaled/research/diamond_repro…",
+      "promptFramed": true,
+      "lastProgressAt": 1793043229390,
+      "tokens": 77786,
+      "toolCalls": 8,
+      "durationMs": 148642,
+      "resultPreview": "{\"refuted\":true,\"reasons\":\"Verdict: refuted as \\\"the best repair idea\\\". The rule is clean, but the evidence that it beats SNAP is weak, and most of that evidence has already failed on fresh data. All numbers below are my own CPU recomputation on DEV boxing_v3 run0-4 (1000 windows). Scripts: /tmp/claude-2443/-home-zhiqiang-shen/b8f5076d-2fe0-4aa5-82b7-8d51ec594b03/scratchpad/debate/verify_evidence…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 15,
+      "label": "verify:fairness",
+      "phaseIndex": 4,
+      "phaseTitle": "Verify",
+      "agentId": "adb7d76bdab547bc4",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1793043080748,
+      "queuedAt": 1793043080729,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "Verdict: I5 survives as an offline window-level evaluation …",
+      "promptPreview": "Try to REFUTE the panel's chosen repair idea. Default to refuted=true if the case is weak or unsupported. FAIRNESS and FEASIBILITY lens: is the compute accounting right, is there an equal-compute baseline that would match it, can it be implemented in eval_saver.py and in the compiled per-frame agent sampler, and is it truly test-time only with only the run's own checkpoints? \nPROJECT: /l/users/zhi…",
+      "promptFramed": true,
+      "lastProgressAt": 1793043206022,
+      "tokens": 69853,
+      "toolCalls": 5,
+      "durationMs": 121939,
+      "resultPreview": "{\"refuted\":false,\"reasons\":\"Verdict: I5 survives as an offline window-level evaluation rule. Its plug-in for the agent sampler is refuted. All numbers below are my own CPU runs on DEV boxing_v3 runs 0-4 (1000 windows, cluster bootstrap over run x episode, 2000 draws, seed 0). Script: /tmp/claude-2443/-home-zhiqiang-shen/b8f5076d-2fe0-4aa5-82b7-8d51ec594b03/scratchpad/debate/verify_fairness/f1.py. …"
+    }
+  ],
+  "totalTokens": 1100978,
+  "totalToolCalls": 154
+}

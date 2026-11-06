@@ -1,0 +1,241 @@
+# SAVER on the reproduced DIAMOND Atari models (pre-registered 25 Oct 2026, before any SAVER rollout)
+
+Question: on the paper's own setting (Atari 100k, official DIAMOND, our reproduced runs), does SAVER improve the world
+model's predictions of held-out real play, and does its free self-check find the bad windows?
+
+## Models
+For each reproduced game, its 5 runs (runs/<game>_seed{0..4}), denoiser of the final checkpoint
+(checkpoints/agent_versions/agent_epoch_01000.pt). Official sampler: 3 Euler steps, sigma 5.0 -> 2e-3 -> 0, rho 7,
+4 context frames, official 8-bit quantization of every clean-frame estimate. Nothing retrained, no official file edited.
+
+## Held-out data (new real play, never used in training)
+Per run p: 20 new episodes of the real game played by run p's own final agent (actor-critic, epsilon 0.01 as in the
+paper's collection), env as the paper's test env (no life-loss termination). From them, 200 windows: 4 real context
+frames + actions, then the real next 15 frames (H = 15 = DIAMOND's imagination horizon) with their real actions.
+Window starts are drawn uniformly at random (fixed seed) over valid positions; episodes are clusters for the bootstrap.
+
+## Arms (per run p, same noise for every arm in a window)
+- A: plain DIAMOND (model p alone).
+- M1 score from A's own sampler: z_t = mean over pixels of (D1 - D0)^2, D_k = clean-frame estimate after Euler step k;
+  window score s = max over t of the 3-frame mean of z. Flag = top 30% of windows by s, per run.
+- ALL: every window regenerated with the per-step average of K = 3 independently trained models of the same game
+  (the next three runs q = p+1, p+2, p+3 mod 5).
+- SV (primary SAVER): flagged windows from ALL, the others from A.
+- RND (equal compute): random 30% of windows repaired; scored by its exact expectation 0.7 A + 0.3 ALL.
+- Secondary (reported, not part of the decision): SNAP = repair with 3 checkpoints of run p itself (epochs 960, 980,
+  1000); SV2 = SV with M2 scene anchoring inside the loop (pixels within 12/255 of the last real context frame reset).
+
+## Metrics
+LPIPS (AlexNet, inputs in [-1, 1]) between predicted and real frames, mean over the 15 frames; PSNR also reported.
+Detection label: the worst 30% of windows by A's LPIPS, per run (same label as reports/detect_games.json).
+
+## Decision rules (per game; 5 runs x 200 windows pooled; 95% cluster bootstrap over (run, episode), 10000 draws)
+- D  (detection): AUROC of s for the label, mean over runs, lower bound > 0.5.
+- C1 (improves DIAMOND): relative LPIPS of SV vs A, upper bound < 0.
+- C2 (primary, selection matters at equal compute): relative LPIPS of SV vs RND, upper bound < 0.
+Report every arm and every interval, whatever the outcome. Games are evaluated as each finishes its 5 runs:
+Boxing first; Qbert, Krull, CrazyClimber, Assault later with this same file unchanged.
+
+## Amendment A1 (25 Oct 2026 00:3x GST, after the Boxing smoke test, before the full run)
+The smoke test (pipeline check: 2 episodes, 20 windows per run, saver_atari/out_smoke/, not part of any result) showed
+that on Atari the models of OTHER runs predict a run's play much worse than its own model (mean LPIPS 0.052 vs 0.022;
+e.g. run 3: 0.041 vs 0.0025), so averaging three independently trained models is not a sensible repair source here
+(each run's model is specialised to its own agent's state distribution). The frozen SAVER system on Heist repairs from
+the run's OWN checkpoints. Primary repair source therefore = own checkpoints (epochs 960, 980, 1000):
+- C1 (primary): SNAPSV vs A, upper bound < 0.  C2 (primary): SNAPSV vs RNDS (random 30% repaired with the same
+  checkpoints, exact expectation), upper bound < 0.  D unchanged.
+- The independent-model arms (SV, RND, ALL) and M2 arms stay as reported secondary results.
+- The full run uses a fresh seed (20261026 + 1000 p), so no smoke-test episode is reused.
+This choice was made with knowledge of 100 smoke windows; it is disclosed as such in every report.
+
+## Amendment A2 (25 Oct 2026, after the Boxing result, before any of these arms was run) - fairer baselines
+New arms (same windows, same noise unless stated):
+- A6: plain DIAMOND with 6 Euler steps (sigma schedule build_sigmas(6, ...)), 2.0 calls per step >= SAVER's 1.9:
+  "spend the same extra compute everywhere". Test C3: SNAPSV vs A6, relative LPIPS upper bound < 0.
+- Detection baselines (window score = max over t of the 3-frame mean of the per-frame value, as for M1):
+  seedvar = mean squared difference between A and a second A rollout with fresh noise (Hansen & Wang 2026's
+  inter-seed variance; costs 1 extra rollout); snapdis = mean per-pixel variance across the rollouts of the three own
+  checkpoints 960/980/1000 (costs 2 extra rollouts). Round-trip residual (Hansen & Wang's third predictor) needs a
+  separate encoder/decoder, which pixel-space DIAMOND does not have: not applicable.
+  Tests D2/D3: AUROC(M1) - AUROC(seedvar) and AUROC(M1) - AUROC(snapdis), lower bound > -0.05 (M1 not worse by more
+  than 0.05 while costing 0 extra calls). Differences reported with their intervals either way.
+Boxing is re-run with all arms into out/boxing_v2 with the same seed as the full run, so its windows match out/boxing
+(checked: arm A's LPIPS must equal the full run's per run). The C1/C2/D results of out/boxing stay the reported ones.
+All other games run every arm in one pass.
+
+## Amendment A3 (26 Oct 2026, before any of these arms was run) - repair by self-verified SELECTION
+Why: CPU analysis of out/boxing_v2 (3 brainstorm agents + my re-check; disclosed, so Boxing is the DEVELOPMENT game for
+this rule and Qbert/Krull are the confirmatory games): the repair averages near-identical checkpoints, yet single
+checkpoints make different errors (window-LPIPS correlation A vs S960 0.72 on flagged windows, vs 0.93 for A vs fresh
+noise). Oracle best of {A, S960, S980} per flagged window: -30.5% (inflated upper bound); oracle best of 2 noises: -6.6%.
+New arms (same windows, same noise as A): single-checkpoint rollouts S950, S955, ..., S995 (A = epoch 1000; S960, S980
+exist). Every arm's per-frame M1 z is now saved, plus the per-window mean squared distance between candidate rollouts.
+Rule SEL (primary, frozen here): on each flagged window (flag unchanged: top 30% of A's window score), roll out the
+candidates {1000, 980, 960} (3 rollouts = the compute of SNAP's 3-denoiser average) and keep the one with the lowest
+window score s = max over t of the 3-frame mean of its own z. Unflagged windows keep A.
+Tests (cluster bootstrap as before), reported for Boxing (development) and, with the rule frozen, Qbert and Krull:
+- E1: SELSV vs A, upper bound < 0.   E2: SELSV vs SNAPSV (current SAVER), upper bound < 0.
+- E3: SELSV vs RNDSEL (random candidate on flagged windows, exact expectation = mean of the 3), upper bound < 0.
+Secondary (reported, not decision): rank-normalised M1 selection (percentile of s within each checkpoint's 200 windows),
+medoid selection (candidate with least total distance to the others), oracle selection, and a test-time scaling curve
+for K = 1, 2, 3, 5, 7, 11 candidates in the fixed order 1000, 960, 980, 990, 970, 950, 995, 985, 975, 965, 955.
+Boxing is re-run into out/boxing_v3 with the same seed (check: arm A identical to out/boxing per run).
+
+## Amendment A4 (26 Oct 2026, before any of this data exists) - confirmatory Boxing re-test on fresh episodes
+The A3 rule was chosen after looking at Boxing windows, so out/boxing_v3 is development data. Confirmation on Boxing:
+same 5 reproduced models, NEW held-out play: 20 new episodes per run with seed 20261101 + 1000 p (never used before),
+200 new windows each, written to out/boxing_fresh. Everything else frozen exactly as in A3 (flag = top 30% by A's M1;
+SEL = lowest own-M1 window score among checkpoints {1000, 980, 960}; tests E1, E2, E3 with the same bootstrap).
+The original tests D, C1, C2, C3, D2, D3 are re-reported on the fresh data as well. Whatever the outcome, it is reported.
+
+## Amendment A5 (27 Oct 2026, before any of this data exists) - judge picker (I2) and wider SEL budget (I5)
+Source: repair debate workflow wf_18b99f99-66b (saver_atari/debate_repair_20261026.json). Finding: own-M1 ranks the
+candidates of one window poorly (within-window Spearman with LPIPS ~0.12 on DEV), so the gap to the oracle picker is the
+picker. Two hypotheses, tested on a NEW Boxing block (boxing_fresh is not reused) and later on Qbert/Krull:
+I2 judge picker. Pool unchanged {1000, 960, 980} (same noise); for each candidate frame x (in the candidate's own
+context, real actions) the score r = mean_px (D_J(x + s*eps, s | ctx, a) - x)^2, eps fixed per window/frame and shared
+across candidates (own generator, A's noise unchanged). Judges J in {990, 970 (held out of the pool), 1000 (own)};
+s in {0.3, 0.6, 1.0}. Window score = max over t of the 3-frame mean of r; lowest wins; flag = top 30% by A's M1.
+DEV step (out/boxing_v4, seed 20261026 = the same windows as boxing_v3): the (J, s) with the best pooled SELJ vs A is
+frozen automatically into out/boxing_v4/judge_config.json; the DEV gain is reported by leave-one-run-out (LORO).
+Kill criteria on DEV (pre-agreed in the debate): mean within-window Spearman(r, LPIPS) over flagged windows >= 0.25 AND
+LORO SELJ vs A at least 1.5 points better than SEL-by-M1 (-5.8%). If killed, I2 is reported as a negative result.
+Cost of SELJ: 1 + 0.3 x (2 rollouts + 3 judge calls) = 2.5 calls/step.
+Confirmation (new Boxing block out/boxing_fresh2: seed 20261201 + 1000 p, 60 new episodes and 600 windows per run =
+3000 windows, about 3x the earlier power; then Qbert/Krull with the Boxing config): primary J1 SELJ vs SEL-by-M1 (30%),
+J2 SELJ vs SNAP (30%), Holm over J1, J2 (one-sided bootstrap p). Secondary: SELJ vs A; SELJ vs SEL-by-M1 at 75% flags
+(same 2.5 calls).
+I5 wider SEL budget: H5 SEL-by-M1 at 45% flags vs SNAP at 30% (both 1.9 calls). Controls reported with it: random
+candidate at 45% (RND45) vs SNAP30; SWAP45 (replace A by a random one of {960, 980}, no selection, 1.45 calls) vs A, and
+SEL45 vs SWAP45 (isolates regression to the mean on A-flagged windows); SEL45 vs SEL30. Window-level flagging is
+non-causal (needs A's full 15-frame rollout) and transductive (per-run quantile); this applies to every arm alike.
+Agent-sampler variants are NOT covered by these tests.
+Intervals: hierarchical bootstrap (resample runs, then episodes within run), 4000 draws; per-run effects reported.
+
+## Amendment A6 (27 Oct 2026 03:1x, before any of these arms was run) - generation-side repairs (debate I1, I3, I7, I8)
+Why: two pickers (own M1, judge) rank same-window candidates weakly (Spearman 0.12-0.19); these ideas change what is
+generated instead. All test-time, own checkpoints only. New arms (same windows and noise as A; judge scoring skipped):
+- W3 / W11 / WE: one denoiser whose float weights are the mean of own checkpoints {960, 980, 1000} / all 11 (950..1000)
+  / recency-weighted (w ~ 0.8^(age/5 epochs)) (I1, post-hoc SWA/EMA; DIAMOND has no EMA). Used everywhere (1.0 call)
+  and as the repair source on flagged windows (1 + 0.3 = 1.3 calls).
+- AG05 / AG10: autoguidance D = W11 + w (W11 - D_1000), w = 0.5 / 1.0, clamped to [-1, 1] (I3); repair source on
+  flagged windows (1 + 0.3 x 2 = 1.6 calls).
+- GRD: per-frame greedy selection: at every frame roll one step with each of {1000, 960, 980} (same noise), keep the
+  candidate with the lowest own z for that frame and continue from it (I7); on flagged windows 1 + 0.3 x 3 = 1.9 calls.
+- Local M1 (I8): zl = max over 8x8 pixel patches of the patch mean of (D1 - D0)^2, saved for every arm; used (a) as
+  the flag score (AUROC vs M1) and (b) as the SEL picker.
+DEV (out/boxing_v5 = the same 1000 windows as boxing_v3/v4; arm A must be identical): pick at most ONE variant per idea
+(W: the best of W3/W11/WE; AG: the better w). Advance rule (pre-set): an idea goes to confirmation only if on DEV it
+beats the status quo SEL-by-M1 at 30% (-5.8% vs A) by at least 1.0 point at equal or lower calls/step, or, for the
+everywhere soup (1.0 call), beats A by at least 2.0 points. Confirmation: the boxing_fresh2 windows re-generated with the
+same seed (60 episodes, 600 windows per run; A identical), each advanced idea vs SEL-by-M1 at 30% (primary) and vs
+SNAP at 30%, Holm across advanced ideas, hierarchical bootstrap 4000 draws, per-run effects. Whatever the outcome, it
+is reported. Then Qbert/Krull.
+
+## Amendment A7 (27 Oct 2026 04:1x, written before the boxing_fresh2b result is seen) - SAVER on top of the soup
+If the recency-weighted soup WE improves DIAMOND everywhere, SAVER should run on WE instead of epoch 1000. Offline only
+(every rollout and its own M1 z already exist in boxing_v5 / boxing_fresh2b): base = WE everywhere; flag = top 30% of
+WE's own M1 window score; repair = SEL (lowest own-M1 window score) over a pool that always contains WE.
+Pools listed in advance: P1 {WE, 1000, 980}, P2 {WE, 1000, 960}, P3 {WE, W11, 1000}, P4 {WE, W3, W11} (each 1 + 0.3 x 2
+= 1.6 calls), P5 {WE, 1000, 980, 960, W11} (2.2 calls). DEV (boxing_v5): pick the best pool; advance only if it beats
+WEALL by at least 1.0 point. Confirmation on boxing_fresh2b (not used for this choice): primary H7 = SAVER-on-WE vs WEALL
+(upper 95% < 0), secondary vs SEL30 (old base) and vs A; hierarchical bootstrap 4000 draws, per-run effects.
+Detection on the new base is reported too (AUROC of WE's M1 for WE's worst-30% windows).
+
+## Amendment A8 (29 Oct 2026, written before any 10-step rollout exists) - repair by more denoising steps
+Why: the check-and-pick repair added nothing on top of the soup on two games (A7, H7: Boxing fresh2b -1.7%, p 0.08;
+Qbert -0.2%, p 0.57), so that repair is dropped (user decision 29 Oct). The self-check stays; the repair changes to
+one the soup cannot give: more sampler steps, spent only where the check flags. Disclosed DEV look (boxing_v5 only,
+CPU, existing arms A and A6 of base 1000): 6 vs 3 Euler steps is -1.2% LPIPS on flagged windows, +3.5% on unflagged
+windows, +1.1% everywhere. No Qbert, Krull or fresh2b data was looked at for this choice.
+Arms (same windows; every frame starts from the same noise as A; base = the A6 recency-weighted soup WE; official Euler
+sampler with sigma schedule build_sigmas(n, 2e-3, 5.0, 7), 8-bit quantization unchanged). Cost in 3-step calls:
+- WEALL: WE, 3 steps everywhere (1.0). WE6ALL: 6 steps everywhere (2.0). WE10ALL: 10 steps everywhere (3.3).
+- SV10 (SAVER-B, primary): flag = top 30% of WE's own M1 window score (as A7); flagged windows are rolled out again by
+  WE with 10 steps from the same noise (all 15 frames), the others keep WEALL. Cost 1 + 0.3 x 10/3 = 2.0.
+- RND10: random 30% at 10 steps, scored by its exact expectation 0.7 WEALL + 0.3 WE10ALL (2.0).
+- Secondary: SV6 (flagged windows at 6 steps, 1.6); A and SEL30 (S960, S980) for comparison with the earlier arms.
+- Reported per window group: WE10ALL vs WEALL on flagged and on unflagged windows (does the check find where steps help).
+DEV (out/boxing_a8dev, seed 20261026 = the boxing_v3-v5 windows; check: arms A and WE equal boxing_v5 per run):
+advance only if SV10 beats WEALL by at least 1.0 point (relative LPIPS <= -0.010) and the A/WE check holds. Otherwise A8 is killed, reported as
+a negative result, and no confirmation block is generated.
+Confirmation (out/boxing_fresh3: seed 20261401 + 1000 p, never used; 60 new episodes, 600 windows per run):
+primary H8a SV10 vs WEALL, H8b SV10 vs RND10 (equal compute, same repair, random flags: does the check matter) and
+H8c SV10 vs WE6ALL (equal compute spent everywhere), each upper 95% < 0, Holm over the three (one-sided alpha 0.025);
+hierarchical bootstrap 4000 draws, per-run effects. Secondary: SV10 vs SEL30, vs A;
+WE10ALL vs WEALL; SV6 vs WEALL. Then Qbert and Krull with the rule frozen. Whatever the outcome, it is reported.
+Review fixes (29 Oct, before any A8 rollout; read-only review workflow wf_4cb05efe-44d): H8b changed from WE6ALL to
+RND10 and WE6ALL kept as H8c (Holm over 3); SV6 cost corrected 1.3 -> 1.6; DEV gate also needs the A/WE check.
+
+## Amendment A9 (4 Nov 2026, written before any of this data exists) - stronger check, earlier repair, where the gain shows
+Why: A8 was killed on DEV (RESULT_boxing_steps.md). The SAVER framework stays check, flag, repair (user decision 4 Nov). Three
+changes inside it. Prior art: Hansen & Wang, arXiv 2606.27326, define the same check as flow instability, and divide it by scene
+motion (docs/LITERATURE_20261104.md). Compounding: on Heist the model was correct at failure onset 85% from real context and 6%
+from its own, so a bad frame should be repaired before it becomes context.
+1. Motion-normalised check. m_t = mean_px (x_t - x_(t-1))^2 of the rollout itself, x_0 = last real context frame. zn_t = z_t /
+   max(m_t, median of m over the run). Window score as before. Test D9: AUROC(zn) - AUROC(z), bases A and WE, lower bound > 0.
+   Run on Boxing DEV and on Krull (the Krull windows of out/krull, arm A must equal out/krull).
+2. Frame-level repair. Base WE. During the rollout, if a frame's z exceeds tau, that frame is regenerated at once from the same
+   noise and context by the per-step average of own checkpoints {960, 980, 1000}; the repaired frame enters the context. tau =
+   q-quantile of WE's per-frame z in the same run: FR10 q 0.90, FR30 q 0.70 (transductive per-run quantile, as for the window flag;
+   a running estimate would be needed in agent training). Nominal cost 1 + f x 3 = 1.3 and 1.9; the realised frame share is reported.
+   Controls RR10, RR30: the same share of frames chosen at random, same repair.
+   DEV (out/boxing_a9dev, seed 20261026, H 15, the boxing_v3-v5 windows; check: arms A and WE equal boxing_v5 per run): pick the
+   better of FR10, FR30 by LPIPS vs WEALL; advance only if it beats WEALL by at least 1.0 point. Otherwise A9.2 is killed, reported as
+   a negative result, and no fresh block is generated.
+   Confirmation (out/boxing_fresh4: seed 20261501 + 1000 p, never used; 60 episodes, 600 windows per run): primary H9a pick vs
+   WEALL, H9b pick vs its random control, Holm over the two (one-sided alpha 0.025); hierarchical bootstrap 4000 draws, per-run effects.
+3. Reported, not decision: horizon (out/boxing_a9long: H 30, seed 20261026; frames 1-15 and 1-30); moving pixels (mean squared
+   error on pixels that differ from the last real context frame by more than 12/255).
+Agent score (PLAN_AGENT.md E1) stays the deciding evidence; nothing here replaces it. Whatever the outcome, it is reported.
+
+## Amendment A10 (4 Nov 2026, written before any of this data exists) - aim the check at the imagined reward
+Why: A9 failed, and Events, Not Pixels (arXiv 2610.29435) reports that worst-LPIPS frames fix no more imagined-return error than random
+frames, while steps with a reward fix a median 70%. SAVER stays check, flag, repair. Only the target changes: imagined reward error, not LPIPS.
+Measure. Per window, H 15, gamma 0.985 (DIAMOND's). G = sum gamma^k r_k. True r_k = sign of the real reward, real episodes, recorded actions.
+Imagined r_k = p(+1) - p(-1) from the run's own final reward head on the rollout, burnt in on the real context. Error E = |G_imag - G_true|.
+E_real = the same head on real frames (floor, reported). Termination is not scored (paper: replacing it removes a median 0.7%).
+Arms: A, WE, SNAPALL (own 960, 980, 1000 averaged, the repair), A6 (2x compute baseline). Same noise for all arms.
+Checks, all free of extra denoiser calls, window score = max over t of the 3-frame mean, as before:
+z = M1. h = entropy of the reward head on the final frame. d = |E r(D0 frame) - E r(final frame)|, the reward head on the first rough estimate
+against the finished frame. Control m = scene motion of the rollout (the check must beat it, because reward windows also move more).
+DEV: out/qbert_a10dev, seed 20262001 + 1000 p, 40 episodes, 600 windows per run. Label = worst 30% of windows by E within a run, base WE.
+A10.1 check: pick = highest AUROC of z, h, d. Advance if AUROC lower bound > 0.5 and AUROC(pick) - AUROC(m) >= 0.02 with lower bound > 0.
+A10.2 repair: SV = WE, with the top 30% of windows by pick replaced by SNAPALL. RND = 0.7 E_WE + 0.3 E_SNAPALL, the expected random flag.
+Advance if SV beats WEALL by at least 1.0 point of total E and RND by at least 2.0 points. Sanity gate for both: mean E_real < mean E of A.
+Confirmation, fresh and never used: out/qbert_a10fresh and out/krull_a10fresh, seed 20262501 + 1000 p, same size, config frozen from DEV.
+If A10.1 advanced: H10a AUROC(pick) > 0.5, H10b AUROC(pick) > AUROC(m). If A10.2 advanced: H10c SV beats WEALL, H10d SV beats RND.
+Holm within each pair, per game, one-sided alpha 0.025, hierarchical bootstrap 4000 draws. A claim needs both games. Neither advanced: no fresh block, reported.
+Reported, not decision: AUROC of LPIPS for the same label, event share of the error, A and SNAPALL and A6 mean E, 0.5 bar of the same AUROCs on base A.
+Agent score (PLAN_AGENT.md E1) stays the deciding evidence. Whatever the outcome, it is reported.
+
+## Amendment A11 (5 Nov 2026, written before any of this data exists) - repair the reward, not the frame
+Why: A10's check h found imagined reward error, but averaged checkpoints did not lower it (SNAPALL vs WE: Qbert +9.8% [-9.7, +44.9], Krull -0.4%
+[-3.7, +3.0]). DIAMOND's imagination SAMPLES the reward: code_saver/src/envs/world_model_env.py line 109, Categorical(logits_rew).sample(). When
+the head is unsure, the agent is handed a coin flip as if it were real. SAVER stays check, flag, repair. The check is h from A10. Only the repair changes.
+Base arm: A, the denoiser the agent really imagines with. WE is reported beside it. Same windows, measure, H 15 and gamma 0.985 as A10.
+S = the sampled reward, one fixed draw per step (uniforms stored, seed = run seed). Per run, flag = top 30% of steps by h. c = 1 - h / ln 3.
+Repairs, no extra denoiser calls: M30 = flagged steps use expected reward p(+1) - p(-1), other steps keep S. SH30 = flagged steps use c x expected reward.
+Controls: RND = the same repair on a random 30% of steps. MALL = expected reward on every step, no check (reported).
+DEV: out/qbert_a11dev, seed 20263001 + 1000 p, 40 episodes, 600 windows per run. Pick = M30 or SH30, lower total E.
+A11.1 advance if pick beats S by at least 1.0% of total E and its RND by at least 2.0%. Sanity: mean E_real < mean E of S. Kill rule: else no fresh block, reported.
+Confirmation, fresh and never used: out/qbert_a11fresh and out/krull_a11fresh, seed 20263501 + 1000 p, same size, pick frozen from DEV.
+H11a pick beats S, H11b pick beats RND. Holm within the pair, per game, one-sided alpha 0.025, hierarchical bootstrap 4000 draws. A claim needs both games.
+Reported, not decision: pick vs MALL (if MALL is as good, the check is not needed for this repair), same table on WE, E_real.
+A lower E is not a better agent. Agent score (PLAN_AGENT.md E1) stays the deciding evidence. Whatever the outcome, it is reported.
+
+## Amendment A12 (5 Nov 2026, written before any of this data exists) - stop trusting flagged steps
+Why: two repairs of imagined reward failed (A10 averaged checkpoints, A11 adjusted reward). Two-strikes rule: that line is dropped, reason in RESULT_a11.md.
+The head has about a tenth to a sixth of the error on real frames, so the fault is in what the rollout draws. If a step cannot be fixed cheaply, the agent can
+stop believing it: use its own critic there instead of imagining on. SAVER stays check, flag, repair. Check is h. Repair = cut the imagined return at the first flagged step.
+Measure: the target the agent really learns from. lambda-return, gamma 0.985, lambda 0.95, H 15 (trainer.yaml), G_k = r_k + gamma((1-lambda) V_k+1 + lambda G_k+1), G_H = V_H.
+V = the run's own epoch-1000 critic, its LSTM burnt in on the 4 real context frames, then fed the frames of that rollout. Termination not scored, as in A10.
+Truth T = the same formula on the real frames with true sign rewards and V on real frames. E = |G_0 - T| per window. Same window protocol, recorded actions. Base arm A, WE reported.
+S = plain imagined return with sampled reward, one fixed draw per step. Flag = top B of steps by h, per run. CUT<B> = S, but at the first flagged step k, G_k = V_k.
+RND<B> = the same cut with cut steps shuffled across windows within a run, so cut lengths match. V0 = critic alone, no imagination (reported).
+DEV: out/qbert_a12dev, seed 20264001 + 1000 p, 40 episodes, 600 windows per run. Pick = CUT10 or CUT30, lower total E.
+A12.1 advance if pick beats S by at least 1.0% of total E and its RND by at least 2.0%. Sanity: mean E_real < mean E of S. Kill rule: else no fresh block, reported.
+Confirmation, fresh and never used: out/qbert_a12fresh and out/krull_a12fresh, seed 20264501 + 1000 p, same size, pick frozen from DEV.
+H12a pick beats S, H12b pick beats RND. Holm within the pair, per game, one-sided alpha 0.025, hierarchical bootstrap 4000 draws. A claim needs both games.
+Reported, not decision: V0 vs S, pick vs V0, same on WE, mean cut step. E uses the critic on both sides, so this is about the learning target, not true return.
+A lower E is not a better agent. Agent score (PLAN_AGENT.md E1) stays the deciding evidence. Whatever the outcome, it is reported.

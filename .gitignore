@@ -1,0 +1,15 @@
+/runs/
+/logs/
+/envs/
+/code/
+/saver_atari/out*/
+/saver_atari/a1*_reports/
+docs/workers/
+docs/queue*
+wandb/
+__pycache__/
+*.pt
+*.npz
+*.out
+*.pptx
+*.pdf
