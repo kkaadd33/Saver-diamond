@@ -1,8 +1,8 @@
 """A15 (saver_atari/A15_DRAFT.md until filed in PLAN.md): offline screen of three repairs on the agent's unit. Report-only for agent runs.
 Unit as eval_a13: per imagined step the top K=10 of 32 frames in the batch are flagged and remade; the repaired frame stays in the context.
-  SC3  flag by z (M1). Remake 3 samples, each from new noise, with the per-step average of 3 denoisers (REP); keep the medoid
+  SC3  flag by z (M1). Remake 3 samples, each from new noise, with the current denoiser only (A15.1, cost-matched to SAVER); keep the medoid
        (least summed pixel L2 distance to the other two).
-  BZ3  the same 3 samples; keep the one with the lowest z, from the same averaged denoiser's own estimates inside its sampling loop.
+  BZ3  the same 3 samples; keep the one with the lowest z, from the current denoiser's own estimates inside its sampling loop.
   HWE  flag by h, the reward head's entropy on the plain frame (the head's memory is not moved by this read); remake from the same
        noise with WE (soup over CANDS, w 0.8^((1000-e)/5), as eval_a12).
 Comparators: A, WE, FL10, RND10, WE_RND10 exactly as eval_a13, plus RND10_WE (random flags, WE repair, base A: HWE's matched
@@ -20,7 +20,7 @@ from eval_a13 import BATCH, K, LIMIT, REP, err   # importing eval_a13 also sets 
 DEV_DIR, IDEAS, NS = 'qbert_a15dev', ('SC3', 'BZ3', 'HWE'), 3   # NS: new-noise samples per flagged frame (SC3, BZ3)
 ARMS = {'A': ('A', None, None), 'WE': ('WE', None, None), 'FL10': ('A', 'z', 'rep'), 'RND10': ('A', 'ur', 'rep'), 'WE_RND10': ('WE', 'ur', 'rep'),
         'RND10_WE': ('A', 'ur', 'we'), 'SC3': ('A', 'z', 'sc3'), 'BZ3': ('A', 'z', 'bz3'), 'HWE': ('A', 'h', 'we')}   # arm: (base, flag, repair)
-COST = {None: 0, 'rep': len(REP), 'we': 1, 'sc3': NS * len(REP), 'bz3': NS * len(REP)}   # denoiser calls per Euler step for one remade frame
+COST = {None: 0, 'rep': len(REP), 'we': 1, 'sc3': NS, 'bz3': NS}   # denoiser calls per Euler step for one remade frame
 CALLS = {a: 3 * (1 + K / BATCH * COST[f]) for a, (_, _, f) in ARMS.items()}   # A, WE 3; FL10, RND10, WE_RND10 5.81; RND10_WE, HWE 3.94; SC3, BZ3 11.44
 
 
@@ -42,7 +42,7 @@ def rollout(base, flag, fix, dens, rm, ctx, acts, noise, noise2, ur, sigmas):
             s = z if flag == 'z' else ur[:, k] if flag == 'ur' else head(rm.predict_rew_end(obs[:, -1:], a[:, -1:], x[:, None], hc)[0])[1]   # h: returned memory dropped
             i = s.topk(K).indices
             if fix in ('sc3', 'bz3'):   # the NS samples of all K frames in one call, sample-major
-                xs, zs, _ = step(dens['rep'], noise2[i, k].transpose(0, 1).flatten(0, 1), prev[i].repeat(NS, 1, 1, 1), a[i].repeat(NS, 1), sigmas)
+                xs, zs, _ = step(dens['cur'], noise2[i, k].transpose(0, 1).flatten(0, 1), prev[i].repeat(NS, 1, 1, 1), a[i].repeat(NS, 1), sigmas)
                 xs, zs = xs.view(NS, K, *x.shape[1:]), zs.view(NS, K)
                 j = zs.argmin(0) if fix == 'bz3' else (xs[:, None] - xs[None]).flatten(3).norm(dim=-1).sum(1).argmin(0)   # [K]
                 x[i] = xs[j, torch.arange(K, device=x.device)]
@@ -83,7 +83,7 @@ def run(game, device):
         noise = torch.randn(n, H, 3, 64, 64, generator=g).to(device); noise2 = torch.randn(n, H, NS, 3, 64, 64, generator=g)   # noise2 on CPU, ~1.4 GB
         u, ur = rng.random((n, H)), torch.tensor(rng.random((n, H)), device=device)
         own = {e: agent.denoiser if e == 1000 else load_agent(r, e, device, NA).denoiser for e in CANDS}
-        dens = dict(rep=[own[e] for e in REP], we=[soup([own[e] for e in CANDS], [0.8 ** ((1000 - e) / 5) for e in CANDS])])
+        dens = dict(rep=[own[e] for e in REP], cur=[own[1000]], we=[soup([own[e] for e in CANDS], [0.8 ** ((1000 - e) / 5) for e in CANDS])])
         bases = dict(A=own[1000], WE=dens['we'][0])
         res = dict(arms=np.array(list(ARMS)), calls=np.array([CALLS[a] for a in ARMS]), u=u, r_true=rt, episode=ep, t0=ts, n_ep=np.array(len(eps)))
         batches = [slice(b, b + BATCH) for b in range(0, n, BATCH)]

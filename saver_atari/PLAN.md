@@ -295,3 +295,6 @@ Limits, stated in the report: only final checkpoints, so this does not test a mo
 DIAMOND and have no matched-compute or random-flag twin here, so a pass by either says nothing about whether its flags matter; HWE's
 twin is RND10_WE. Whatever the outcome, it is reported.
 Filed 2026-11-08T02:56:16+04:00, before job_a15.sh was submitted.
+
+## Amendment A15.1 (filed 2026-11-08T03:02:15+04:00, before any A15 job ran; job 378816 was cancelled while pending)
+SC3 and BZ3 draw their 3 new samples with the current denoiser (epoch 1000) only, not the 3-denoiser average. Reason: cost. With the average they used 11.44 denoiser calls per frame (3.8x plain DIAMOND); now 5.81 (1.94x), the same as SAVER (FL10). Everything else in A15 stands. HWE stays at 3.94 (1.31x).
