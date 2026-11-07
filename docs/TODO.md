@@ -52,7 +52,7 @@
 - [x] Literature check 4 Nov: check already published as "flow instability" (Hansen & Wang, arXiv 2606.27326, preprint). See docs/LITERATURE_20261104.md
 - [ ] Agent score is the deciding test: Qbert+SAVER 5 runs vs reproduced Qbert (PLAN_AGENT.md E1). Seed 0 done: 6046.0 (baseline seed 0 4538.5); seeds 1-4 due Fri night to Sun 1 am
 - [ ] PARKED 4 Nov (user: SAVER framework stays as explained to Prof. Shen, no change): extra test of the check while the agent learns. Deciding test = Qbert+SAVER agent runs
-- [ ] Explain Krull: why the check is at chance (analysis in a Slurm job, not on the login node)
+- [x] Explain Krull (7 Nov, exploratory): M1 barely tracks frame or reward error there; dense events and weak head ruled out. saver_atari/RESULT_a14_krull.md. Cause of M1 blindness still open
 - [ ] Finish 5 games (CrazyClimber, Assault) with the same tests; get target venue and deadline from Prof. Shen
 - [ ] Tell Prof. Shen that M1 matches Hansen & Wang's flow instability; agree the new claim
 - [x] Motion-normalised M1 tested 4 Nov (A9): no gain on Krull, see saver_atari/RESULT_a9.md
@@ -81,6 +81,7 @@
 - [ ] Redo rival search for check-and-regenerate in world models (Tavily 429 on 6 Nov)
 - [ ] Top priority (Khaled 6 Nov): prove the method on Qbert, PLAN_AGENT.md A2, gates G1-G3. Smokes 375963 (random flags), 375964 (6 steps). When both pass: swap .cur of held workers 368694, 368717, 368720, 368722 to Qbert+SAVER:10-13, put CrazyClimber:0-2 and Assault:1 back in the queue after the new arms, add Qbert+SAVER:14, 20-24 to the queue head, release holds
 - [x] 6 Nov: master plan and A3 draft saved in docs/plan_20261106/; project CLAUDE.md, paper-lookup and ml-paper-writing (with local overrides) installed
-- [ ] S1 Khaled approves docs/plan_20261106/A3_DRAFT.md and MASTER_PLAN.md (target 7 Nov 17:00; hard stop: first .run_is_over on labels 1-4)
-- [ ] S2 a new chat that has not opened logs/dmd_qbertsaver_* files A3 (target 7 Nov 18:00); this session has opened them, so it must not paste it
+- [x] S1 Khaled approved 6 Nov ("go") docs/plan_20261106/A3_DRAFT.md and MASTER_PLAN.md (target 7 Nov 17:00; hard stop: first .run_is_over on labels 1-4)
+- [x] S2 filed 19:23 by a fresh agent that had not opened logs/dmd_qbertsaver_* files A3 (target 7 Nov 18:00); this session has opened them, so it must not paste it
 - [ ] S3-S6a next: six-step smoke, fill queue with labels, freeze code_saver hashes before label 14 starts, fix watch, ask HPC about freezes and sacct. Full list: MASTER_PLAN.md Section 3
+- [ ] Ideas track (8 Nov, Khaled): every week screen new repair ideas offline on fresh data beside the main runs. First: A15 screen of SC3, BZ3, HWE (being built)
