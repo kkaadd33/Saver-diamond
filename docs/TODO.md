@@ -10,30 +10,30 @@
 - [x] Qbert pack job too slow -> seed 2 single job 332477; seeds 3-4 auto-submitted when slots free (PLAN.md A5)
 - [x] 23 Oct: login-node reboot killed helpers; Boxing 0-2 time-limit stopped at ~770; all runs resumed on self-requeue jobs; queue via next_runs.txt (PLAN.md A6)
 - [x] 23 Oct: 3 more games queued (Krull, CrazyClimber, Assault; PLAN.md A7); worker jobs serve docs/queue.txt (A8)
-- [ ] Speed-test a 2-run worker (thread fix) at the first free slot; switch to 2-run workers if ~single-job speed
-- [ ] Monitor ~3-4 days with ./check.sh (state, epoch, NaN); resubmit any crashed job (requeue covers pre-emption). Expected end: Boxing all 5 Sat 24 Oct ~12-21h, Qbert Sun-Tue (rate in docs/progress.tsv)
+- [x] Speed-test a 2-run worker (thread fix) at the first free slot; switch to 2-run workers if ~single-job speed [closed 8 Nov, S9: 2-lane workers tested 26 Oct and in use, 378758]
+- [x] Monitor ~3-4 days with ./check.sh (state, epoch, NaN); resubmit any crashed job (requeue covers pre-emption). Expected end: Boxing all 5 Sat 24 Oct ~12-21h, Qbert Sun-Tue (rate in docs/progress.tsv) [closed 8 Nov, S9: replaced by job_watch.sh chain + run-watch cron]
 - [x] Boxing: 5 runs over, REPRODUCED (mean 93.9 vs paper 86.9, Welch 95% CI [-7.2, +21.2]); RESULT.md
 - [ ] Qbert, Krull, CrazyClimber, Assault: compare when each game has 5 runs over ([x] Qbert REPRODUCED 28 Oct, RESULT_qbert.md; [x] Krull REPRODUCED 30 Oct, RESULT_krull.md)
-- [ ] Ask Khaled for Aleksandar's Boxing DIAMOND numbers as a cross-check (optional)
+- [ ] PARKED Ask Khaled for Aleksandar's Boxing DIAMOND numbers as a cross-check (optional) [optional, waits on Khaled]
 - [ ] SAVER on reproduced games (saver_atari/PLAN.md, pre-registered 25 Oct): smoke OK (341766); A1: primary repair = own checkpoints; full Boxing eval job 341767; auto-trigger added to job_atari.sh for Qbert, Krull, CrazyClimber, Assault (fires in the job that finishes a game's 5th run; Qbert seeds 0-2 are old-script jobs, so check Qbert by hand if needed)
 - [x] SAVER on reproduced Boxing: D/C1/C2 all PASS (AUROC 0.82; -3.1% LPIPS vs DIAMOND; -2.4% vs random repair at equal compute) -> saver_atari/RESULT_boxing.md
 ## Paper-strength package (user: "do all of that", 25 Oct)
 - [x] (Boxing: C3 PASS, SAVER -4.1% vs 6-step DIAMOND) WP1 equal-compute baseline: DIAMOND with 6 Euler steps everywhere (2.0x calls >= SAVER 1.9x); pre-register (saver_atari/PLAN.md A2) -> Boxing v2 eval
 - [x] (Boxing: M1 0.816 > seedvar 0.731; = snapdis 0.813 at 0 cost) WP2 detection baselines: inter-seed variance (2 noise draws), snapshot disagreement (3 single-checkpoint rollouts); M1 vs each, AUROC difference CI
-- [ ] WP3 same eval on Qbert, Krull, CrazyClimber, Assault (auto-trigger in job_atari.sh; Qbert by hand if last finisher is an old-script job)
-- [ ] WP4 agent score on QBERT (Boxing ceiling-bound): PLAN_AGENT.md pre-registered; code_saver/ overlay (saver_sampler.py + 1 hook); job_saver_agent.sh; smoke 3 PASSED (repair 31%, 1.7x slower, ~5.6 days/run, PLAN_AGENT A1); 5 runs queued (Qbert+SAVER:0-4) after Krull 2-4; then E1 vs reproduced Qbert
-- [ ] Final: one table across games + agent score; paper outline
-- [ ] 25 Oct 03:00 timeline (check.sh rates, ~10.5 epochs/h): Qbert 0-2 end Sun 25 22:40 - Mon 26 02:10; Qbert 3-4 end
+- [x] WP3 same eval on Qbert, Krull, CrazyClimber, Assault (auto-trigger in job_atari.sh; Qbert by hand if last finisher is an old-script job) [closed 8 Nov, S9: same as line 18 and S19: Qbert, Krull done; CrazyClimber, Assault auto-trigger]
+- [x] WP4 agent score on QBERT (Boxing ceiling-bound): PLAN_AGENT.md pre-registered; code_saver/ overlay (saver_sampler.py + 1 hook); job_saver_agent.sh; smoke 3 PASSED (repair 31%, 1.7x slower, ~5.6 days/run, PLAN_AGENT A1); 5 runs queued (Qbert+SAVER:0-4) after Krull 2-4; then E1 vs reproduced Qbert [closed 8 Nov, S9: replaced by A3 30-run design, line 82]
+- [ ] Final: one table across games + agent score; paper outline [= MASTER_PLAN S30, latest 11 Jan]
+- [x] 25 Oct 03:00 timeline (check.sh rates, ~10.5 epochs/h): Qbert 0-2 end Sun 25 22:40 - Mon 26 02:10; Qbert 3-4 end [closed 8 Nov, S9: old timeline, runs over]
       Wed 28 ~11:00 -> Qbert SAVER eval auto-runs; Krull 0-1 end Wed 28; Krull:2 started 25 Oct 03:00 (8th slot, job 341960)
 - [x] (2-GPU lanes run at normal speed, 26 Oct) cscc-gpu-p workers 346080 (2 GPUs) / 346081 (1 GPU): once running, check lane speed vs single-GPU (~1.75 it/s DIAMOND, ~1.0 SAVER). If 2-lane is slow (A5's 9x) -> scancel, push its .cur items back to docs/queue.txt, resubmit as 1-GPU. If fine -> long-partition workers can go 2-GPU (12-GPU cap)
 - [x] A3 Boxing done (saver_atari/RESULT_boxing_select.md); [ ] confirm on Qbert/Krull: A3 repair-by-selection (saver_atari/PLAN.md A3): smoke 346155 -> full Boxing v3 346156 (cscc) -> worker 346157 resumes. Check: v3 arm A == out/boxing per run; read out/boxing_v3/report_select.json (E1-E3). Qbert/Krull evals pick up the new arms automatically (confirmatory)
 - [x] A4 fresh-episode Boxing re-test: SEL beats DIAMOND and random, not the old repair (E2 fail); original SAVER tests replicate
-- [ ] use 12 GPUs on long: when a long worker slot frees, resubmit it as --gres=gpu:2 (worker.sh lanes); cscc can take 1 more GPU (cap 4)
-- [ ] Repair debate (workflow wf_18b99f99-66b, saver_atari/debate_repair_20261026.json): panel 4/6 chose I5 (SEL with 45% budget); evidence refuter refuted it as best (new part n.s. on DEV), fairness refuter: only offline. Bottleneck: M1 ranks same-window candidates badly (Spearman 0.12). Proposed next: I2 judge picker on DEV (1 GPU job, kill criteria) + I5 as pre-registered secondary for Qbert/Krull — awaiting user go
-- [ ] A5 (PLAN.md): judge picker I2 + wider budget I5. Job 346497: Boxing DEV out/boxing_v4 (check A == boxing_v3; judge_config.json + kill criteria) then fresh block out/boxing_fresh2 (confirm). Worker 346498 resumes after
+- [x] use 12 GPUs on long: when a long worker slot frees, resubmit it as --gres=gpu:2 (worker.sh lanes); cscc can take 1 more GPU (cap 4) [closed 8 Nov, S9: merged into S7 line at the bottom]
+- [x] Repair debate (workflow wf_18b99f99-66b, saver_atari/debate_repair_20261026.json): panel 4/6 chose I5 (SEL with 45% budget); evidence refuter refuted it as best (new part n.s. on DEV), fairness refuter: only offline. Bottleneck: M1 ranks same-window candidates badly (Spearman 0.12). Proposed next: I2 judge picker on DEV (1 GPU job, kill criteria) + I5 as pre-registered secondary for Qbert/Krull — awaiting user go [closed 8 Nov, S9: A5 ran, RESULT_boxing_judge.md]
+- [x] A5 (PLAN.md): judge picker I2 + wider budget I5. Job 346497: Boxing DEV out/boxing_v4 (check A == boxing_v3; judge_config.json + kill criteria) then fresh block out/boxing_fresh2 (confirm). Worker 346498 resumes after [closed 8 Nov, S9: killed on DEV, RESULT_boxing_judge.md; Krull and Qbert in RESULT_krull.md, RESULT_qbert.md]
 - [x] (resubmitted 27 Oct) RESUBMIT cscc worker (sbatch -p cscc-gpu-p --qos=cscc-gpu-qos --account=cscc-users --time=2-00:00:00 -J dmd_worker_c1f worker.sh) when overnight repair testing ends (slot kept free since 27 Oct 03:10)
 - [x] (done, RESULT_boxing_soup.md) A6/A7 confirm on boxing_fresh2b: WEALL vs A (A6) and SAVER-on-WE P2 vs WEALL (A7, run: OUTSUB=_fresh2b python eval_saver.py a7 --game Boxing)
-- [ ] Qbert/Krull evals (auto) now include A6/A7 arms with Boxing-frozen configs: read report_a6.json / report_a7.json (is SAVER-on-soup > soup?); consider switching the agent-training sampler to the soup
+- [x] Qbert/Krull evals (auto) now include A6/A7 arms with Boxing-frozen configs: read report_a6.json / report_a7.json (is SAVER-on-soup > soup?); consider switching the agent-training sampler to the soup [closed 8 Nov, S9: read: H7 fails on all 3 games, RESULT_qbert.md, RESULT_krull.md; soup in agent = Averaged arm 30-34]
 - [x] Qbert SAVER eval done 28 Oct (job 349566, saver_atari/RESULT_qbert.md): soup -25%, H7 fail again -> two strikes on "check+select adds on top of soup": ask user
 - [x] Krull 5 runs over 30 Oct 02:53: REPRODUCED (RESULT_krull.md); SAVER auto-eval fired (krull.claimed 02:53, job 343870)
 - [x] User decision 29 Oct: B (more denoising steps on flagged windows, PLAN A8) chosen over keep-as-is
@@ -48,9 +48,9 @@
 - [x] cscc 2-GPU worker 346080 slow (2.7 ep/h) 29 Oct afternoon; back to 7.1 ep/h on both lanes by 18:28 without action
 - [x] Krull SAVER eval (job 343870): saver_atari/RESULT_krull.md written 8 Nov from out/krull reports (D, D2, D3, H7 fail; C1-C3 pass via repair; soup -4.5%, Holm pass)
 ## Top-conference push (user, 4 Nov 2026: target big conference main track; order = priority)
-- [ ] Recover training: test worker 367458 trains? then resubmit the 9 stuck jobs (GPU check hangs since 2 Nov, "CUDA unknown error" on gpu-24; needs user OK to scancel). Assault:0-4 restored to queue after false two-strike drop
+- [x] Recover training: test worker 367458 trains? then resubmit the 9 stuck jobs (GPU check hangs since 2 Nov, "CUDA unknown error" on gpu-24; needs user OK to scancel). Assault:0-4 restored to queue after false two-strike drop [closed 8 Nov, S9: runs moved to work tree 4 Nov and train, gpu-24 excluded]
 - [x] Literature check 4 Nov: check already published as "flow instability" (Hansen & Wang, arXiv 2606.27326, preprint). See docs/LITERATURE_20261104.md
-- [ ] Agent score is the deciding test: Qbert+SAVER 5 runs vs reproduced Qbert (PLAN_AGENT.md E1). Seed 0 done: 6046.0 (baseline seed 0 4538.5); seeds 1-4 due Fri night to Sun 1 am
+- [x] Agent score is the deciding test: Qbert+SAVER 5 runs vs reproduced Qbert (PLAN_AGENT.md E1). Seed 0 done: 6046.0 (baseline seed 0 4538.5); seeds 1-4 due Fri night to Sun 1 am [closed 8 Nov, S9: replaced by G1 line 89]
 - [ ] PARKED 4 Nov (user: SAVER framework stays as explained to Prof. Shen, no change): extra test of the check while the agent learns. Deciding test = Qbert+SAVER agent runs
 - [x] Explain Krull (7 Nov, exploratory): M1 barely tracks frame or reward error there; dense events and weak head ruled out. saver_atari/RESULT_a14_krull.md. Cause of M1 blindness still open
 - [ ] Finish 5 games (CrazyClimber, Assault) with the same tests; get target venue and deadline from Prof. Shen
@@ -58,7 +58,7 @@
 - [x] Motion-normalised M1 tested 4 Nov (A9): no gain on Krull, see saver_atari/RESULT_a9.md
 - [x] A9 pre-registered 4 Nov in saver_atari/PLAN.md: motion-normalised check, frame-level repair (kill: pick must beat WEALL by 1.0 point on Boxing DEV), horizon and moving-pixel reports
 - [x] A9 code written 4 Nov: eval_saver.py (repair in rollout, FR/RR arms, H env, m_ and mv_ arrays, a9 phase), job_a9.sh. NOT run or even syntax-checked: no Python on the login node, jobs frozen. job_a9.sh starts with a smoke test
-- [ ] Submit saver_atari/job_a9.sh (sbatch -J saver_a9) once a fresh job can start Python; check Krull arm A mean equals out/krull (0.01730) by hand
+- [x] Submit saver_atari/job_a9.sh (sbatch -J saver_a9) once a fresh job can start Python; check Krull arm A mean equals out/krull (0.01730) by hand [closed 8 Nov, S9: A9 ran 4 Nov, RESULT_a9.md]
 
 ## /l rebuild (HPC reply 4 Nov 2026: Lustre rebuild and reformat, several days)
 - [x] Copied khaled/ off /l: jobs 368536 (OOM in step 5) and 368652 (all steps rc 0, 38 files differ, 14:25 4 Nov)
@@ -72,8 +72,8 @@
 - [x] A10 start: time limit of 369282 cut to 6 h, it started 10 min later. Swapping out the Assault worker was refused by the permission check, so no worker was cancelled
 - [x] A11 done 5 Nov, job 371793: failed on fresh data, sampling is not the cause. Repairing the reward read-out dropped by two strikes. saver_atari/RESULT_a11.md
 - [x] A12 done 5 Nov, job 371968: killed on DEV, cutting the return did not help. saver_atari/RESULT_a12.md
-- [ ] /nfs-stor 11 TB free at 02:47, about 1.5 TB/h. If it fills: check docs/failed_runs.txt and the queue, put dropped runs back once space returns. /home copy at ~/khaled_safe
-- [ ] Decide with Khaled, then Prof. Shen: agent test of WE (averaged model in imagination), the only effect repeated across A10, A11, A12, reported not tested. Needs code in WorldModelEnv and 5 runs. Not started: no free long slots, and Qbert+SAVER E1 comes first.
+- [ ] /nfs-stor 11 TB free at 02:47, about 1.5 TB/h. If it fills: check docs/failed_runs.txt and the queue, put dropped runs back once space returns. /home copy at ~/khaled_safe [8 Nov 12:48: 8.6 TB free, falls 0.1 TB from 04:48 to 12:48]
+- [x] Decide with Khaled, then Prof. Shen: agent test of WE (averaged model in imagination), the only effect repeated across A10, A11, A12, reported not tested. Needs code in WorldModelEnv and 5 runs. Not started: no free long slots, and Qbert+SAVER E1 comes first. [closed 8 Nov, S9: now the Averaged-model arm, labels 30-34, A3.7, queued]
 - [x] Qbert+SAVER seed 0 score when epoch 1000 lands (6046.0, 5 Nov; seed 1 over 8 Nov 00:15, unread per A3), about 12:20 pm 5 Nov. E1 needs all 5 seeds.
 - [x] (now A2/A3 labels 20-29, running) If E1 is positive: run the equal-compute baseline (DIAMOND with 6 Euler steps in imagination, PLAN_AGENT.md), needed before any "SAVER helps" claim
 - [x] (superseded by docs/plan_20261106, approved 6 Nov) ICML 2027 plan: docs/PAPER_PLAN_ICML27.md (draft 6 Nov, needs Khaled's OK). Restart frozen runs first; write PLAN_AGENT.md amendment before seeds 1-4 report
@@ -84,7 +84,7 @@
 - [x] S1 Khaled approved 6 Nov ("go") docs/plan_20261106/A3_DRAFT.md and MASTER_PLAN.md (target 7 Nov 17:00; hard stop: first .run_is_over on labels 1-4)
 - [x] S2 filed 19:23 by a fresh agent that had not opened logs/dmd_qbertsaver_* files A3 (target 7 Nov 18:00); this session has opened them, so it must not paste it
 - [x] (done 6-8 Nov except asking HPC: draft in docs/drafts_20261106.md) S3-S6a next: six-step smoke, fill queue with labels, freeze code_saver hashes before label 14 starts, fix watch, ask HPC about freezes and sacct. Full list: MASTER_PLAN.md Section 3
-- [ ] Ideas track (8 Nov, Khaled): every week screen new repair ideas offline on fresh data beside the main runs. First: A15 screen of SC3, BZ3, HWE (being built)
+- [ ] Ideas track (8 Nov, Khaled): every week screen new repair ideas offline on fresh data beside the main runs. First: A15 screen of SC3, BZ3, HWE (killed on DEV 8 Nov, RESULT_a15.md); next screen about 15 Nov
 - [x] A15 offline screen (SC3, BZ3, HWE; A15.1 cost-matched): job 378821 KILLED on Qbert DEV 04:52 8 Nov, all three worse than WE; saver_atari/RESULT_a15.md. Next weekly screen due about 15 Nov.
 - [ ] G1 read when labels 0-4 are all over (ETA label 2 Sun 14:22, 3 Sun 20:27, 4 Mon 9 Nov 02:12): saver_atari/gate_g1.py + job_g1.sh written 8 Nov (self-test 378829); job_g1.sh re-submits itself hourly and fires on its own; then lane rule A3.8 (CrazyClimber arms only if G1 passed)
 - [ ] Khaled to send: docs/drafts_20261106.md (HPC message, Prof. Shen note), related_work_prof.xlsx without column C; consider asking HPC for more GPUs
@@ -92,5 +92,5 @@
 - [x] 8 Nov 03:20: run-watch cron recreated in session zhiqiang-shen-10 (17 */2, expires 15 Nov)
 - [x] S8 8 Nov 04:55: project CLAUDE.md read list -> MASTER_PLAN, A3 design line, "never print return lines" rule (backup joblogs/CLAUDE.md.bak_20261108). Proof it loads: next new session quotes a project rule
 - [ ] S17 gate_qbert.py + job_gate_qbert.sh written 8 Nov, before any of labels 5-29 report; self-test 378904 + synthetic test 378906 PASS (commit 425e004). Submit by hand when labels 0-29 are over or listed drops (base 12-18 Dec, latest 10 Jan); S18 second opinion after
-- [ ] S9 records (latest 12 Nov): [x] saver_atari/RESULT_krull.md, [x] RESULT_qbert.md additions; [x] wording corrections (soup Holm was vs DIAMOND not the registered SEL30 primary, in boxing_soup/qbert/krull; boxing repair-all; a10; a12), [x] R lines for holds/A2/375952/375964 (375952 unknown, no log), [ ] stale T lines, [ ] PAPER_PLAN_ICML27.md fixes, [ ] new handoff. Stricter C1 interval [-44.9, +6.1] has no run record here: recompute in a CPU job
+- [ ] S9 records (latest 12 Nov): [x] saver_atari/RESULT_krull.md, [x] RESULT_qbert.md additions; [x] wording corrections (soup Holm was vs DIAMOND not the registered SEL30 primary, in boxing_soup/qbert/krull; boxing repair-all; a10; a12), [x] R lines for holds/A2/375952/375964 (375952 unknown, no log), [x] stale T lines (backup joblogs/TODO.md.bak_20261108_1250), [ ] PAPER_PLAN_ICML27.md fixes, [ ] new handoff. Stricter C1 interval [-44.9, +6.1] has no run record here: recompute in a CPU job
 - [ ] S7 lanes: chains 379123 (label 3, worker 368751) and 379124 (label 2, worker 368746) convert to 2-GPU workers when runs end; then check both new lanes reach ~7 ep/h. Label 4's worker 368689 is the 12th GPU after G1
