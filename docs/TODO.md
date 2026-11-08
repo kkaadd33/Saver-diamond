@@ -46,7 +46,7 @@
 - [x] 29 Oct: run-watch cron recreated (session-only, 17 */2, expires after 7 days)
 - [x] 29 Oct cleanup: CLAUDE.md two-strikes line, duplicate skills archived (~/claude-khaled/skills-archive), handoff skill callable, run-watch prompt -> docs/run_watch_prompt.md
 - [x] cscc 2-GPU worker 346080 slow (2.7 ep/h) 29 Oct afternoon; back to 7.1 ep/h on both lanes by 18:28 without action
-- [ ] Krull SAVER eval (job 343870, started 02:53): read reports, write saver_atari/RESULT_krull.md; also apply frozen A7 (H7) and note A8 arms WE6/WE10 exist
+- [x] Krull SAVER eval (job 343870): saver_atari/RESULT_krull.md written 8 Nov from out/krull reports (D, D2, D3, H7 fail; C1-C3 pass via repair; soup -4.5%, Holm pass)
 ## Top-conference push (user, 4 Nov 2026: target big conference main track; order = priority)
 - [ ] Recover training: test worker 367458 trains? then resubmit the 9 stuck jobs (GPU check hangs since 2 Nov, "CUDA unknown error" on gpu-24; needs user OK to scancel). Assault:0-4 restored to queue after false two-strike drop
 - [x] Literature check 4 Nov: check already published as "flow instability" (Hansen & Wang, arXiv 2606.27326, preprint). See docs/LITERATURE_20261104.md
@@ -74,14 +74,23 @@
 - [x] A12 done 5 Nov, job 371968: killed on DEV, cutting the return did not help. saver_atari/RESULT_a12.md
 - [ ] /nfs-stor 11 TB free at 02:47, about 1.5 TB/h. If it fills: check docs/failed_runs.txt and the queue, put dropped runs back once space returns. /home copy at ~/khaled_safe
 - [ ] Decide with Khaled, then Prof. Shen: agent test of WE (averaged model in imagination), the only effect repeated across A10, A11, A12, reported not tested. Needs code in WorldModelEnv and 5 runs. Not started: no free long slots, and Qbert+SAVER E1 comes first.
-- [ ] Qbert+SAVER seed 0 score when epoch 1000 lands, about 12:20 pm 5 Nov. E1 needs all 5 seeds.
-- [ ] If E1 is positive: run the equal-compute baseline (DIAMOND with 6 Euler steps in imagination, PLAN_AGENT.md), needed before any "SAVER helps" claim
-- [ ] ICML 2027 plan: docs/PAPER_PLAN_ICML27.md (draft 6 Nov, needs Khaled's OK). Restart frozen runs first; write PLAN_AGENT.md amendment before seeds 1-4 report
-- [ ] Frozen since 5 Nov 17:28: 8 workers; needs Khaled's OK to cancel and resume. Backup chain ended 15:28 with fail=1, cause unknown
+- [x] Qbert+SAVER seed 0 score when epoch 1000 lands (6046.0, 5 Nov; seed 1 over 8 Nov 00:15, unread per A3), about 12:20 pm 5 Nov. E1 needs all 5 seeds.
+- [x] (now A2/A3 labels 20-29, running) If E1 is positive: run the equal-compute baseline (DIAMOND with 6 Euler steps in imagination, PLAN_AGENT.md), needed before any "SAVER helps" claim
+- [x] (superseded by docs/plan_20261106, approved 6 Nov) ICML 2027 plan: docs/PAPER_PLAN_ICML27.md (draft 6 Nov, needs Khaled's OK). Restart frozen runs first; write PLAN_AGENT.md amendment before seeds 1-4 report
+- [x] (requeued 6 Nov 16:38; job_watch.sh now catches freezes) Frozen since 5 Nov 17:28: 8 workers; needs Khaled's OK to cancel and resume. Backup chain ended 15:28 with fail=1, cause unknown
 - [ ] Redo rival search for check-and-regenerate in world models (Tavily 429 on 6 Nov)
-- [ ] Top priority (Khaled 6 Nov): prove the method on Qbert, PLAN_AGENT.md A2, gates G1-G3. Smokes 375963 (random flags), 375964 (6 steps). When both pass: swap .cur of held workers 368694, 368717, 368720, 368722 to Qbert+SAVER:10-13, put CrazyClimber:0-2 and Assault:1 back in the queue after the new arms, add Qbert+SAVER:14, 20-24 to the queue head, release holds
+- [ ] RUNNING (A3: 30 Qbert runs, G1 read when labels 0-4 over, about 9-10 Nov) Top priority (Khaled 6 Nov): prove the method on Qbert, PLAN_AGENT.md A2, gates G1-G3. Smokes 375963 (random flags), 375964 (6 steps). When both pass: swap .cur of held workers 368694, 368717, 368720, 368722 to Qbert+SAVER:10-13, put CrazyClimber:0-2 and Assault:1 back in the queue after the new arms, add Qbert+SAVER:14, 20-24 to the queue head, release holds
 - [x] 6 Nov: master plan and A3 draft saved in docs/plan_20261106/; project CLAUDE.md, paper-lookup and ml-paper-writing (with local overrides) installed
 - [x] S1 Khaled approved 6 Nov ("go") docs/plan_20261106/A3_DRAFT.md and MASTER_PLAN.md (target 7 Nov 17:00; hard stop: first .run_is_over on labels 1-4)
 - [x] S2 filed 19:23 by a fresh agent that had not opened logs/dmd_qbertsaver_* files A3 (target 7 Nov 18:00); this session has opened them, so it must not paste it
-- [ ] S3-S6a next: six-step smoke, fill queue with labels, freeze code_saver hashes before label 14 starts, fix watch, ask HPC about freezes and sacct. Full list: MASTER_PLAN.md Section 3
+- [x] (done 6-8 Nov except asking HPC: draft in docs/drafts_20261106.md) S3-S6a next: six-step smoke, fill queue with labels, freeze code_saver hashes before label 14 starts, fix watch, ask HPC about freezes and sacct. Full list: MASTER_PLAN.md Section 3
 - [ ] Ideas track (8 Nov, Khaled): every week screen new repair ideas offline on fresh data beside the main runs. First: A15 screen of SC3, BZ3, HWE (being built)
+- [x] A15 offline screen (SC3, BZ3, HWE; A15.1 cost-matched): job 378821 KILLED on Qbert DEV 04:52 8 Nov, all three worse than WE; saver_atari/RESULT_a15.md. Next weekly screen due about 15 Nov.
+- [ ] G1 read when labels 0-4 are all over (ETA label 2 Sun 14:22, 3 Sun 20:27, 4 Mon 9 Nov 02:12): saver_atari/gate_g1.py + job_g1.sh written 8 Nov (self-test 378829); job_g1.sh re-submits itself hourly and fires on its own; then lane rule A3.8 (CrazyClimber arms only if G1 passed)
+- [ ] Khaled to send: docs/drafts_20261106.md (HPC message, Prof. Shen note), related_work_prof.xlsx without column C; consider asking HPC for more GPUs
+- [ ] Skill observations 11-16 open in ~/claude-khaled/shared/skill-observations/log.md; review needs Khaled's go
+- [x] 8 Nov 03:20: run-watch cron recreated in session zhiqiang-shen-10 (17 */2, expires 15 Nov)
+- [x] S8 8 Nov 04:55: project CLAUDE.md read list -> MASTER_PLAN, A3 design line, "never print return lines" rule (backup joblogs/CLAUDE.md.bak_20261108). Proof it loads: next new session quotes a project rule
+- [ ] S17 gate_qbert.py + job_gate_qbert.sh written 8 Nov, before any of labels 5-29 report; self-test 378904 + synthetic test 378906 PASS (commit 425e004). Submit by hand when labels 0-29 are over or listed drops (base 12-18 Dec, latest 10 Jan); S18 second opinion after
+- [ ] S9 records (latest 12 Nov): [x] saver_atari/RESULT_krull.md, [x] RESULT_qbert.md additions; [x] wording corrections (soup Holm was vs DIAMOND not the registered SEL30 primary, in boxing_soup/qbert/krull; boxing repair-all; a10; a12), [x] R lines for holds/A2/375952/375964 (375952 unknown, no log), [ ] stale T lines, [ ] PAPER_PLAN_ICML27.md fixes, [ ] new handoff. Stricter C1 interval [-44.9, +6.1] has no run record here: recompute in a CPU job
+- [ ] S7 lanes: chains 379123 (label 3, worker 368751) and 379124 (label 2, worker 368746) convert to 2-GPU workers when runs end; then check both new lanes reach ~7 ep/h. Label 4's worker 368689 is the 12th GPU after G1
