@@ -42,3 +42,9 @@ Why: h comes from the same head that makes the error, so a high AUROC could be b
 ## Reading
 SAVER's check now finds imagined reward error without labels, on fresh data, in 2 games. Its repair still does nothing for it.
 The check is not new science alone: reward-head uncertainty is a known idea, and the claim is an imagination diagnostic. Agent score remains the deciding test.
+
+## Correction 8 Nov 2026 (MASTER_PLAN S9, AB 5.6)
+"Its repair still does nothing for it" is too strong. Against plain DIAMOND, repair of all windows lowered mean reward error
+(Qbert 0.378 to 0.192, Krull 1.075 to 1.003, fresh block), with no interval computed, and run 4 drives the Qbert drop.
+What A10 shows is narrower: the repair does not lower reward error below the averaged model WE (SNAPALL vs WE Qbert +9.8%
+[-9.7, +44.9], Krull -0.4% [-3.7, +3.0]), and it repairs all windows, not flagged ones.

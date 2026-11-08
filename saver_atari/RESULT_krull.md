@@ -40,3 +40,7 @@ DIAMOND (arm A) mean LPIPS 0.01730 (Qbert 0.00512).
 - The soup at 1.0x compute is the best cheap arm again, as on Qbert and Boxing.
 - Why M1 is blind on Krull is still open (RESULT_a14_krull.md: M1 barely tracks frame or reward error there; RESULT_a9.md:
   motion-normalised M1 did not fix it).
+
+## Correction 8 Nov 2026 (MASTER_PLAN S9, AB 5.2, same day)
+"Holm pass" for the soup (WEALL) is against DIAMOND (arm A). PLAN.md A6 named the confirmation test as each advanced idea vs SEL-by-M1 at 30% (primary) and vs SNAP at 30%, Holm across advanced ideas; the report code used A as the soup's comparator. Against the registered primary: Krull soup vs SEL30 -3.9% [-6.0, -2.2] (report_a7.json WEALL_vs_SEL30, one-sided p 0.000), so on Krull the
+registered primary does hold; "Holm pass" in the table above was computed against DIAMOND, not against SEL30.

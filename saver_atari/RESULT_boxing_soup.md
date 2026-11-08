@@ -19,3 +19,7 @@ WE = one denoiser whose weights are the recency-weighted mean (w ~ 0.8^(age/5 ep
 Reading: averaging the run's own late checkpoints removes SGD-iterate noise that DIAMOND (no EMA) keeps; it is the
 largest single gain found so far and costs nothing. Whether SAVER's check+select adds significantly on top of it needs
 more data: Qbert/Krull evaluations now run A6/A7 automatically with the Boxing-frozen configs.
+
+## Correction 8 Nov 2026 (MASTER_PLAN S9, AB 5.2)
+"Holm pass" for the soup (WEALL) is against DIAMOND (arm A). PLAN.md A6 named the confirmation test as each advanced idea vs SEL-by-M1 at 30% (primary) and vs SNAP at 30%, Holm across advanced ideas; the report code used A as the soup's comparator. Against the registered primary: Boxing fresh soup vs SEL30 -1.41%, not significant, so the soup's A6 confirmation is **not shown** on Boxing.
+"Soup CONFIRMED" in the title means only "beats DIAMOND". Soup vs SNAP30 -2.39% [-5.68, +1.99], also not shown.

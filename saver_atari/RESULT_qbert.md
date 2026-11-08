@@ -28,3 +28,7 @@ From backup tree `saver_atari/out/qbert/report_select.json` and `report_judge.js
 - **C1 with a stricter bootstrap: [-44.9, +6.1]**, which includes 0 (the written interval above is [-34.5, -9.0]). Source: review
   AB 5.4, quoted in docs/plan_20261106/MASTER_PLAN.md Section 2; that review's job record is not in this project, so treat the
   stricter interval as unverified until recomputed. Either way C1 on Qbert rests mostly on run 4 (caveat above).
+
+## Correction 8 Nov 2026 (MASTER_PLAN S9, AB 5.2)
+"Holm pass" for the soup (WEALL) is against DIAMOND (arm A). PLAN.md A6 named the confirmation test as each advanced idea vs SEL-by-M1 at 30% (primary) and vs SNAP at 30%, Holm across advanced ideas; the report code used A as the soup's comparator. Against the registered primary: Qbert soup vs SEL30 -8.6%, not significant (table above), so the soup's A6 primary is **not shown** on Qbert. The
+"Holm pass" in the table means only "beats DIAMOND".

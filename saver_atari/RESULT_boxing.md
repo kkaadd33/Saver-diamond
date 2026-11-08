@@ -28,3 +28,8 @@ Cost: 1 + 0.3 x 3 = 1.9 denoiser calls per step vs 1.
 - Detection AUROC: free check M1 0.816 [0.786, 0.844] (0 extra calls); inter-seed variance 0.731 [0.695, 0.765]
   (1 extra rollout); checkpoint disagreement 0.813 [0.785, 0.841] (2 extra rollouts).
 - D2 M1 - seedvar: +0.085 [+0.054, +0.118]: PASS (M1 better). D3 M1 - snapdis: +0.003 [-0.031, +0.036]: PASS (equal, at 0 cost).
+
+## Correction 8 Nov 2026 (MASTER_PLAN S9, AB 5.5)
+"The check's selection beats repairing all windows" is not shown. Repair-all was -2.4% [-5.9, +1.2] vs DIAMOND and the
+flagged repair -3.1% [-5.6, -0.5]; no test compared the two directly, and the intervals overlap. Read it as: flagged repair
+passed against DIAMOND, repair-all did not; which of the two is better is open (on Krull repair-all was better, -5.6% vs -2.4%).

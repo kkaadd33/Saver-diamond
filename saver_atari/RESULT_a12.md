@@ -20,3 +20,7 @@ DEV picked CUT10, cut on average at step 8.9 of 15. Kill rule fired: no fresh bl
 Three repairs failed: averaged checkpoints at flagged windows, adjusted reward, cut return. The check still stands (RESULT_a10.md).
 One effect repeated in all three blocks without any check: WE, the averaged model used everywhere, is closer than A on Qbert: mean E 0.175 vs 0.378 (A10), 0.249 vs 0.389 (A11), lambda-return 0.562 vs 0.686 (A12). Krull: 1.007 vs 1.075 (A10), 1.111 vs 1.176 (A11).
 That effect was reported, not tested, and Qbert run 4 drives much of it. It costs no extra denoiser calls at imagination time. It needs its own pre-registered test.
+
+## Correction 8 Nov 2026 (MASTER_PLAN S9, AB 5.8)
+"Imagining is better than not imagining" is not shown: V0 vs S +14.0% [-0.4, +29.5] includes 0. Read: cutting the return
+was not shown to help, and not shown to hurt.
