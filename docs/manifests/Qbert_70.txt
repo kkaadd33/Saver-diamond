@@ -1,0 +1,7 @@
+2026-11-06T23:52:00+04:00 job=376407 game=Qbert label=70 host=gpu-03 arm=retry code=/nfs-stor/zhiqiang.shen/khaled_work/diamond_repro_20261019/code_saver2.20261106230022/src SAVER_ARM=retry SAVER_IMAGINATION=1 SAVER_SNAP_DIR=/nfs-stor/zhiqiang.shen/khaled_work/diamond_repro_20261019/runs/qbert_saver_seed0/checkpoints/agent_versions EXTRA=collection.train.num_steps_total=5300 training.num_final_epochs=1 denoiser.training.steps_first_epoch=100 rew_end_model.training.steps_first_epoch=100 actor_critic.training.steps_first_epoch=200 actor_critic.training.steps_per_epoch=100 collection.test.num_final_episodes=2
+548663de695739942d9f1aa63cee87c500d9ce0b
+a87e62af3c71e19be62ebf4a1ee30ff57e328551ec872939393402aa49f64da7  -
+GPU 0: NVIDIA A100-SXM4-40GB (UUID: GPU-4dcdb079-8b54-b7ca-58be-80653934acd6)
+GPU 1: NVIDIA A100-SXM4-40GB (UUID: GPU-497f5ac1-3ffc-4ec6-e373-fdfd268f194d)
+GPU 2: NVIDIA A100-SXM4-40GB (UUID: GPU-4d598231-78bf-2adb-885e-07a9007cf3af)
+GPU 3: NVIDIA A100-SXM4-40GB (UUID: GPU-fe94d827-f8bd-4cf7-81ec-36f413e01fb1)

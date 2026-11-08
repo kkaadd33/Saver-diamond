@@ -1,4 +1,5 @@
 # Paper plan: ICML 2027 (draft 6 Nov 2026, not yet approved)
+**Superseded 6 Nov by docs/plan_20261106/MASTER_PLAN.md (approved by Khaled) and PLAN_AGENT.md A3. Read those. Corrections of 8 Nov are at the end (MASTER_PLAN S9).**
 Deadline: not official yet. Trackers project abstract 16 Jan and paper 22 Jan 2027 AoE; another lists 28 Jan. Plan for the earlier dates, confirm on icml.cc when the call is out.
 Target: all runs over by 1 Jan 2027, then writing.
 
@@ -59,3 +60,8 @@ Measure all rows in one short job per arm on the same GPU type.
 
 ## Open risks
 Qbert 6046 is one seed. A10-A12 repairs failed offline, so we need an explanation if the agent gain holds. Krull check 0.606. Rival search was blocked by Tavily on 6 Nov: redo it.
+
+## Corrections 8 Nov 2026 (MASTER_PLAN S9, AA section 6); the text above is kept as written
+- **Budget.** "Available 7 Nov to 1 Jan: 55 days" assumed full capacity and the wrong stop date. Experiments stop Mon 21 Dec 2026 (no new run after it, except A3.8 cases), and the last read date is Sun 10 Jan 2027. Measured capacity is about 43-50% of nominal, so the full Qbert gate lands about 12-18 Dec, not 16 Nov (MASTER_PLAN Section 5).
+- **Gate wording.** Order step 3 is replaced by PLAN_AGENT.md A3.3: G1 = SAVER labels 0-4 vs the 5 reproduced runs, G2 = SAVER 0-9 vs DIAMOND 6 steps 20-29, G3 = SAVER 0-9 vs random flags 10-19, each a Welch 95% interval with lower bound > 0. "SAVER works on Qbert" only if all three pass. A gate not passed means not shown, never no effect or "as good". Outcomes and actions: A3.9.
+- **"Krull check 0.606"** is h (reward-head entropy), not M1, on event windows (RESULT_a10.md). M1 on Krull is 0.586 on event windows; on worst-LPIPS windows 0.536 [0.494, 0.576] (RESULT_krull.md). The running agents flag frames with M1.
