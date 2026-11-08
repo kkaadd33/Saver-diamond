@@ -100,5 +100,5 @@
 - [ ] PF-1 rule: every new idea gets a ceiling card BEFORE any build: bar (WE, 1.0x), CPU oracle ceiling, nearest prior result, MDE (Qbert about 15.7, Boxing about 10.7 points), prior odds, compute vs 1.94x. Kill on the card if ceiling minus bar < MDE.
 - [ ] PF-5 prediction, written before labels 0-9 and 30-34 report: offline E ranks agents A (plain DIAMOND) worst, FL10 (SAVER) middle, WE (Averaged, labels 30-34) best; so G4 (SAVER minus Averaged) is predicted to be <= 0. Check rank agreement at readout.
 - [ ] SF-2: one CPU job on the A15 npz: window-level E oracle vs WE and split of WE's gain by event/non-event steps and by run (Tue 11 Nov)
-- [ ] PF-4 for Khaled: rules conflict ("no new repair ideas until the agent test reads out" vs weekly screen with "check, flag, repair stays"). Pick one
+- [x] PF-4 decided 8 Nov (Khaled "ok"): keep the weekly screen with ceiling cards; freeze rule retired; check stays core, new shapes go to Prof. Shen first; no GPU build before G1
 - [ ] SF-3 for Khaled + Prof. Shen: check-prioritised replay (use the check to choose where the world model trains, not what it regenerates). Ceiling card first (Wed 12 Nov)
