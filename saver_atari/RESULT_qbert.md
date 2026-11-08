@@ -32,3 +32,6 @@ From backup tree `saver_atari/out/qbert/report_select.json` and `report_judge.js
 ## Correction 8 Nov 2026 (MASTER_PLAN S9, AB 5.2)
 "Holm pass" for the soup (WEALL) is against DIAMOND (arm A). PLAN.md A6 named the confirmation test as each advanced idea vs SEL-by-M1 at 30% (primary) and vs SNAP at 30%, Holm across advanced ideas; the report code used A as the soup's comparator. Against the registered primary: Qbert soup vs SEL30 -8.6%, not significant (table above), so the soup's A6 primary is **not shown** on Qbert. The
 "Holm pass" in the table means only "beats DIAMOND".
+
+## C1 recomputed 8 Nov 2026 (replaces "unverified" above)
+Hierarchical bootstrap of C1 (SNAPSV vs DIAMOND, LPIPS), job 379685, saver_atari/c1_hboot.py (commit b01f407), 4000 draws, resample runs then episodes; report-only. The same rows reproduce the written value. Qbert: -22.2%, written cluster interval [-34.6, -8.7], **hierarchical [-45.2, +6.6]: includes 0, so C1 on Qbert is not shown at the run level.** Per run -13.4, -8.7, -19.4, +17.4, -53.0%: run 3 is worse, run 4 carries the mean.

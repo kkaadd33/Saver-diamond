@@ -44,3 +44,6 @@ DIAMOND (arm A) mean LPIPS 0.01730 (Qbert 0.00512).
 ## Correction 8 Nov 2026 (MASTER_PLAN S9, AB 5.2, same day)
 "Holm pass" for the soup (WEALL) is against DIAMOND (arm A). PLAN.md A6 named the confirmation test as each advanced idea vs SEL-by-M1 at 30% (primary) and vs SNAP at 30%, Holm across advanced ideas; the report code used A as the soup's comparator. Against the registered primary: Krull soup vs SEL30 -3.9% [-6.0, -2.2] (report_a7.json WEALL_vs_SEL30, one-sided p 0.000), so on Krull the
 registered primary does hold; "Holm pass" in the table above was computed against DIAMOND, not against SEL30.
+
+## C1 recomputed 8 Nov 2026
+Hierarchical bootstrap of C1 (SNAPSV vs DIAMOND, LPIPS), job 379685, saver_atari/c1_hboot.py (commit b01f407), 4000 draws, resample runs then episodes; report-only. The same rows reproduce the written value. Krull: -2.4%, cluster [-3.2, -1.6], **hierarchical [-3.7, -1.1]: still below 0.** Per run -1.0, -2.1, -3.9, -3.4, -1.4%, all negative.

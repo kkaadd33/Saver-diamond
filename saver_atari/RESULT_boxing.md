@@ -33,3 +33,6 @@ Cost: 1 + 0.3 x 3 = 1.9 denoiser calls per step vs 1.
 "The check's selection beats repairing all windows" is not shown. Repair-all was -2.4% [-5.9, +1.2] vs DIAMOND and the
 flagged repair -3.1% [-5.6, -0.5]; no test compared the two directly, and the intervals overlap. Read it as: flagged repair
 passed against DIAMOND, repair-all did not; which of the two is better is open (on Krull repair-all was better, -5.6% vs -2.4%).
+
+## C1 recomputed 8 Nov 2026
+Hierarchical bootstrap of C1 (SNAPSV vs DIAMOND, LPIPS), job 379685, saver_atari/c1_hboot.py (commit b01f407), 4000 draws, resample runs then episodes; report-only. The same rows reproduce the written value. Boxing: -3.1%, cluster [-5.6, -0.4], **hierarchical [-6.2, +0.6]: includes 0, so C1 on Boxing is not shown at the run level.** Per run -3.3, -0.9, -5.7, -6.1, +0.7%.
