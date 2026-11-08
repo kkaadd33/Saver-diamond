@@ -17,3 +17,14 @@ arm A (= DIAMOND, final checkpoint); cluster bootstrap 95% CI. Reports: out/qber
 - Soup vs old average repair (SNAP30): -3.9% n.s.; soup vs SEL30: -8.6% n.s.
 - Caveat: run 4's final checkpoint is unusually poor (A LPIPS 0.0090 vs ~0.0040 in runs 0-3), so run 4 carries much of
   every gain. The soup still beats DIAMOND in all 5 runs.
+
+## Added 8 Nov 2026 (MASTER_PLAN S9, AB 5.4): tests from the same job 349566 not shown above
+From backup tree `saver_atari/out/qbert/report_select.json` and `report_judge.json` (LPIPS change vs the named arm, 95% CI).
+- A3 selection: E1 SEL30 vs DIAMOND pass (above); **E2 SEL30 vs old average repair +5.2% [-7.0, +20.0], FAIL**;
+  E3 SEL30 vs random selection -8.7% [-18.7, -0.2], pass.
+- A5 judge picker (I2): killed by its frozen rules (rank and gain checks false). J1 judge vs M1 selection +1.0% [-4.5, +6.0],
+  J2 judge vs old average repair +6.2% [-11.1, +30.4]; Holm: both FAIL.
+- A5 wider budget (I5): H5 SEL45 vs old average repair +5.5% [-8.7, +25.4], FAIL.
+- **C1 with a stricter bootstrap: [-44.9, +6.1]**, which includes 0 (the written interval above is [-34.5, -9.0]). Source: review
+  AB 5.4, quoted in docs/plan_20261106/MASTER_PLAN.md Section 2; that review's job record is not in this project, so treat the
+  stricter interval as unverified until recomputed. Either way C1 on Qbert rests mostly on run 4 (caveat above).
