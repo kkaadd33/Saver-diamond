@@ -119,7 +119,7 @@ The one result that held up everywhere is WE, the averaged model, filed in A6 on
 
 ### Minor or open, not root causes
 - **Low power** changes the labels, not the results. On Qbert DEV, the MDE (minimum detectable effect, 80% power,
-  one-sided) against WE is about 1.43 x 10.95 = **15.7 points**. That comes from the HWE vs WE interval [+4.7, +26.6]
+  one-sided alpha 0.025, i.e. a 95% two-sided bound; label corrected 9 Nov) against WE is about 1.43 x 10.95 = **15.7 points**. That comes from the HWE vs WE interval [+4.7, +26.6]
   (derived, W/RESULT_a15.md l21). On Boxing it is about 10.7 points ([-3.9, +11.0], report_a15.json). The A15 ideas
   lost by large margins with the same sign in 5 of 5 runs, so more power would not have saved them.
 - **Episode-only intervals** affected A1-A3 only. Qbert C1 was [-34.6, -8.7] with episode resampling and [-45.2, +6.6]
