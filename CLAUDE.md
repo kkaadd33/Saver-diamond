@@ -1,6 +1,6 @@
 # SAVER on DIAMOND (ICML 2027 target)
 Read at the start of every session: docs/TODO.md, then saver_atari/PLAN_AGENT.md (binding pre-registration), then
-docs/PAPER_PLAN_ICML27.md (draft until Khaled and Prof. Shen approve it).
+docs/plan_20261106/MASTER_PLAN.md (approved by Khaled 6 Nov; replaces docs/PAPER_PLAN_ICML27.md).
 
 ## Claim under test
 A label-free check plus regeneration inside a pixel diffusion world model raises agent score, with no extra trained
@@ -23,7 +23,8 @@ network, at equal compute. The deciding test is gates G1, G2, G3 in PLAN_AGENT.m
 
 ## Reporting
 - Confirmatory means named in a pre-registered amendment. Everything else is labelled exploratory.
-- Five seeds per arm: an interval that includes 0 means not shown, not no effect.
+- Qbert design (PLAN_AGENT.md A3): 10 runs per arm (SAVER 0-9, random flags 10-19, 6 steps 20-29) vs 5 reproduced runs; 5 per arm on the second game. An interval that includes 0 means not shown, not no effect.
+- Never print or read return lines for gate labels (logs/dmd_qbertsaver_*, wandb): use epochs, file times, .run_is_over. Only saver_atari/gate_g1.py and gate_qbert.py read their scores.
 - Tables show raw value plus (%). Say each metric's scale.
 - Check results: quote event-window AUROC, not the headline value alone.
 - No number without its RUNS.md or RESULT_*.md line. No citation from memory: use the paper-lookup skill.
