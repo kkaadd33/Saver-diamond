@@ -106,3 +106,16 @@ Recommendation for Prof. Shen on 13 Nov: DreamCheck, backup SAVER-WM or VeriDrea
 | BxKtDd0pY8, "Diffusion Models as Intrinsic Distribution Estimators for Self-Verifying Inference-Time Scaling", H. Song et al. | SNIPPET only (Tavily search snippet of the openreview page: "Self-Verify, a diffusion sampling framework that enhances output quality through inference-time scaling without external verifiers"). openreview forum and pdf fetch failed; not on arXiv under this title (arXiv API ti: query failed) | Label-free self-check of diffusion samples for inference-time scaling | Venue still unconfirmed. Do not put on a slide or cite until the page is read. |
 | CRLA, openreview cYksYKbf6K | Not found (one Tavily search, no hit) | unknown | Still UNVERIFIED; keep off slides. |
 Limits: 4 Tavily searches/extracts, 0 errors 429; openreview pages blocked through Tavily too.
+
+## 9 Nov 2026: rival search for A16 dG mask (two-model return disagreement), paper-lookup via Tavily, pages read by a sub-agent
+Verdict: partially covered, not scooped. Mask shape = M2AC; signal close to STEVE. Delta left: return-space disagreement from a FREE
+second model (weight average of the same model's recent checkpoints, no trained ensemble), hard mask of actor+critic loss in pixel diffusion imagination.
+- M2AC, Pan, He, Tu, He, NeurIPS 2020, https://arxiv.org/abs/2010.04893 (abstract + Alg. 2): keeps only the lowest-uncertainty fraction w of model transitions, One-vs-Rest disagreement over K trained dynamics models; reward penalty. Closest mask.
+- STEVE, Buckman, Hafner, Tucker, Brevdo, Lee, https://arxiv.org/abs/1807.01675 (venue per arXiv comment "NeurIPS ... pp. 8224-8234"; year not confirmed on proceedings page): weights horizons of value targets by inverse ensemble variance. Closest signal; no masking.
+- LP-DreamerV3, README https://github.com/zarifikram/lp-dreamer ("TMLR '26", venue/authors unconfirmed): zeroes critic loss on z > 1.645 latent anomalies, single model.
+- WIMLE, Aghabozorgi et al., ICLR 2026 (arXiv comment), https://arxiv.org/abs/2602.14351: soft confidence weights from ensemble disagreement.
+- MACURA, Frauenknecht et al., ICML 2024, https://proceedings.mlr.press/v235/frauenknecht24a.html: uncertainty-adaptive rollout length (mechanism detail unverified). Infoprop https://arxiv.org/abs/2501.16918 (venue unconfirmed).
+- MOReL https://arxiv.org/abs/2005.05951 (halt on max pairwise ensemble gap), MOPO https://arxiv.org/abs/2005.13239 (uncertainty reward penalty), both NeurIPS 2020 per arXiv comment; offline RL.
+- LucidWM https://arxiv.org/abs/2609.37156, ELVIS https://arxiv.org/abs/2605.04709: preprints, abstracts read; trust-weighted returns / critic-ensemble lambda.
+- Not checked: COPlanner (rate limit). OpenReview blocked.
+Reviewer risk: "M2AC's mask with STEVE's signal". Novelty must rest on the free averaged-copy second model + an agent-score result.

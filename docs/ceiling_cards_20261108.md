@@ -237,3 +237,22 @@ Card 6 dropped by the chief, 9 Nov (no free-form idea).
 | 5. Flag-and-mask | 3, use of steps | 10.1 / 10.5 per trained target, 31% masked | 17.0 / 9.7 | Kill on the card; not a duplicate of Truncate / LucidWM-form (job 381111) |
 
 No inference-time card passes on Qbert. The only passing card (2) changes world-model training, which Khaled wants kept out.
+
+## Card 6: disagreement-masked imagination (dG mask, lever 3). Exploratory. 9 Nov 2026, after A16 (saver_atari/RESULT_a16.md).
+Idea: each actor-critic batch imagines with the live averaged model (as Averaged, labels 30-34) and, from the same context and noise, with the
+current denoiser. Per imagined step, dG = |G^cur - G^avg| (lambda-returns from each rollout's own reward head and critic values). Drop the
+critic and actor loss on the top 31% of steps by dG. Label-free, no new network, inference-time for the world model.
+1. **Bar:** WE (Averaged) 1.0x: per-target error 0.696 Qbert fresh (job 381253).
+2. **CPU ceiling:** fresh Qbert -50.9% [-66.3, -37.2] vs WE, -49.8% vs random mask, -48.2% vs step index, all 5 runs (A16 Holm PASS, job 381253);
+   DEV -44.1%. Oracle mask -87.7% (job 381111). Assumes: the critic's per-target error is what matters; dropped targets cost nothing.
+3. **Nearest prior result:** none in this project masked a loss. Published: LP-DreamerV3 zeroes critic loss on flagged latent steps, +9% mean
+   on Atari100k (LITERATURE l105); M2AC keeps the most-confident model samples with a trained ensemble (NeurIPS 2020).
+4. **MDE:** offline 17.0 points (passes by 33.9). Agent score, 5 vs 5 Welch: SE about 342 points from G1 (half-width 820.6 at df 6.4), so about
+   1130 points (26% of 4367.7) at 80% power (est). Agent noise is the binding constraint, not the offline ceiling.
+5. **Prior odds (judgement):** about 25% that agent score beats Averaged by a shown margin on 5 runs. For: large, replicated, beats random and
+   step controls; LP-DreamerV3 saw +9% with a weaker signal. Against: lower target error has never been shown to raise agent score here
+   (Averaged 30-34 is that test); a 31% mask drops data; 5 runs detect only about 26%.
+6. **Compute vs SAVER 1.94x:** 2.0x denoiser calls (two plain 3-step rollouts per batch; dG reuses reward-head and critic passes already run).
+   Matched-compute comparators already queued: 6 steps (20-29, 2.0x), More imagination (80-84, 1.9x), SAVER (1.94x).
+**Verdict: passes the card. Ceiling minus bar 50.9 > MDE 17.0 offline.** New shape: goes to Prof. Shen before any build (A4 draft:
+docs/drafts/A4_DRAFT_dgmask.md). No code until he approves.
