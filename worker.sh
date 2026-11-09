@@ -12,7 +12,7 @@
 #SBATCH --requeue
 #SBATCH --open-mode=append
 #SBATCH --signal=B:USR1@600
-#SBATCH --exclude=gpu-13,gpu-47,gpu-34,gpu-24
+#SBATCH --exclude=gpu-13,gpu-47,gpu-34,gpu-24,gpu-01
 #SBATCH -o /nfs-stor/zhiqiang.shen/khaled_work/diamond_repro_20261019/logs/%x_%j.out
 set -uo pipefail
 P=/nfs-stor/zhiqiang.shen/khaled_work/diamond_repro_20261019
@@ -27,6 +27,7 @@ echo "== $(date -Is) worker job=$SLURM_JOB_ID host=$(hostname) gpus=$CUDA_VISIBL
 
 pop() { ( flock 9; l=$(head -1 "$Q" 2>/dev/null || true); [ -n "$l" ] && sed -i 1d "$Q"; echo "$l" ) 9>"$LK"; }
 push_back() { ( flock 9; echo "$1" >> "$Q" ) 9>"$LK"; }
+push_front() { ( flock 9; { echo "$1"; cat "$Q" 2>/dev/null; } > "$Q.new" && mv "$Q.new" "$Q" ) 9>"$LK"; }
 
 lane() {
   local i=$1 cur=$W/${SLURM_JOB_ID}_$1.cur item g s short script run n
@@ -39,8 +40,11 @@ lane() {
     else short=${g,,}; script=job_atari.sh; run=$P/runs/${g,,}_seed$s; fi
     echo "$(date -Is) lane $i: $g seed $s"
     OMP_NUM_THREADS=$NT MKL_NUM_THREADS=$NT CUDA_VISIBLE_DEVICES=${G[$i]} GAME=$g SEED=$s \
-      bash "$P/$script" >> "$P/logs/dmd_${short}_s${s}_${SLURM_JOB_ID}.out" 2>&1
+      bash "$P/$script" >> "$P/logs/dmd_${short}_s${s}_${SLURM_JOB_ID}.out" 2>&1; rc=$?
     if [ -f "$run/.run_is_over" ]; then echo "$(date -Is) lane $i: $g seed $s finished"; rm -f "$cur"; continue; fi
+    # Exit 3 = no usable GPU on this node (9 Nov: gpu-01 struck the whole queue in 2 min). Not the run's fault: no strike, label back to
+    # the queue head, this lane stops so the bad node cannot eat the queue.
+    if [ $rc = 3 ]; then echo "$(date -Is) lane $i: no usable GPU on $(hostname): $item back to queue head, lane stops (no strike)"; push_front "$item"; rm -f "$cur"; echo "$(date -Is) Problem: worker $SLURM_JOB_ID lane $i no usable GPU on $(hostname)" >> "$P/docs/WATCH.txt"; break; fi
     # Not finished and not requeued: count a strike; two strikes -> record and drop (two-strikes rule).
     n=$(grep -c "^$item\$" "$FAILED" 2>/dev/null || true); echo "$item" >> "$FAILED"; rm -f "$cur"
     echo "$(date -Is) lane $i: $g seed $s stopped without finishing (strike $((${n:-0} + 1)))"
