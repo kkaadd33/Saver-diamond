@@ -32,14 +32,14 @@ Scales used on the slides:
 **On slide:**
 - Khaled Almansoori. Supervisor: Prof. Zhiqiang Shen.
 - This week:
-  1. The deciding test is running: 30 Qbert agent runs, 4 of the first 5 SAVER runs over [runs/qbert_saver_seed{0..3}/.run_is_over].
+  1. The first agent gate, G1, is not shown: SAVER +12.3% over DIAMOND on Qbert, Welch 95% [-285.4, +1355.8] points (slide 5). The other 25 Qbert runs keep going.
   2. I correct two claims from the 30 Oct deck (slide 3).
   3. I found why the offline repair ideas kept failing, and I propose one new direction for your approval (slides 6-8).
 
 **Speaker notes:**
 Last time I showed the reproduction and the offline SAVER numbers. This week has less new data and more housekeeping.
 
-The agent test is under way, and the first gate reads on Monday morning. Before that I need to correct two things I told you on 30 Oct. One of them changes how strong the offline result looks.
+The first agent gate read on Monday and did not pass, so the registered claim on Qbert is out of reach. I will show it plainly and then ask what the paper should claim now. Before that I need to correct two things I told you on 30 Oct. One of them changes how strong the offline result looks.
 
 At the end I have five questions for you, starting with the name.
 
@@ -161,45 +161,43 @@ I don't look at any of these scores before the gate. The tools show only epochs 
 
 ---
 
-## Slide 5. G1 result (fills Mon 9 Nov)
+## Slide 5. G1 result: not shown
 
-PLACEHOLDER. Fill from `saver_atari/RESULT_g1.md` (written by `saver_atari/gate_g1.py`, chain job [R l184]). Copy the
-numbers exactly as that file prints them and tag each row with the `file:line` source the script prints. Add the (%)
-the script already prints. Do not add any other arm.
+Filled 9 Nov from `saver_atari/RESULT_g1.md` (job 380451, written 03:15), numbers copied exactly; (%) is of the
+reproduced mean, as the script prints it. No other arm.
 
-**On slide (layout of gate_g1.py output, l66-79):**
-G1 on Qbert (PA A3.3 = E1, registered 25 Oct), job ____, commit ____.
-Score = final_return_mean, mean return over the last 100-episode test (raw game points; paper DIAMOND Qbert 4499.3).
+**On slide:**
+G1 on Qbert (PA A3.3 = E1, registered 25 Oct), job 380451, commit a2bcb47.
+Score = final_return_mean, mean return over the last 100-episode test (raw game points, higher is better; paper DIAMOND Qbert 4499.3).
 
-| Run | Score | Source |
+| Run | SAVER (labels 0-4) | DIAMOND reproduced |
 |---|---|---|
-| SAVER label 0 | ____ | ____ |
-| SAVER label 1 | ____ | ____ |
-| SAVER label 2 | ____ | ____ |
-| SAVER label 3 | ____ | ____ |
-| SAVER label 4 | ____ | ____ |
-| DIAMOND reproduced run 0 | ____ | ____ |
-| DIAMOND reproduced run 1 | ____ | ____ |
-| DIAMOND reproduced run 2 | ____ | ____ |
-| DIAMOND reproduced run 3 | ____ | ____ |
-| DIAMOND reproduced run 4 | ____ | ____ |
+| 0 | 6046.0 | 4538.5 |
+| 1 | 4529.5 | 4935.0 |
+| 2 | 4904.2 | 4271.5 |
+| 3 | 4533.8 | 4038.5 |
+| 4 | 4501.0 | 4055.0 |
+| Mean (SD) | 4902.9 (660.3) | 4367.7 (376.3) |
 
-SAVER mean ____ (SD ____); reproduced mean ____ (SD ____).
-- G1 (labels 0-4): difference ____ (____% of reproduced mean), Welch 95% [____, ____], df ____, p ____; exact permutation
-  p ____ over ____ splits.
-- Without run 0 (A3.4, sensitivity only): same fields.
+Sources: each score's log line is listed in RESULT_g1.md l7-16. Run labels do not pair runs (slide 3).
+- G1: difference +535.2 (+12.3%), Welch 95% [-285.4, +1355.8], df 6.4, p 0.1637; exact permutation p 0.1429 over 252 splits.
+- Without run 0 (A3.4, sensitivity only): +249.4 (+5.7%), Welch 95% [-221.7, +720.6], p 0.2442; permutation p 0.2698.
 
-**G1: ____** (one of: PASS, lower bound > 0 / not shown, interval includes 0, outcome 5 / shown behind, upper bound < 0,
-outcome 6). Only use before the other arms finish: lane rule A3.8.
+**G1: not shown (interval includes 0), outcome 5 in PA A3.9.**
+- Lane rule A3.8: CrazyClimber SAVER arms are skipped (none were queued, so nothing was removed).
+- Outcome 5 holds whatever G2 and G3 show, so the registered claim "SAVER works on Qbert" cannot be reached in this design.
+- Labels 5-29 and the A3.7 arms still run to the end (design is unconditional), and G2, G3, G4 are reported plainly.
 
-**Speaker notes (fill when the result is in; keep these rules):**
-Say what G1 decides: only whether the CrazyClimber arms get lanes. It does not decide the method. G2 and G3 do.
+**Speaker notes:**
+The first gate did not pass. SAVER's five runs average 4902.9 against 4367.7 for plain DIAMOND, 12% higher, but the interval runs from -285 to +1356, so the gain is not shown.
 
-If the interval includes 0, say "not shown", never "no effect". Five runs per side can only see large gaps.
+Without run 0, whose score I knew before fixing the design, the gap falls to about 6%.
 
-Run 0's score was known before the design was fixed, so always give the "without run 0" line next to it [PA l89-90].
+Not shown is not the same as no effect. Five runs per side can only see large gaps.
 
-The SAVER runs cost about 1.94 times the denoiser calls. The equal-compute comparisons come later, from G2 and G3.
+Under the plan we registered, this outcome means no new SAVER arms and no second game for SAVER. All 30 Qbert runs still finish, so G2, G3 and the averaged-model comparison will still be reported.
+
+SAVER also costs about 1.94 times the denoiser calls, so even the point estimate is not an equal-compute win.
 
 ---
 
@@ -415,6 +413,9 @@ If you can tell what changed from DIAMOND by looking at this one figure, the fig
 ## Slide 12. What I need from you
 
 **On slide:**
+0. After G1 (slide 5): what should the paper claim? Options to discuss: (a) report the 30-run test plainly as a careful
+   negative or small-effect result with the check's offline evidence; (b) move the check to training (slide 8, needs a
+   new pre-registered test); (c) both. A new arm on these games needs a dated amendment written before its runs.
 1. Name and title: DreamCheck (backup SAVER-WM) and "Self-Verifying and Repairing Diffusion World Models", without
    "Test-Time" [LIT l100; MP l152].
 2. Venue and plan: ICML 2027 main track, deadline estimated 22 Jan 2027 AoE, and the master plan of 6 Nov [MP l603].
@@ -424,7 +425,9 @@ If you can tell what changed from DIAMOND by looking at this one figure, the fig
 5. GPUs: any way to get more lanes or CSCC priority? Every extra lane brings the Qbert answer forward (slide 9).
 
 **Speaker notes:**
-These five are where I need your decision. The name matters most this week, because the paper skeleton starts on 27 November.
+The first question matters most now. G1 did not pass, so "SAVER raises agent score on Qbert" cannot be the headline. I want your view on which story the paper should tell before I spend more GPU time.
+
+The name also matters this week, because the paper skeleton starts on 27 November.
 
 On the third one: the check stays the core of the work. I only want your OK to test using it for training instead of regeneration, offline first, and only after Monday's gate.
 
