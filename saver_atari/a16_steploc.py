@@ -90,9 +90,9 @@ def analyse(game, sub, only=None):
     fmt = lambda t: f"{100 * t[0]:+.1f}% [{100 * t[1]:+.1f}, {100 * t[2]:+.1f}] per run " + " ".join(f"{100 * x:+.1f}" for x in t[3])
     print(f'=== {game} {sub}: {N} windows, H {H}; MDE {100 * MDE[game]:.1f} points')
     hw = rel(R['eH'][:, 0], np.ones(N), e[:, 0], np.ones(N))
-    print(f'{game} sanity step0 E_WE {e[:, 0].mean():.4f}; HWE vs WE {fmt(hw)} (DEV must repeat report_a15.json vs_WE.HWE)')
+    print(f'{game} sanity step0 E_WE {e[:, 0].mean():.4f}; HWE vs WE {fmt(hw)} (DEV must repeat report_a15.json E_HWE_vs_WE)')
     if sub.endswith('dev'):
-        ref = json.load(open(f'{OUT}/{game}_{sub}/report_a15.json'))['vs_WE']['HWE']['value']
+        ref = json.load(open(f'{OUT}/{game}_{sub}/report_a15.json'))['E_HWE_vs_WE']['value']
         assert abs(hw[0] - ref) < 1e-6, f'sanity FAIL: HWE vs WE {hw[0]} != report {ref}'
         print(f'{game} sanity PASS (report {100 * ref:+.1f}%)')
     print(f'{game} bar WE per-target error {e.mean():.4f}; seg-sim plain WE {seg_sim(R["rs"], R["V"], R["T"], np.full(N, H), rng):.4f} (must equal bar)')
