@@ -298,3 +298,38 @@ Filed 2026-11-08T02:56:16+04:00, before job_a15.sh was submitted.
 
 ## Amendment A15.1 (filed 2026-11-08T03:02:15+04:00, before any A15 job ran; job 378816 was cancelled while pending)
 SC3 and BZ3 draw their 3 new samples with the current denoiser (epoch 1000) only, not the 3-denoiser average. Reason: cost. With the average they used 11.44 denoiser calls per frame (3.8x plain DIAMOND); now 5.81 (1.94x), the same as SAVER (FL10). Everything else in A15 stands. HWE stays at 3.94 (1.31x).
+
+## Amendment A16 (9 Nov 2026, written before any of this analysis runs and before the fresh block exists) - can any label-free signal find the bad imagined STEP?
+Why: A15 DEV (job 381111, docs/ceiling_cards_20261108.md cards 4-5) showed h finds bad windows but not bad steps: h-masked steps hold
+37.9% of target error at 31% of steps vs 30.4% for random. Cards 4 (restart) and 5 (flag-and-mask) were killed on that. A16 asks
+whether another label-free per-step signal, built only from quantities a training run already has (or one extra rollout), localises
+per-step error well enough to re-open card 5 or card 4. Exploratory, report-only. Nothing here changes a gate (G1-G4), a label, the
+queue or a rescue rule. A pass only re-opens a ceiling card; any agent run needs a new PLAN_AGENT.md amendment and Prof. Shen's approval.
+
+Data. DEV: out/qbert_a15dev, out/boxing_a15dev (A15 DEV npz, base WE). Fresh: out/qbert_a15fresh, out/boxing_a15fresh, made by
+eval_a15.py `run` unchanged (sha256 in docs/RUNS.md), seed 20266701 + 1000 p, never generated before (A15 was killed on DEV, so its
+fresh block was never made or used). Units, metrics and bootstrap exactly as job 381111 (docs/ceiling_cards_20261109_c45.py): per-step
+target error e_k = |G_k - T_k|, hierarchical bootstrap (runs, then episodes) 4000 draws seed 20261108; MDE 17.0 points Qbert, 9.7 Boxing.
+
+Signals (label-free; per run, per imagined step k of the WE rollout). Cost: 1.0x unless stated.
+ h (reward-head entropy, the current check), dh (h_k - h_{k-1}, 0 at k 0), hcum (sum of h up to k), hfut (sum_{j>=k} (gamma lambda)^{j-k} h_j,
+ the lambda-return's own error path), z (M1), zfut, pr (p(+1)+p(-1), reward-event probability), prfut; and 2.0x, one extra plain
+ rollout of base A (current denoiser) from the same context and noise: dr = |rhat_A - rhat_WE| (rhat = p(+1)-p(-1)), dV = |V_A - V_WE| at
+ frame k, dG = |G^A_k - G^WE_k| (lambda-returns with rhat, each on its own critic values). References, not candidates: random, step index
+ k, window h (max h of the window on every step), oracle (true target error).
+
+Read per signal: within-window AUROC (label: top 3 of 15 steps by e_k in the window; mean over windows, bootstrap interval), within-k
+AUROC (label: top 10% of e_k among the run's windows at the same k; mean over runs and k), share of target error on the flagged steps,
+and the card 5 and card 4 ceilings at flag rates 31%, 10%, 5%, 2% per run, each vs WE, plus paired vs random and vs step index at the same rate.
+
+DEV pick rule (Qbert DEV only). A (signal, rate, card) is eligible if (i) its improvement vs WE is at least the MDE (17.0 points) with the
+95% upper end of the relative change below 0; (ii) its paired change vs random and vs step index at the same rate both have upper end
+below 0; (iii) card 4 only: the DIAMOND-loop simulation (seg-sim) is also at least 17.0 points better than WE. Pick = the eligible one with
+the largest improvement. Kill rule: none eligible -> stop, the fresh block is not read for A16, cards 4-5 stay killed, reported as a negative.
+The pick is written to out/qbert_a15dev/a16_pick.json and committed before any fresh-block line is computed.
+Confirmation (fresh block, pick frozen): H16a pick beats WE, H16b pick beats random at the same rate, H16c pick beats step index at the same
+rate, each one-sided 0.025 by bootstrap (upper end of the 95% interval of the relative change below 0), Holm across the three. Pass = all
+three on Qbert fresh. Boxing DEV and fresh are reported and decide nothing.
+Limits, stated in the report: picking the best of 11 signals x 4 rates x 2 cards on DEV is optimistic; the fresh block corrects that.
+Critic-target error stands in for agent score, with the epoch-1000 agent only (no training feedback). A lower target error is not a better agent.
+Filed before job_a16.sh and job_a16fresh.sh are submitted; time and sha256 in docs/RUNS.md.
