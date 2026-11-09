@@ -169,3 +169,33 @@ One short job, read by no gate: on finished Qbert, Krull and Boxing runs, score 
 ### A3.12 Unchanged
 A1 and A2 otherwise stand. Protocol, games named in the root `PLAN.md` A7, 100k real steps, 1000 epochs and the 100-episode final test do not change. Runs 1-4 keep their own src copies.
 
+
+## Amendment A4 (9 Nov 2026, chief decision under Khaled's full delegation; written before any A4 code or run exists) - disagreement-masked imagination
+Why: A16 (saver_atari/PLAN.md, RESULT_a16.md) passed offline on DEV and on a fresh block: masking the 31% of imagined steps where two
+versions of the same world model disagree most on the return cut critic-target error by 50.9% [37.2, 66.3] vs the averaged model, and
+beat random and step-index masks (Holm). G1 is not shown (A3.9 outcome 5), so this is a new method, tested here against its own controls.
+Nothing in A3 changes: G1-G4, labels 0-94 and their reads stand.
+
+A4.1 Arms, Qbert, 5 runs each, new labels, code_saver2/ (arm smoke first, own `case` lines):
+- **dG mask, labels 100-104 (2.0x denoiser calls).** Imagination exactly as Averaged (labels 30-34). A second, shadow rollout with the
+  current denoiser from the same start, the same actions and the same diffusion noise (CUDA RNG state restored), with its own reward-model
+  and critic LSTM states (reset and burnt in like the main ones). Per step dG = |G^shadow - G^main|: lambda-returns (gamma, lambda, end,
+  trunc and bootstraps as the trained return) from each rollout's expected reward p(+1) - p(-1) and its own critic values. In each
+  actor-critic batch (32 x 15 steps), the top 31% of steps by dG (round(0.31 x 480) = 149) get no actor and no critic loss. The entropy
+  term and everything else are unchanged.
+- **Random mask, labels 105-109 (1.0x).** As dG mask, but the 149 masked steps are drawn at random and there is no shadow rollout.
+
+A4.2 Tests, each Welch 95% two-sided interval, one-sided alpha 0.025, Holm across G5 and G6; an interval that includes 0 is "not shown":
+- **G5 (primary):** dG mask (100-104) minus Averaged (30-34).
+- **G6:** dG mask minus random mask (105-109).
+- Reported, no gate: dG mask vs reproduced DIAMOND 3 steps (5 runs), vs 6 steps (20-29, about equal compute), vs More imagination (80-84),
+  vs SAVER (0-9); random mask vs Averaged. Costs stated beside each.
+- A G5 and G6 pass is a Qbert claim: "masking imagined steps where the model and its own average disagree raises agent score". It extends
+  to another game only through 5 + 5 + 5 new runs there under a later amendment.
+
+A4.3 Priority (replaces A3.8 items 2-3; everything else keeps its order): after the 30 Qbert labels 0-29, the next lanes take Averaged
+30-34, dG mask 100-104 and random mask 105-109 interleaved (30, 100, 105, 31, 101, 106, ...) so the three arms train in the same weeks;
+then CrazyClimber reproduction, then the A3.8 list from item 4. A3.8 cuts never apply to these 15 runs.
+
+A4.4 Read when all 15 are over (est. 1-3 Dec 2026); method and results lock Fri 4 Dec 2026 (docs/TODO.md). Same dead-run rule as A3.5.
+Masking rate 31% is the A16 pick; no other rate is run. Prior art cited in the paper: M2AC, STEVE, LP-DreamerV3 (docs/LITERATURE_20261104.md).
