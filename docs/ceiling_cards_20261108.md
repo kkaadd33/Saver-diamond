@@ -113,3 +113,127 @@ gives -7.6% / -20.2% vs A (RESULT_sf2.md l44). No picker card is written.
 
 ## Chief note, 2026-11-09T00:25:27+04:00
 Card 1 kill and card 2 ceiling both rest on one untested assumption: replaying real data lowers only the per-step part of the error, and self-forcing lowers only the compounding part. A better one-step model also slows drift, so card 1 may be under-rated. Treat card 1 as killed for the 13 Nov ask (card 2 is the proposal), and revive it only if a card-2 pilot shows the split is wrong.
+
+
+## Lever audit (9 Nov 2026, exploratory; written before cards 4-5)
+
+Inference-time levers against imagination error (no world-model training change), and what is tested or queued on each:
+1. **Which weights generate.** Tested: WE offline -24.0% [-36.9, -10.2] E vs A on Qbert (saver_atari/RESULT_a15.md l44); every
+   same-model subset re-mix on top of WE lost (docs/ROOT_CAUSE_IDEAS_20261108.md S-1, l45-59; parked by PF-2). SAVER itself regenerates
+   with a 3-denoiser average: G1 not shown (saver_atari/RESULT_g1.md l20, l23). Queued: Averaged model, labels 30-34
+   (saver_atari/PLAN_AGENT.md l111-112).
+2. **Compute per frame.** Tested: A8 (10 Euler steps on flagged frames) killed on Boxing DEV, SV10 vs WEALL +1.21% [-1.00, +3.77]
+   (saver_atari/RESULT_boxing_steps.md l3-4, l14); new-noise redraws SC3 +1.1%, BZ3 -0.6% vs A (RESULT_a15.md l48-49). Queued: DIAMOND
+   6 steps, labels 20-29 (PLAN_AGENT.md l41, l73, G2 l84); More imagination, labels 80-84 (PLAN_AGENT.md l113).
+3. **How the agent uses imagined steps.** Tested offline: A11 expected vs sampled reward, no change (saver_atari/RESULT_a11.md l21);
+   A12 cut return, CUT10 vs S +3.1% [-9.8, +17.1], on base WE 0.682 vs 0.562 (saver_atari/RESULT_a12.md l13, l15). Queued: Truncate,
+   labels 40-44 (PLAN_AGENT.md l117; code_saver2/src/saver_sampler.py l79-80 sets lambda_t = 0 on the top 10 of 32 by z), LucidWM-form
+   weighting, labels 50-54 (PLAN_AGENT.md l116; saver_sampler.py l81-82, code_saver2/src/models/actor_critic.py l135-143).
+4. **What the rollout is conditioned on** (context, re-anchoring to real frames). Untested: no amendment, result or queued arm (grep for
+   re-anchor/restart over docs/*.md and saver_atari/*.md finds none on this mechanism). Card 4 is the lever-4 card.
+
+Shared input for cards 4 and 5: job 381111 (cscc-cpu-p, cn-11, start 9 Nov 12:07:09 GST, exit 0; log joblogs/cc_c45_381111.out;
+script docs/ceiling_cards_20261109_c45.py sha256 a8c32f97bd61da2a, job docs/ceiling_cards_20261109_c45.sh sha256 6cfc2cd0a2d30c90; commit
+7d9ac20 plus these uncommitted files; A15 DEV npz, 3200 windows per game, base WE, hierarchical bootstrap 4000 draws, seed 20261108).
+Job 381109 ran the same script with the accounting bound at the pooled early level instead of each run's own; it is superseded, every
+other line is identical. **Unit:** the critic's training targets, the lambda-return G_k at every imagined step k (sampled reward,
+critic on the imagined frames, as eval_a13.err), error |G_k - T_k| against the same return on real frames and true rewards; sign-clipped
+reward points, lower is better. Sanity: step-0 E of WE 0.4748 and HWE vs WE +11.8% [+4.7, +26.6] repeat report_a15.json (log l5-6);
+the segment simulation with no flags equals the bar (l9, l39). **Bar (all-target unit):** WE 0.629 per frame on Qbert, rising from 0.475
+at k 0 to 0.717 at k 14 (l7); Boxing 0.856 (l37). **MDE in this unit** (1.43 x half-width of HWE vs WE, as card 1 line 4): **17.0**
+points Qbert (l8), **9.7** Boxing (l38). The step-0 unit gives 15.6 / 10.6 (l6, l36), the 15.7 / 10.7 used in cards 1-3 up to rounding.
+Flag rates per imagined step 31% (10 of 32, the A3.7 budget), 10%, 5%, 2%, per run. Picking the best rate on the same DEV data makes
+every ceiling below optimistic.
+
+## Card 4: check-triggered restart (lever 4). Exploratory.
+
+Idea: when h flags imagined step t, end that branch after step t (bootstrap with the critic on frame t) and start a new branch from a
+fresh real replay context in the same batch slot, so the same imagined frames go to early, accurate steps. In DIAMOND this is one
+line: WorldModelEnv already resets truncated rows from fresh real contexts (code/src/envs/world_model_env.py l72-85) and the lambda
+return already bootstraps at trunc (code/src/models/actor_critic.py l117-143), so restart = trunc OR flag. It differs from A12 CUT,
+which discarded the frames after the cut; restart re-spends them.
+
+**Metric (why not per-target error):** A12 showed that cut targets carry critic error, and per-target error alone hides that cost.
+The card uses the **error mass over all training targets at equal imagined frames**: summed |G_k - T_k| over every target the
+critic trains on, divided by imagined frames. Restart keeps one target per frame, so mass per frame counts the bootstrapped targets
+at the cut, the shorter branches and the new early steps together.
+
+1. **Bar:** WE at 1.0x, 0.629 per frame on Qbert, 0.856 on Boxing (job 381111 l7, l37); step-0 E 0.475 (RESULT_a15.md l30).
+2. **CPU ceiling (job 381111):** renewal accounting, each branch a fresh window, targets to its own cut. h flags, mass vs WE on Qbert:
+   +9.5% [-24.9, +42.9] at 31%, -3.0% [-23.3, +15.8] at 10%, -5.4% [-20.4, +8.6] at 5%, **-6.5% [-15.2, +0.6] at 2%** (l10-13).
+   With DIAMOND's real loop (branches run back to back, the actor-critic bootstraps at every 15-step segment end, backup_every 15,
+   code/config/trainer.yaml l136), the restarted branches no longer line up with segments and get extra bootstraps: h restart is
+   **worse than WE at every rate, +0.9% to +12.0%** (seg-sim, l10-13). The cut costs critic error: the target at the cut step has error
+   0.78-1.26 against WE's 0.53-1.13 at the same steps (l10-13). Oracle flags (true imagined reward error) reach -19.2% [-25.7, -13.2]
+   (l17), -11.9% in the loop. Random restart is worse than WE on Qbert at every rate (+2.3% to +10.4%, l18-21). The brief's literal bound
+   (post-flag targets set to the run's own k 0-2 level, no cut cost, no horizon loss) is -16.9% [-31.9, -3.3] at 31% (l10). Boxing: h
+   -19.1% [-35.2, -11.2] at 10% (l41), loop -19.6%; random restart already gives -9.0% to -16.6% (l48-49), so on Boxing a large part is
+   shorter branches, not the check. **Assumes:** fresh contexts drawn like the A15 windows; one restart per slot needs no extra
+   denoiser calls; the critic and actor are the epoch-1000 ones (no training feedback); critic-target error stands in for agent score.
+3. **Nearest prior result:** A12 cut the return at the first flag and threw the frames away: CUT10 vs S +3.1% [-9.8, +17.1] on base A,
+   and on base WE 0.682 vs 0.562 (+21%, derived) (saver_atari/RESULT_a12.md l13, l15). Line 2 repeats that sign on Qbert: re-spending the
+   frames does not pay for the bootstrap at the cut. Prior art: DIAMOND already truncates and resets at a fixed horizon; check-triggered
+   early termination of model rollouts is close to MBPO-style short rollouts and to LP-DreamerV3's rejection (docs/LITERATURE_20261104.md
+   l105); no rival search done.
+4. **MDE:** 17.0 points Qbert, 9.7 Boxing, all-target unit (job 381111 l8, l38; derivation as card 1 line 4). Agent runs vary more,
+   so the real MDE is larger (unmeasured).
+5. **Prior odds (judgement, no data):** about 3% that it beats WE by the MDE on Qbert DEV. Why: the best h rate on Qbert is 6.5 points
+   with no loop cost and turns positive (worse) in DIAMOND's loop; the oracle is only 19.2; A12 already lost on the same cut.
+6. **Compute vs SAVER 1.94x:** 1.0x denoiser calls (3.0 per frame against 5.81, B/out/qbert_a15dev/report_a15.json l20-29); h comes
+   from the reward-head logits DIAMOND already computes; resets already burn in the reward and actor-critic LSTMs. No cost cut needed.
+
+**Verdict: kill on the card. Qbert ceiling minus bar 6.5 points (best of 4 h rates, renewal accounting) < MDE 17.0, and below 0 in
+DIAMOND's loop at every rate. Even the literal no-cost bound, 16.9, is under 17.0.** Boxing passes (19.1 > 9.7) but random restart
+gets about half of it, and Qbert is the bar game (rule of cards 1 and 3). Lever 4 stays open only for a version that keeps the
+horizon, i.e. re-anchors the same branch to a real state; that needs real frames near imagined ones and has no CPU ceiling on disk.
+Log in TODO as a CPU kill, no GPU.
+
+## Card 5: flag-and-mask (port of LP-DreamerV3, lever 3). Exploratory.
+
+Idea (docs/LITERATURE_20261104.md l105): zero the critic loss (optionally the actor loss) on h-flagged imagined steps; targets and
+frames unchanged, 1.0x.
+
+**Duplicate check, plainly:** not a code duplicate of a queued arm, but the same lever and the same flag-then-act family.
+- Truncate (labels 40-44, PLAN_AGENT.md l117) sets lambda_t = 0 at every step in the top 10 of 32 by z (code_saver2/src/saver_sampler.py
+  l79-80): the flagged step's target becomes one-step TD, earlier targets stop reading past it, and every step is still trained.
+- LucidWM-form (labels 50-54, PLAN_AGENT.md l116) shrinks lambda_t smoothly by z (saver_sampler.py l81-82).
+- Flag-and-mask keeps every target as it is and drops the loss on flagged steps. Signal h instead of z is not a new mechanism (Rival 1
+  swaps z for h in SAVER, PLAN_AGENT.md l114).
+So it is not killed as a duplicate. It is killed on its ceiling (below). If a reviewer asks for LP-DreamerV3's form, Truncate is the
+closest queued answer.
+
+**Metric:** mean error per trained target. Error mass per frame would credit masking for discarding data: a random 31% mask would
+"remove" 30% of the mass with no information.
+
+1. **Bar:** WE 0.629 per target on Qbert, 0.856 on Boxing (job 381111 l7, l37).
+2. **CPU ceiling (job 381111):** h mask on Qbert: -10.1% [-25.4, +2.3] at 31% masked, -6.2% at 10%, -5.1% at 5%, -3.7% at 2% (l22-25).
+   h-flagged steps hold only 37.9% of the target error at 31% of steps (l22); random holds 30.4% (l30). The error sits in earlier
+   targets that read the bad step through lambda, and masking leaves those. Oracle mask (true target error): -87.7% at 31% (l26), so
+   the room is real, but h does not find per-step target error. Boxing h: -10.5% [-19.5, -6.2] at 31% (l52). **Assumes:** masking only
+   drops those targets' own error from what the critic fits; it ignores that the critic generalises to masked states and that LP-DreamerV3
+   used under 10% masked (docs/LITERATURE_20261104.md l105), where h gives -3.7% to -6.2%.
+3. **Nearest prior result:** no project run masked the loss. Same lever: A12 cut was not shown to help (RESULT_a12.md l15). Published:
+   LP-DreamerV3 +9% human-normalised mean on Atari100k (DreamerV3 latents, a learned linear prior, z > 1.645; LITERATURE l105).
+4. **MDE:** 17.0 Qbert, 9.7 Boxing points (job 381111 l8, l38).
+5. **Prior odds (judgement, no data):** about 3% on Qbert DEV beyond the MDE. Why: best h ceiling 10.1 points, at a 31% mask that
+   throws away a third of the critic's data, which line 2 does not charge for.
+6. **Compute vs SAVER 1.94x:** 1.0x denoiser calls (report_a15.json l20-29); masking costs nothing; fewer value updates (31% fewer at
+   the A3.7 budget).
+
+**Verdict: kill on the card. Qbert ceiling minus bar 10.1 points (best of 4 h rates, generous metric) < MDE 17.0.** Boxing (10.5 >
+9.7, lower end 6.2) is not enough: Qbert is the bar game. Not a duplicate of Truncate or LucidWM-form, but it adds no reach on lever 3
+beyond them. Log in TODO as a CPU kill, no GPU.
+
+Card 6 dropped by the chief, 9 Nov (no free-form idea).
+
+## Summary after cards 4-5 (exploratory; points of % change vs WE; cards 1-3 in E at step 0, cards 4-5 in all-target units)
+
+| Idea | Lever | Ceiling minus bar, Qbert / Boxing | MDE | Verdict |
+|---|---|---|---|---|
+| 1. SF-3 check-prioritised replay | training | 1.8 / 17.5 per-step part | 15.7 / 10.7 | Kill on the card |
+| 2. Check-prioritised self-forcing | training | 39.0 / 30.8 compounding part | 15.7 / 10.7 | Passes on paper; after G1 and approval |
+| 3. h exploration bonus | data | 1.8 / 17.5 per-step part | 15.7 / 10.7 | Kill on the card |
+| 4. Check-triggered restart | 4, conditioning | 6.5 / 19.1 mass at equal frames (Qbert below 0 in DIAMOND's loop; random restart 9.0-16.6 on Boxing) | 17.0 / 9.7 | Kill on the card (job 381111) |
+| 5. Flag-and-mask | 3, use of steps | 10.1 / 10.5 per trained target, 31% masked | 17.0 / 9.7 | Kill on the card; not a duplicate of Truncate / LucidWM-form (job 381111) |
+
+No inference-time card passes on Qbert. The only passing card (2) changes world-model training, which Khaled wants kept out.
