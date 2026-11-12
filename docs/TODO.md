@@ -114,4 +114,13 @@
 - [x] 9 Nov 14:47 watch: c2 on gpu-01 (no usable GPU) struck the whole queue; cancelled, queue restored (381332), worker.sh fixed (exit 3 = no strike, lane stops; gpu-01 excluded, commit 9f31ffa), c2 resubmitted 381334
 - [ ] Ask Khaled: report gpu-01 (CSCC, "no usable GPU" 9 Nov 14:45) to HPC
 - [x] A4 dG-mask arm: chief decided 9 Nov (Khaled: no Prof. Shen ask). Filed bffeefb, job scripts 18721ee, smoke 381364 queues 15 runs on pass
-- [ ] A4 smoke 381364: check pass, 15 runs queued (30,100,105,...), c2 resubmitted by 381365; first A4 runs start when Qbert 0-29 have lanes (est. 14-17 Nov)
+- [x] A4 smoke 381364 passed 16:48 (both labels, 9/9 tests); 15 runs queued at lines 13-27, c2 resubmitted 381550. Was: check pass, 15 runs queued (30,100,105,...), c2 resubmitted by 381365; first A4 runs start when Qbert 0-29 have lanes (est. 14-17 Nov)
+- [x] 9 Nov 18:47 watch: all 13 runs advancing; 368694 requeued by Slurm, label 10 resumed on gpu-62
+- [x] 9 Nov 22:09 watch: all 13 advancing; workers of labels 10-13 requeued by Slurm (preemption), all resumed
+- [x] 9 Nov 22:47 watch: all 13 advancing, no new restarts
+- [x] 10 Nov 08:47 watch: all 13 advancing, no restarts
+- [x] 10 Nov 23:23 watch: 14 advancing; labels 10-13 at 701-731, finish ~Thu 12 Nov
+- [x] 11 Nov 00:47 watch: all 14 advancing
+- [x] 12 Nov 13:25: CSCC c1/c2 preempted 11 Nov, ~28 h Priority-pending with labels 20 (ep 529) and 6 (ep 166); cancelled, both put at queue head (job 388911), fresh CSCC workers 388912/388913. Chat watches missed 11 Nov 02:47 - 12 Nov 13:24 (session down); Slurm watch caught a freeze of 379439 on 11 Nov 16:32 and requeued it
+- [x] 10 Nov 10:47: c2 381550 started label 6 at 09:23 (epoch 1 = 25k steps, ~3 h). Check epoch >= 2 by the 12:17 watch. 12:47: epoch 16, OK
+- [x] Slow lane 381345 (gpu-12): labels 14/25 at ~3 ep/h (10 Nov 00:47). 02:47: 3.5/4.5 ep/h. 04:47: 4.5/6.5 ep/h. 06:47: ~7 ep/h, recovered; no move needed. If still <4 ep/h at the 10 Nov midday watch, move one label to the next free lane
