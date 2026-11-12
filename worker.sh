@@ -24,6 +24,9 @@ echo "== $(date -Is) worker job=$SLURM_JOB_ID host=$(hostname) gpus=$CUDA_VISIBL
 # Fill a free job slot (e.g. one left by a finished job without a chain step): runs still queued -> submit one more
 # worker; sbatch is refused at the 8-job cap, which ends the cascade.
 [ -s "$Q" ] && [ ! -e "$W/no_extra" ] && sbatch -J dmd_worker_f$SLURM_JOB_ID "$P/worker.sh" 2>&1 | sed 's/^/extra worker: /'
+# 12 Nov: while docs/workers/no_extra exists we keep at most 6 jobs on long (2 slots lent to a labmate). Requeued old workers run
+# their stored script and still submit an extra worker; that extra runs this file and exits here before taking a label.
+if [ -e "$W/no_extra" ] && [[ $SLURM_JOB_NAME == dmd_worker_f* ]] && [ "$(squeue -h -u "$USER" -p long -o %j | grep -c ^dmd_worker)" -gt 6 ]; then echo "$(date -Is) no_extra: surplus extra worker $SLURM_JOB_ID exits"; exit 0; fi
 
 pop() { ( flock 9; l=$(head -1 "$Q" 2>/dev/null || true); [ -n "$l" ] && sed -i 1d "$Q"; echo "$l" ) 9>"$LK"; }
 push_back() { ( flock 9; echo "$1" >> "$Q" ) 9>"$LK"; }
