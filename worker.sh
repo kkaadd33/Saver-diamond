@@ -23,7 +23,7 @@ NT=$(( ${SLURM_CPUS_ON_NODE:-8} / NL )); [ $NT -lt 1 ] && NT=1
 echo "== $(date -Is) worker job=$SLURM_JOB_ID host=$(hostname) gpus=$CUDA_VISIBLE_DEVICES lanes=$NL threads/lane=$NT"
 # Fill a free job slot (e.g. one left by a finished job without a chain step): runs still queued -> submit one more
 # worker; sbatch is refused at the 8-job cap, which ends the cascade.
-[ -s "$Q" ] && sbatch -J dmd_worker_f$SLURM_JOB_ID "$P/worker.sh" 2>&1 | sed 's/^/extra worker: /'
+[ -s "$Q" ] && [ ! -e "$W/no_extra" ] && sbatch -J dmd_worker_f$SLURM_JOB_ID "$P/worker.sh" 2>&1 | sed 's/^/extra worker: /'
 
 pop() { ( flock 9; l=$(head -1 "$Q" 2>/dev/null || true); [ -n "$l" ] && sed -i 1d "$Q"; echo "$l" ) 9>"$LK"; }
 push_back() { ( flock 9; echo "$1" >> "$Q" ) 9>"$LK"; }
