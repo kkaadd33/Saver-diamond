@@ -333,3 +333,34 @@ three on Qbert fresh. Boxing DEV and fresh are reported and decide nothing.
 Limits, stated in the report: picking the best of 11 signals x 4 rates x 2 cards on DEV is optimistic; the fresh block corrects that.
 Critic-target error stands in for agent score, with the epoch-1000 agent only (no training feedback). A lower target error is not a better agent.
 Filed before job_a16.sh and job_a16fresh.sh are submitted; time and sha256 in docs/RUNS.md.
+
+## Amendment A16n (filed 2026-11-16T12:05+04:00, chief under Khaled's delegation; written before any of this data exists) - A16 card 5 with the noise the live A4 runs use
+Why: docs/RUNS.md DEVIATION 16 Nov 00:37 (job 408401). The live dG labels 100-104 make the main (Averaged = WE) frame in a compiled
+sampler and the shadow (current denoiser = A) frame eagerly after restoring the CUDA RNG state; under torch.compile the two draws differ,
+so the live signal is dGi = |G^A(noise 2) - G^WE(noise 1)|, not the shared-noise dG that A16 measured. This amendment scores that live form.
+Data (job_a16n.sh, one GPU): rebuild the A15 Qbert DEV block (SEED0 20266301) and fresh block (SEED0 20266701) with eval_a15.py's own
+inputs (same agent, episodes, windows, NW 640, NEP 40, batches) and roll out base A twice: (1) with the A15 noise (determinism check against
+the stored npz) and (2) with independent noise (torch.Generator seeded seed + 7919, same shape). WE arrays (frames' rewards, values) and
+the target-error unit e_k come from the stored npz unchanged. Nothing else is rolled out. Boxing is not run.
+Signals: dGs = A16's dG from the stored arrays (sanity: must repeat RESULT_a16.md card 5 at 31%, -44.1% DEV and -50.9% fresh, to 0.1 point);
+dGr = dG from the rebuilt shared-noise A (determinism: within 2.0 points of dGs on card 5 vs WE, else "determinism FAIL", no decision);
+dGi = the live form. Unit, bootstrap (hboot, 4000 draws, seed 20261108), card 5 at 31%, random and step-index controls exactly as A16.
+Decision (FINAL_PLAN step 1, Qbert DEV only): dGi is "on spec" if it meets the A16 DEV rule: card 5 at 31% change vs WE <= -17.0% with the
+95% upper end below 0, and paired vs random 31% and vs step index 31% both with upper ends below 0. On spec -> labels 100-104 stay the A4
+dG arm (the deviation note stands; the paper describes the live form). Not on spec -> labels 100-104 are reported off-spec (exploratory),
+and a corrected shared-noise dG arm (torch._inductor.config.fallback_random=True, new labels) becomes the G5/G6 dG arm in the step-2
+amendment (A4.6'/A4.7). Fresh block: H16a-c for dGi (Holm, one-sided 0.025) reported; it does not change the decision.
+Also reported: error share on the top 31%, Spearman correlation of dGi with dGs, and a full-code noise check (code_saver2 WorldModelEnv,
+arm dgmask, averaged copy equal to the current weights, compile as the trainer): max |main - shadow| frame difference with and without
+fallback_random. Critic-target error is an offline proxy, not agent score; no agent log is read.
+
+## Amendment A16t (2026-11-16T12:03+04:00, chief; written before this analysis runs) - two mechanism checks on the A16 arrays (report-only, FINAL_PLAN step 4)
+Data: stored A15 Qbert DEV and fresh npz (and, when present, the A16n rebuilt independent-noise A arrays). No new rollouts, no agent logs.
+T1 (does the 31% dG mask remove reward-bearing steps?): over all imagined steps, event = true reward nonzero at that step; pre-event = event
+or one of the 3 steps before an event in the same window. For dGs (and dGi), report the share of masked steps that are events and pre-events,
+divided by the base rate of all steps (random 31% = 1.0), and the share of |T_k - V_real_k| (true target minus true value: credit) on masked
+steps divided by 0.31. Hierarchical bootstrap 95% interval (hboot, 4000 draws, seed 20261108). Reading rule (board_mechanism.md): ratio <= 1.3
+on events + pre-events = the mask does not starve the actor of reward steps.
+T2 (direction of the imagined return error at events): mean signed G^WE_k - T_k over event steps (G^WE with expected reward p(+1) - p(-1)
+and the WE critic, A16 lambda-return), with the same bootstrap. Positive = imagined reward or value too high at events; negative = too low.
+Both are descriptive; they choose nothing and change no run, gate or arm.
