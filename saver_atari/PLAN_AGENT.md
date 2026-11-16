@@ -199,3 +199,36 @@ then CrazyClimber reproduction, then the A3.8 list from item 4. A3.8 cuts never 
 
 A4.4 Read when all 15 are over (est. 1-3 Dec 2026); method and results lock Fri 4 Dec 2026 (docs/TODO.md). Same dead-run rule as A3.5.
 Masking rate 31% is the A16 pick; no other rate is run. Prior art cited in the paper: M2AC, STEVE, LP-DreamerV3 (docs/LITERATURE_20261104.md).
+
+## Amendment A4.5 (15 Nov 2026 18:20 GST, chief decision under Khaled's delegation; written before any of labels 30-34, 100-109 starts)
+Priority only; arms, labels, code, gates and reads are unchanged. G1 read outcome 5 (RESULT_g1.md), so labels 0-29 are report-only
+(A3.9 row 5: they still finish). The 15 A4 runs now go ahead of the 0-29 labels that have barely started: queue order becomes
+15, 5 (both >97% done), then 30, 100, 105, 31, 101, 106, 32, 102, 107, 33, 103, 108, 34, 104, 109 (A4.3 interleave kept), then
+18, 28, 8, 27, 19, 29 (each <11% done), then the rest unchanged. Labels already training keep their lanes. Reason: the A4 read is the
+deciding test for the paper and moves from mid-Dec (est) to early Dec (est); all of 0-29 still end before the 21 Dec stop (est).
+No run is cut and nothing is chosen by score. Applied by job_reorder_20261115.sh under the queue lock.
+
+## Amendment A4.6'+A4.7 (filed 2026-11-16T12:38 GST, chief under Khaled's delegation, FINAL_PLAN step 2; written before any of labels 30-34 or 100-109 reports, and before any label named here starts) - more power for A4, one read
+Why: A4 at 5 v 5 with Holm can only detect a gain of about +21-26% over Averaged (docs/plan_20261116/board_stats.md, section 2; P(pass)
+~10%, guess). At 15 v 15 the MDE is about 10-12% (SD 400-500). No A4 score exists; nothing here is chosen by score.
+A4.6'.0 Branch from A16n (saver_atari/RESULT_a16n.md): A16n is ON SPEC (job 410908): the live dG with independent shadow noise passes the A16 DEV rule (-41.6% [-55.8, -28.7] vs WE on DEV, -48.1% fresh). So labels 100-104 stay the A4 dG arm as run, and the new dG labels run the same code (code_saver2 as for 100-104, compile on, independent shadow noise) so all 15 are one arm. A4.1's words "the same diffusion noise" are corrected to the live form; the deviation stays logged (docs/RUNS.md 16 Nov 00:37).
+A4.7.1 Arms and labels (Qbert; arm code as A4.1 unless stated; job_arms.sh gets the new case lines before any of them starts):
+- dG mask: 100-104 and 110-119 -> 15 runs.
+- Averaged: 30-34, 35-39, 130-134 -> 15 runs.
+- Random mask: 105-109, 120-124 -> 10 runs.
+A4.7.2 Tests: G5 = dG mask minus Averaged, G6 = dG mask minus random mask, Welch 95% two-sided, one-sided alpha 0.025, Holm across G5
+and G6, exactly as A4.2 but on all runs of each arm that are over. A pass is still a Qbert-only claim. The 5 v 5 read of A4.4 is replaced:
+there is no read at 5 v 5, and the 5 v 5 numbers are never computed on their own.
+A4.7.3 Start order and cut (by date, never by score): the queue head becomes the remaining A4 labels in this fixed order:
+32 102 107 33 103 108 34 104 109 (as now), then 110 35 111 36 120 112 37 113 38 121 114 39 115 130 122 116 131 117 132 123 118 133 119 134 124 (dG and Averaged in pairs, a random-mask label after every second pair), then the rest of the queue unchanged (18 28 8 27 19 29, CrazyClimber, ...). Any label not started by Tue 1 Dec 2026 00:00 GST is not run and is listed as "not started (date cut)".
+Each gate then uses whatever started (minimum 10 per arm for G5; G6 is read with what started). If an arm has fewer than 10 started,
+G5 is reported as "underpowered, not shown" whatever its interval.
+A4.7.4 One read, when every started A4 label (dG, Averaged, random) is over (est. 9-15 Dec): gate_qbert.py extended by a dated script
+change committed before the read. G4 (SAVER minus Averaged, A3) moves to the same read and uses all Averaged runs that are over.
+A4.7.5 Blinding until that read: for labels 30-49 and 100-134 RUNS.md, watches and reports show only RUN OVER; no final_return_mean,
+no return line, no wandb value is opened or quoted anywhere (job scripts, chats, decks). Same dead-run rule as A3.5.
+A4.7.6 Report-only labels 0-29, 40-94 and the CrazyClimber/Assault reproductions keep their queue places after the A4 labels and may
+end after 21 Dec (A3.8 exception, PLAN_AGENT.md:143-145). Running runs are not paused (CLAUDE.md: running runs are not touched); the date
+cut absorbs any shortfall. GPU type per run is logged in docs/manifests (A3.7).
+A4.7.7 No confirmatory A5. A z-mask (plan B) may run only as an exploratory, report-only arm if lanes sit idle after 1 Dec, under its own
+dated amendment with a passed fresh offline block. Compute: dG mask 2.0x denoiser calls vs SAVER 1.94x; Averaged and random mask 1.0x.

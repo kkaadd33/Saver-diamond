@@ -21,13 +21,13 @@ PY=/nfs-stor/zhiqiang.shen/khaled_backup/data/envs/diamond_atari/bin/python
 CODE=$P/code_saver2; CH=$P/code_saver2_changes
 # Arms by label (PLAN_AGENT.md A3.7). 65-69 are the h rescue labels. Any other label stops here.
 case "${SEED:-}" in
-  3[0-4]) ARM=averaged; export SAVER_IMAGINATION=0;;
+  3[0-9]|13[0-4]) ARM=averaged; export SAVER_IMAGINATION=0;;   # A4.7 adds 35-39, 130-134
   4[0-4]) ARM=truncate; export SAVER_IMAGINATION=1;;
   5[0-4]) ARM=lucid;    export SAVER_IMAGINATION=1;;
   6[0-9]) ARM=h;        export SAVER_IMAGINATION=1;;
   7[0-4]) ARM=retry;    export SAVER_IMAGINATION=1;;
-  10[0-4]) ARM=dgmask; export SAVER_IMAGINATION=0;;   # A4 dG mask (PLAN_AGENT.md A4)
-  10[5-9]) ARM=rndmask; export SAVER_IMAGINATION=0;;  # A4 random mask
+  10[0-4]|11[0-9]) ARM=dgmask; export SAVER_IMAGINATION=0;;   # A4 dG mask (PLAN_AGENT.md A4); A4.7 adds 110-119
+  10[5-9]|12[0-4]) ARM=rndmask; export SAVER_IMAGINATION=0;;  # A4 random mask; A4.7 adds 120-124
   *) echo "unknown label ${SEED:-}"; exit 2;;
 esac
 export SAVER_ARM=$ARM; unset SAVER_RANDOM_FLAGS
