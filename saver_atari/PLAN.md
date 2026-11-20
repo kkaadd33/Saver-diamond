@@ -364,3 +364,18 @@ on events + pre-events = the mask does not starve the actor of reward steps.
 T2 (direction of the imagined return error at events): mean signed G^WE_k - T_k over event steps (G^WE with expected reward p(+1) - p(-1)
 and the WE critic, A16 lambda-return), with the same bootstrap. Positive = imagined reward or value too high at events; negative = too low.
 Both are descriptive; they choose nothing and change no run, gate or arm.
+
+## Amendment A16k (filed 2026-11-20T13:45+04:00, chief under Khaled's delegation; written before any Krull A16 data exists) - the frozen A16 mask on Krull, report-only
+Why: the offline step-mask evidence is one deciding game (Qbert DEV + fresh) plus Boxing fresh (reported, -25.3% [-54.6, -11.5],
+RESULT_a16.md). The paper needs more games. Krull is the third reproduced game (RESULT_krull.md) and a hard case: the check h barely tracks
+frame or reward error there (RESULT_a14_krull.md). Nothing here changes a gate (G1-G6), a label, the queue or an agent run.
+Pick, frozen: saver_atari/a16_pick.json (signal dG, rate 0.31, card 5), shared-noise dG exactly as A16. The live-form dGi (A16n) is not
+rebuilt here (cost); limit stated in the report (A16n: dGi -41.6% vs dGs -44.1% on Qbert DEV).
+Data: eval_a15.py `run` unchanged (sha256 3f2876aae351785e...), the 5 reproduced Krull runs, epoch-1000 agent, NW 640, NEP 40. Two blocks,
+never generated before: K1 SEED0 20267101 -> out/krull_a16k1; K2 SEED0 20267501 -> out/krull_a16k2. Job saver_atari/job_a16k.sh.
+Score: saver_atari/a16k.py runs a16_steploc.py's load and analyse unchanged (unit e_k, hboot 4000 draws seed 20261108, random and
+step-index controls, all rates and both cards printed), signal dG only. No Krull MDE exists for this unit: intervals are reported.
+Tests per block: H16a dG 31% card 5 vs WE, H16b vs random 31%, H16c vs step index 31%; one-sided 0.025 by bootstrap, Holm across the three.
+Reading rule (written now): K2 decides. "Shown on Krull" = Holm rejects all three on K2. "Replicated" = also all three on K1. Anything else =
+"not shown on Krull" (an interval including 0 means not shown, not no effect). Either outcome goes to saver_atari/RESULT_a16k.md and the
+paper's offline table. Critic-target error is an offline proxy, not agent score; no agent log is read.
