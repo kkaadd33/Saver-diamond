@@ -246,3 +246,9 @@ A4.8.2 Nothing else changes: arms, code (job_arms.sh cases 4[0-4], 5[0-4], smoke
 estimates against SAVER labels 0-9 as in A3, report-only, unequal compute stated), blinding (labels 40-49 show only RUN OVER until the
 A4.7.4 read), the A3.8 start limit and its exceptions (A4.7.6). CrazyClimber and Assault reproduction are never cut (A3.8) and may end
 after 21 Dec. The rescue rule (outcome 2: h labels 60-64 to the queue head) still applies at the gate read.
+
+## Amendment A4.9 (filed 2026-11-27T01:00 GST, chief under Khaled's delegation; written before any blinded score is read) - decision tree frozen
+docs/plan_20261127/DECISION_TREE.md fixes, before the A4.7.4 read, the paper claim, venue and next step for each outcome (O1-O5) and four
+exploratory report-only explanation checks run at the read whatever the outcome (E1 Averaged minus reproduced DIAMOND; E2 G6 beside G5;
+E3 upper interval bounds for every gate not shown; E4 offline effect vs reward-event share per game). It changes no arm, label, gate,
+test, threshold, queue place or blinding rule. sha256 of the file is in the commit job log (joblogs/a49_commit_<id>.out).
