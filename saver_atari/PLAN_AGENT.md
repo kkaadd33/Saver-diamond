@@ -298,3 +298,25 @@ shown". Restated power: at 5 v 5 with Holm, 80% power needs a true gain of about
 A4.11.7 Blinding record (M8): label 30's single non-finite log value was identified on 20 Nov as the wandb end-of-run summary value of
 denoiser/loss_denoising (RUNS.md:290). The record does not show whether neighbouring summary lines were displayed; this cannot be fully
 verified and is disclosed. A4.8, A4.10 and this amendment were written without any final_return_mean of labels 5-49, 100-134 or Krull.
+
+## Amendment A4.12 (filed 2026-11-27, commit time in docs/RUNS.md; chief, Khaled "go" 27 Nov; written while every A4, Krull, More-imagination and rival score is blinded) - priorities for an ICML 2027 submission finished by 20 Dec
+Why: the venue is ICML 2027 only (abstract 14 Jan, paper 22 Jan 2027 AoE; Khaled wants the paper done by 20 Dec). Two audit weaknesses need
+runs: one trained game (fix: Krull, A4.10) and no compute-matched control for the 2.0x dG mask (fix: More imagination, labels 80-84, A3:
+plain DIAMOND from code_saver with actor_critic.training.steps_per_epoch=760, about 1.9x imagination; smoke passed 7 Nov, job 376407).
+Report-only work moves behind them. Nothing is chosen by score; no label is removed.
+A4.12.1 Queue order after the A4 Qbert labels (which keep A4.7.3/A4.11 order and cut): Krull labels (A4.10 order) with More imagination
+interleaved (three Krull, then one of 80-84), then the remaining Qbert labels 0-29 (report-only since A4.11.5), then the A4.8 rivals,
+then everything else in its current order (CrazyClimber and Assault reproduction, h 60-64, Retry 70-74, alarm 90-94). Done by
+job_a412.sh under the queue lock after the A4.10 queue job.
+A4.12.2 New report-only estimate G7 = dG mask (Qbert, all started) minus More imagination (80-84), Welch 95%, game points and (%), read
+with A4.7.4; not a gate. More imagination joins the A3.8 start-limit exceptions. GPU cap 11 while the group member does not need more
+(Khaled 27 Nov).
+A4.12.3 If F3 is used (Khaled 27 Nov: allowed): writing ends 20 Dec; runs already pre-registered and started may finish until 10 Jan 2027;
+their tables are filled only by the committed gate scripts, with no change to text claims beyond what the decision tree fixes.
+
+## Amendment A4.13 (filed 2026-11-27, commit time in docs/RUNS.md; chief; written while labels 20-29 and all A4 scores are blinded) - an equal-compute estimate that already runs
+DIAMOND with 6 denoising steps (labels 20-29, A3) costs 2.0x denoiser calls, the same as the dG mask. New report-only estimate G8 =
+dG mask (Qbert, all started per A4.11) minus 6 steps (labels 20-29 that are over), Welch 95%, game points and (%), read with A4.7.4;
+not a gate, no claim on its own. Caveats printed beside it: different code tree (code_saver vs code_saver2), different weeks, 6 steps
+spends the extra compute on denoising not on checking. Together with G7 (More imagination, A4.12) it answers "same compute, spent
+differently". Labels 27-29, if unstarted, keep their A4.12 place. Source: research-method skill test run, 27 Nov.
