@@ -32,7 +32,7 @@ case "${SEED:-}" in
 esac
 export SAVER_ARM=$ARM; unset SAVER_RANDOM_FLAGS
 OK=$P/code_saver2.ok_$ARM
-if [ "${SMOKE:-0}" = 1 ]; then RUN=$P/runs/_smoke_saver_${GAME,,}_${SEED}_${SLURM_JOB_ID}; export SAVER_SNAP_DIR=$P/runs/${GAME,,}_saver_seed0/checkpoints/agent_versions
+if [ "${SMOKE:-0}" = 1 ]; then RUN=$P/runs/_smoke_saver_${GAME,,}_${SEED}_${SLURM_JOB_ID}; export SAVER_SNAP_DIR=${SAVER_SNAP_DIR:-$P/runs/${GAME,,}_saver_seed0/checkpoints/agent_versions}
   EXTRA="collection.train.num_steps_total=5300 training.num_final_epochs=1 denoiser.training.steps_first_epoch=100 rew_end_model.training.steps_first_epoch=100 actor_critic.training.steps_first_epoch=200 actor_critic.training.steps_per_epoch=100 collection.test.num_final_episodes=2"
 else RUN=$P/runs/${GAME,,}_saver_seed${SEED}; EXTRA=""; fi
 mkdir -p "$RUN" /nfs-stor/zhiqiang.shen/khaled_backup/data/envs/.compile_cache

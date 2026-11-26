@@ -252,3 +252,19 @@ docs/plan_20261127/DECISION_TREE.md fixes, before the A4.7.4 read, the paper cla
 exploratory report-only explanation checks run at the read whatever the outcome (E1 Averaged minus reproduced DIAMOND; E2 G6 beside G5;
 E3 upper interval bounds for every gate not shown; E4 offline effect vs reward-event share per game). It changes no arm, label, gate,
 test, threshold, queue place or blinding rule. sha256 of the file is in the commit job log (joblogs/a49_commit_<id>.out).
+A4.9 note (2026-11-27T00:35 GST): filing times in the A4.8 and A4.9 headings were estimates; the true times are the commits, A4.8 58375f9 at 00:26 and A4.9 fbcd5d7 at 00:31 GST (docs/RUNS.md). Both precede any start or read they govern.
+
+## Amendment A4.10 (filed 2026-11-27, see commit time in docs/RUNS.md; chief under Khaled's delegation, Khaled "go" 27 Nov; written before any Krull agent run with these arms exists and while every A4 Qbert score is blinded) - second game for A4 now: Krull
+Why: a method shown on one game is the standard reviewer objection, and the A3.8 rule "second game only after Qbert passes" no longer
+fits before the ICML 2027 deadline once the A4 read moved to 9-15 Dec (A4.7) and the GPU cap fell to 7 (Khaled 23 Nov). Krull is chosen
+because DIAMOND is reproduced there (RESULT_krull.md, 8344.8 vs paper 8610.1) and the frozen dG mask passed offline there (RESULT_a16k.md,
+filed and read before this amendment). No Qbert A4 score has been read; nothing here is chosen by an agent score.
+A4.10.1 Arms (code exactly as A4.1/A4.7, job_arms.sh cases unchanged, GAME=Krull, run dirs runs/krull_saver_seed<label>): dG mask labels
+100-104, Averaged 30-34, random mask 105-109: 5 runs each. Baseline: the 5 reproduced Krull DIAMOND runs (report-only, official code).
+A4.10.2 Tests (one read, when all 15 are over): K5 = dG mask minus Averaged, K6 = dG mask minus random mask, Welch 95% two-sided,
+one-sided alpha 0.025, Holm across K5 and K6. 5 v 5 detects only large gains (about +-15%): a pass replicates G5/G6 on a second game;
+an interval that includes 0 is "not shown on Krull", never "no effect". Report-only: dG mask and Averaged each minus reproduced DIAMOND.
+A4.10.3 Queue: after the remaining Qbert labels 0-29 and before the A4.8 rivals, interleaved Krull+SAVER:100 30 105 101 31 106 102 32 107
+103 33 108 104 34 109. Smoke first: one smoke per arm on Krull (job_krull_a410.sh, snapshots from the reproduced Krull run 0); the queue
+items are added only if all three smokes pass and code_saver2 is not stale (no rebuild, so running Qbert arms keep their tree).
+A4.10.4 Blinding as A4.7.5: Krull labels show only RUN OVER until their read. GPU cap 7 unchanged. No other game, arm or label changes.
