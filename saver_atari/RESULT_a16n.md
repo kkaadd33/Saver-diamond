@@ -22,7 +22,10 @@ Reading: the noise gap costs about 2.5-2.8 points of the offline effect; the liv
 The A4 runs test a signal that passes the A16 rule on DEV and on the fresh block. Paper wording: describe the live form (two rollouts with
 independent diffusion noise), cite the deviation (docs/RUNS.md 16 Nov 00:37).
 Full-code noise check: v1 (in job 410908) showed max |main - shadow| 1.98 on step 0 with equal weights and inputs under compile
-(mean 8.1e-4), then crashed on a stub data loader before the same-noise baseline; v2 is job 410930 (result to be added here).
+(mean 8.1e-4), then crashed on a stub data loader before the same-noise baseline. v2 (job 410930) failed in Inductor compilation (gcc, cache
+written into code_saver2/src by the tempfile cwd fallback; removed by a cleanup job, all files were from these two jobs). Two strikes: the
+full-code check is dropped (report-only, decides nothing). The deviation rests on the toy test 408401 (max diff 1.2, 6e-8 with
+fallback_random), the code path (AveragedSampler draws x0 inside the compiled predict_next_obs) and the v1 step-0 gap.
 
 ## A16t: mechanism checks (descriptive, choose nothing)
 | Qbert | signal | events in mask / base rate | events + 3 steps before / base | credit share (|T - V_real|) / 0.31 |

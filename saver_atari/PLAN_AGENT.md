@@ -232,3 +232,17 @@ end after 21 Dec (A3.8 exception, PLAN_AGENT.md:143-145). Running runs are not p
 cut absorbs any shortfall. GPU type per run is logged in docs/manifests (A3.7).
 A4.7.7 No confirmatory A5. A z-mask (plan B) may run only as an exploratory, report-only arm if lanes sit idle after 1 Dec, under its own
 dated amendment with a passed fresh offline block. Compute: dG mask 2.0x denoiser calls vs SAVER 1.94x; Averaged and random mask 1.0x.
+
+## Amendment A4.8 (filed 2026-11-27T00:30 GST, chief under Khaled's delegation; written before any of labels 40-44 or 50-54 starts or reports) - rivals earlier in the queue
+Why: the paper's novelty rests on the signal, not the action. The closest prior forms are step skipping/truncation (LP-DreamerV3,
+M2AC) and trust-weighted returns (LucidWM) (docs/novelty/NOVELTY_REPORT_A4_20261120.md, docs/LITERATURE_20261104.md 20 Nov). The
+pre-registered rivals that answer "how is this different from X" are Truncate (labels 40-44) and LucidWM-form (labels 50-54), A3.8
+items 10 and 9, which under the 7-GPU cap (Khaled 23 Nov) would likely not start before late December. Nothing here is chosen by score:
+no rival, SAVER-h, Retry, More-imagination or reproduction label has started, and no score beyond G1 (labels 0-4) has been read.
+A4.8.1 Queue order (replaces A3.8 items 2 and 4-10 for start order only; A4.7.3 and the A4 date cut are unchanged): after the A4 labels
+and the remaining Qbert labels 0-29, lanes take LucidWM-form and Truncate interleaved 50 40 51 41 52 42 53 43 54 44, then the rest of
+the queue unchanged (CrazyClimber reproduction, More imagination, Assault reproduction, SAVER with h, Retry, Baseline alarm).
+A4.8.2 Nothing else changes: arms, code (job_arms.sh cases 4[0-4], 5[0-4], smokes passed 7 Nov, job 376407), tests (two-sided 95% Welch
+estimates against SAVER labels 0-9 as in A3, report-only, unequal compute stated), blinding (labels 40-49 show only RUN OVER until the
+A4.7.4 read), the A3.8 start limit and its exceptions (A4.7.6). CrazyClimber and Assault reproduction are never cut (A3.8) and may end
+after 21 Dec. The rescue rule (outcome 2: h labels 60-64 to the queue head) still applies at the gate read.
