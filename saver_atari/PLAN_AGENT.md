@@ -268,3 +268,33 @@ A4.10.3 Queue: after the remaining Qbert labels 0-29 and before the A4.8 rivals,
 103 33 108 104 34 109. Smoke first: one smoke per arm on Krull (job_krull_a410.sh, snapshots from the reproduced Krull run 0); the queue
 items are added only if all three smokes pass and code_saver2 is not stale (no rebuild, so running Qbert arms keep their tree).
 A4.10.4 Blinding as A4.7.5: Krull labels show only RUN OVER until their read. GPU cap 7 unchanged. No other game, arm or label changes.
+
+## Amendment A4.11 (filed 2026-11-27, commit time in docs/RUNS.md; chief under Khaled's delegation; written while every A4, Krull and rival score is blinded) - fixes from two independent pre-read audits
+Source: a hostile-reviewer audit and a methodology audit run with no project context on 27 Nov (docs/plan_20261127/PUBLICATION_AUDIT.md).
+Nothing here is chosen by score. Started counts on 27 Nov 01:30 (run folder has checkpoints/info_for_import_script.json): Averaged 9
+(30-38), dG mask 9 (100-104, 110-113), random mask 6 (105-109, 120). Queue head 36 112 121 114 39: under A4.7.3 only about three new
+pops happen before 1 Dec, so dG and Averaged would stay at 9 and G5 would be "underpowered, not shown" by rule.
+A4.11.1 Start order: the queue head becomes 114 39 121 36 112, then the rest unchanged (114 and 39 are unstarted; 36 and 112 are already
+started and only resume). Done by job_a411.sh under the queue lock.
+A4.11.2 Date cut: 1 Dec 2026 00:00 GST as A4.7.3, except: if at that time dG mask or Averaged has fewer than 10 started, the cut moves to
+the moment both reach 10, at the latest Fri 4 Dec 00:00 GST. "Started" = checkpoints/info_for_import_script.json exists, judged by its
+file time against the cut. Random-mask labels not started by the (possibly moved) cut are not run. At the cut a job removes every
+unstarted A4 Qbert label from docs/queue.txt and records the started set in RUNS.md.
+A4.11.3 Gate script rules (gate_a4.py to be changed by a dated commit before the read): n for the minimum-10 rule counts started labels
+(dead-run drops per A3.5 do not change it); labels started after the cut are excluded; if G5 is underpowered it leaves the Holm family,
+no Holm step opens, and G6 is reported alone at one-sided 0.0125 and labelled exploratory. The deciding interval for the first Holm step
+is the 97.5% two-sided Welch interval (printed beside the 95%). Sensitivity (report-only, as A3.4): exact permutation test for G5 and G6;
+a table of resume count and GPU type per run, and G5/G6 re-estimated with resume count as a covariate.
+A4.11.4 Pre-stated power: at 10 v 10 with Holm, 80% power needs a true gain of about 1.48 SD (about 13-22% of the reproduced Qbert mean
+for SD 376-660 points); G6 at 10 v 7 about 1.67 SD. An interval that includes 0 is "not shown" and is never read as a small effect.
+A4.11.5 Erratum to docs/plan_20261127/DECISION_TREE.md (A4.9): rows O2 and O3 are withdrawn. G1 is not shown (RESULT_g1.md), so under
+A3.3/A3.9 no SAVER method claim is possible; G2 and G3 are report-only. The only route to a method claim is O1 (G5 and G6 pass, Holm),
+plus K5/K6 as its replication, so the paper-level false-positive rate for "a method works" is 2.5% on Qbert. "At matched compute" is
+withdrawn: dG mask costs 2.0x denoiser calls and its controls 1.0x; every result states its compute beside it.
+A4.11.6 Krull (A4.10): Krull is the only replication game; its 15 runs finish whatever Qbert shows; no later game can count for the claim;
+the paper discloses that Krull was chosen after the offline A16k pass. Krull labels join the A3.8 start-limit exceptions (may start and
+end after 21 Dec); the Krull read happens when every started Krull label is over; an arm with fewer than 4 started is "underpowered, not
+shown". Restated power: at 5 v 5 with Holm, 80% power needs a true gain of about 20-23% (SD 847 points, RESULT_krull.md).
+A4.11.7 Blinding record (M8): label 30's single non-finite log value was identified on 20 Nov as the wandb end-of-run summary value of
+denoiser/loss_denoising (RUNS.md:290). The record does not show whether neighbouring summary lines were displayed; this cannot be fully
+verified and is disclosed. A4.8, A4.10 and this amendment were written without any final_return_mean of labels 5-49, 100-134 or Krull.
