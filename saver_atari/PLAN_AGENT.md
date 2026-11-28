@@ -320,3 +320,12 @@ dG mask (Qbert, all started per A4.11) minus 6 steps (labels 20-29 that are over
 not a gate, no claim on its own. Caveats printed beside it: different code tree (code_saver vs code_saver2), different weeks, 6 steps
 spends the extra compute on denoising not on checking. Together with G7 (More imagination, A4.12) it answers "same compute, spent
 differently". Labels 27-29, if unstarted, keep their A4.12 place. Source: research-method skill test run, 27 Nov.
+
+## Amendment A4.14 (filed 2026-11-29, commit time in docs/RUNS.md; chief, Khaled 29 Nov "results up to 10 Jan is too late"; written while every A4, Krull and More-imagination score is blinded) - second game before the 20 Dec draft
+Why: with A4.7.3 order the free lanes before the 1 Dec cut would start extra A4 Qbert labels (115, 130, ...) and push Krull's last runs
+past 20 Dec. G5 already has its minimum (Averaged 10, dG 10 started, RUNS.md 28 Nov); a second game matters more to the paper than two
+more Qbert runs per arm. Nothing is chosen by score.
+A4.14.1 Queue order: Qbert labels 36 and 112 (started, resume only) stay first; then the Krull labels with More imagination 80-84
+(A4.12.1 order); then the unstarted A4 Qbert labels (they keep the A4.11.2 cut: any not started by the cut is not run); rest unchanged.
+A4.14.2 Expected: Krull and More-imagination runs start 29 Nov-10 Dec as lanes free; last ones end about 18-20 Dec (estimate from run
+speeds ~5 epochs/h dG, ~7 others). The Krull read (A4.11.6) happens when every started Krull label is over.
