@@ -359,3 +359,16 @@ A4.16.2 Read timing (no second look): G5 and G6 are read once, when every label 
 SAVER labels 0-9 are not needed for that read. G4 and G8 move to the G2/G3 read (when labels 0-29 are all over or listed drops,
 A3.2). G7 is read when every started label 80-84 is over. K5/K6 as A4.11.6. Each read is one look.
 A4.16.3 A struck label of the Qbert design (0-29, 30-39, 80-84, 100-134), Krull or a new game reruns at the queue head (A3.5).
+
+## Amendment A4.17 (filed 2026-11-29, commit time in docs/RUNS.md; chief, delegated by Khaled 29 Nov "do whatever you want"; written while every A4, Krull and new-game score is blinded and before any new-game run reports)
+A4.17.1 Averaged baseline on the four A4.15 games: labels 30, 31, 32 per game (arm averaged, smoke already passed for that arm),
+queued right after the dG label of the same seed index (Amidar 100, Amidar 30, BattleZone 100, BattleZone 30, ...), so each pair
+finishes close together. Reason (fresh audits 29 Nov): without it a new-game gain cannot be credited to dG, since weight averaging alone may help.
+A4.17.2 New-game estimate (report-only, no claim route): per game, mean final_return_mean of dG 100-102 minus Averaged 30-32, with a
+95% percentile bootstrap interval (10,000 resamples within arm); across games, IQM of the human-normalised score difference with a
+stratified bootstrap (rliable-style), random and human constants from the DIAMOND paper's Atari 100k table. The script is committed
+before the first new-game run ends. Published DIAMOND scores stay a reference column only.
+A4.17.3 Start limit (A3.8): new-game labels (both arms) and the rivals Truncate 40-44 and LucidWM-form 50-54 are added to the exceptions.
+None of them starts after 3 Jan 2027. Any label not over at the 10 Jan read (A4.12 F3) is a listed drop. Order stays: Krull + More
+imagination | new-game pairs | Qbert 0-29 tail | rivals | rest. Simulation (docs/plan_20261128/sim_finish_a417.py, 7 GPU lanes + 2 pending, no outages):
+new-game pairs end ~30 Dec (27 Dec with the borrowed GPU), Qbert 0-29 tail ~3 Jan, rivals ~5 Jan.
