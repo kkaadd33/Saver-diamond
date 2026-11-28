@@ -329,3 +329,18 @@ A4.14.1 Queue order: Qbert labels 36 and 112 (started, resume only) stay first; 
 (A4.12.1 order); then the unstarted A4 Qbert labels (they keep the A4.11.2 cut: any not started by the cut is not run); rest unchanged.
 A4.14.2 Expected: Krull and More-imagination runs start 29 Nov-10 Dec as lanes free; last ones end about 18-20 Dec (estimate from run
 speeds ~5 epochs/h dG, ~7 others). The Krull read (A4.11.6) happens when every started Krull label is over.
+
+## Amendment A4.15 (filed 2026-11-29, commit time in docs/RUNS.md; chief, Khaled "a+b" 29 Nov; written before any run of these games exists and while every A4/Krull score is blinded) - four more games chosen by an external rule
+Why: a literature check (29 Nov, PUBLICATION_AUDIT.md) found no accepted world-model paper whose main result rests on 2 Atari games; the
+smallest accepted subsets are chosen by a stated rule. Games are fixed by an external rule, not by any result of ours: Atari-10
+(Aitchison et al., ICML 2023) intersected with Atari 100k = Amidar, BattleZone, Frostbite, KungFuMaster, Qbert; Qbert is already run.
+A4.15.1 Arms and labels: dG mask only (code as A4.1/A4.7, job_arms.sh case 10[0-4]), labels 100, 101, 102 per game, run dirs
+runs/<game>_saver_seed<label>, GAME in {Amidar, BattleZone, Frostbite, KungFuMaster}. One smoke per game (job_newgames_smoke.sh, real
+snapshot path checkpoints/agent_versions); a game whose smoke fails is not queued and is recorded.
+A4.15.2 Comparison (report-only, never a gate, no method claim on its own): per game, dG mask (3 runs) minus DIAMOND's published 5 runs
+(code/results/data/DIAMOND.json), Welch 95%, raw points and (%), plus human-normalised scores and IQM with stratified-bootstrap CIs across
+the 5 rule-chosen games (Qbert uses its A4 dG runs). Caveats printed: our code and hardware vs the authors' (our 3 reproductions matched
+the paper), not run at the same time, 3 vs 5 runs.
+A4.15.3 Queue order: 36 112 | Krull (A4.10) | the 12 new-game labels interleaved by game | More imagination 80-84 | unstarted A4 Qbert
+labels (A4.11.2 cut) | rest. Equal compute stays covered by G8 (6 steps, A4.13) while 80-84 finish later. New-game labels join the A3.8
+start-limit exceptions; their read happens when all started ones are over.
