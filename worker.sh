@@ -55,7 +55,7 @@ lane() {
     n=$(grep -c "^$item\$" "$FAILED" 2>/dev/null || true); echo "$item" >> "$FAILED"; rm -f "$cur"
     echo "$(date -Is) lane $i: $g seed $s stopped without finishing (strike $((${n:-0} + 1)))"
     # 29 Nov (A3.5: a struck label reruns at the queue head): gate, Krull and new-game labels go to the head, report-only ones to the tail.
-    if [ "${n:-0}" -lt 1 ]; then if [[ $item =~ ^(Krull\+SAVER:|Qbert\+SAVER:(3[0-9]|1[0-3][0-9])$|(Amidar|BattleZone|Frostbite|KungFuMaster)\+SAVER:) ]]; then push_front "$item"; else push_back "$item"; fi; fi
+    if [ "${n:-0}" -lt 1 ]; then if [[ $item =~ ^(Krull|Qbert|Amidar|BattleZone|Frostbite|KungFuMaster)\+SAVER: ]]; then push_front "$item"; else push_back "$item"; fi; fi
   done
   echo "$(date -Is) lane $i: queue empty"
 }

@@ -348,3 +348,14 @@ A4.15.4 Correction (2026-11-29, before any new-game smoke or run has started): M
 with Krull; the 12 new-game labels go after the last Krull/More-imagination label. Reason (baselines audit, 29 Nov): G7 is the only
 strong equal-compute control (extra denoising steps are a weak use of compute per DIAMOND's step table and Horizon Imagination,
 arXiv 2602.08032), so it must land with Krull, not after the new games. A4.15.3's order is replaced by this one.
+
+## Amendment A4.16 (filed 2026-11-29, commit time in docs/RUNS.md; chief; written while every A4 score is blinded) - started set frozen, read timing fixed (fresh audit 29 Nov)
+A4.16.1 "Started" (A4.11.2) used the file time of info_for_import_script.json, but that file is rewritten every epoch, so a running
+label would look unstarted at the cut. Replaced by: a label is started if the file exists. Under A4.14 no unstarted A4 Qbert label can
+start before the cut (Krull and More imagination are ahead of them), so the started set is frozen now in docs/a4_started_set.txt:
+Averaged 30-39 (10), dG mask 100-104, 110-114 (10), random mask 105-109, 120, 121 (7). The cut job removes every other A4 Qbert label
+from the queue; gate_a4.py takes arm membership from this file (dated commit before the read).
+A4.16.2 Read timing (no second look): G5 and G6 are read once, when every label in the started set is over (dead-run rule A3.5).
+SAVER labels 0-9 are not needed for that read. G4 and G8 move to the G2/G3 read (when labels 0-29 are all over or listed drops,
+A3.2). G7 is read when every started label 80-84 is over. K5/K6 as A4.11.6. Each read is one look.
+A4.16.3 A struck label of the Qbert design (0-29, 30-39, 80-84, 100-134), Krull or a new game reruns at the queue head (A3.5).
