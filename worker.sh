@@ -28,7 +28,7 @@ echo "== $(date -Is) worker job=$SLURM_JOB_ID host=$(hostname) gpus=$CUDA_VISIBL
 # their stored script and still submit an extra worker; that extra runs this file and exits here before taking a label.
 if [ -e "$W/no_extra" ] && [[ $SLURM_JOB_NAME == dmd_worker_f* ]]; then echo "$(date -Is) no_extra: surplus extra worker $SLURM_JOB_ID exits"; exit 0; fi
 
-pop() { ( flock 9; l=$(head -1 "$Q" 2>/dev/null || true); [ -n "$l" ] && sed -i 1d "$Q"; echo "$l" ) 9>"$LK"; }
+pop() { ( flock 9; sed -i "/^[[:space:]]*$/d" "$Q" 2>/dev/null; l=$(head -1 "$Q" 2>/dev/null || true); [ -n "$l" ] && sed -i 1d "$Q"; echo "$l" ) 9>"$LK"; }
 push_back() { ( flock 9; echo "$1" >> "$Q" ) 9>"$LK"; }
 push_front() { ( flock 9; { echo "$1"; cat "$Q" 2>/dev/null; } > "$Q.new" && mv "$Q.new" "$Q" ) 9>"$LK"; }
 
@@ -49,7 +49,7 @@ lane() {
     # the queue head, this lane stops so the bad node cannot eat the queue.
     # 25 Nov: a broken GPU slot on gpu-12 ("CUDA device busy or unavailable") passed the exit-3 check, then failed every label in
     # ~12 s and drained all 71 queued runs. A run dying within 2 min is the lane's fault: treat it like exit 3.
-    [ $(( $(date +%s) - t0 )) -lt 120 ] && rc=3
+    [ $rc -ne 2 ] && [ $(( $(date +%s) - t0 )) -lt 120 ] && rc=3
     if [ $rc = 3 ]; then echo "$(date -Is) lane $i: no usable GPU on $(hostname): $item back to queue head, lane stops (no strike)"; push_front "$item"; rm -f "$cur"; echo "$(date -Is) Problem: worker $SLURM_JOB_ID lane $i no usable GPU on $(hostname)" >> "$P/docs/WATCH.txt"; break; fi
     # Not finished and not requeued: count a strike; two strikes -> record and drop (two-strikes rule).
     n=$(grep -c "^$item\$" "$FAILED" 2>/dev/null || true); echo "$item" >> "$FAILED"; rm -f "$cur"

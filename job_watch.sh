@@ -10,6 +10,14 @@
 #SBATCH -o /dev/null
 P=/nfs-stor/zhiqiang.shen/khaled_work/diamond_repro_20261019; W=$P/docs/WATCH.txt; NOW=$(date +%s); DONE=$P/docs/watch_requeued; mkdir -p "$DONE"
 say() { echo "$(date -Is) $*" >> "$W"; }
+# 29 Nov audit: resubmit first, so a slow or failing step below cannot end the chain; skip if a watch link is already pending.
+if squeue -h -u "$USER" -o %j | grep -q "^dmd_worker" && ! squeue -h -u "$USER" -t PD -n dmd_watch | grep -q .; then sbatch --begin=now+30minutes "$P/job_watch.sh" >/dev/null; fi
+# 29 Nov (A3.5/A4.16.3): running workers use their stored worker.sh, which sends a first strike to the tail; move such design labels to the head here.
+Q=$P/docs/queue.txt; ( flock 9; for it in $(sort "$P/docs/failed_runs.txt" 2>/dev/null | uniq -u); do
+  [[ $it =~ ^(Krull|Qbert|Amidar|BattleZone|Frostbite|KungFuMaster)\+SAVER: ]] || continue
+  m=$DONE/head_${it//[:+]/_}; { [ -f "$m" ] || ! grep -qx "$it" "$Q"; } && continue
+  { echo "$it"; grep -vx "$it" "$Q"; } > "$Q.new" && mv -f "$Q.new" "$Q" && touch "$m" && say "first-strike $it moved to queue head (A3.5)"
+done ) 9>"$P/docs/queue.lock"
 for c in "$P"/docs/workers/*_0.cur; do
   j=$(basename "$c" _0.cur); [ "$(squeue -h -j "$j" -o %t 2>/dev/null)" = R ] || continue
   run=$(squeue -h -j "$j" -o %M); it=$(cat "$c"); s=${it##*:}; g=${it%%:*}; g=${g,,}; g=${g/+saver/saver}
@@ -29,4 +37,3 @@ done
 # 29 Nov (A4.15 "b"): give borrowed GPUs back within 30 min when a group-member job is waiting.
 bash "$P/yield_borrow.sh"
 say "ok check"
-if squeue -h -u "$USER" -o %j | grep -q '^dmd_worker'; then sbatch --begin=now+30minutes "$P/job_watch.sh"; fi

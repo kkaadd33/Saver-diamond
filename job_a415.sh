@@ -28,7 +28,7 @@ NEW=""; for g in Amidar BattleZone Frostbite KungFuMaster; do
     g=${it%%+*}; s=${it##*:}; [ -e $P/runs/${g,,}_saver_seed$s ] && { echo "$it run folder exists: stop"; exit 1; }
   done
   MI='^Qbert\+SAVER:8[0-4]$'
-  k=$(grep -nE "^Krull\+SAVER:|$MI" $Q | tail -1 | cut -d: -f1); [ -n "$k" ] || k=0
+  k=$(grep -nE "^Krull\+SAVER:|$MI" $Q | tail -1 | cut -d: -f1); [ -n "$k" ] || k=$(grep -nx "Qbert+SAVER:112" $Q | cut -d: -f1); k=${k:-0}
   { head -n $k $Q; for it in $items; do echo $it; done; tail -n +$((k+1)) $Q; } > $Q.new
   n0=$(wc -l < $Q); n1=$(wc -l < $Q.new); n=$(echo $items | wc -w); [ $n1 -eq $((n0 + n)) ] || { echo "count $n0 -> $n1 (+$n expected): stop"; rm -f $Q.new; exit 1; }
   mv -f $Q.new $Q
