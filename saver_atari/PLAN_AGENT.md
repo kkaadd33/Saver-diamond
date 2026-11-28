@@ -344,3 +344,7 @@ the paper), not run at the same time, 3 vs 5 runs.
 A4.15.3 Queue order: 36 112 | Krull (A4.10) | the 12 new-game labels interleaved by game | More imagination 80-84 | unstarted A4 Qbert
 labels (A4.11.2 cut) | rest. Equal compute stays covered by G8 (6 steps, A4.13) while 80-84 finish later. New-game labels join the A3.8
 start-limit exceptions; their read happens when all started ones are over.
+A4.15.4 Correction (2026-11-29, before any new-game smoke or run has started): More imagination 80-84 keeps its A4.14 place, interleaved
+with Krull; the 12 new-game labels go after the last Krull/More-imagination label. Reason (baselines audit, 29 Nov): G7 is the only
+strong equal-compute control (extra denoising steps are a weak use of compute per DIAMOND's step table and Horizon Imagination,
+arXiv 2602.08032), so it must land with Krull, not after the new games. A4.15.3's order is replaced by this one.

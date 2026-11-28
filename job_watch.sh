@@ -1,0 +1,32 @@
+#!/bin/bash
+# Freeze alarm inside Slurm (MASTER_PLAN S6): runs every 30 min, reads file times only, never log contents.
+# Log unchanged 90 min on a running worker: write Problem to docs/WATCH.txt and requeue it, once per 6 h per job.
+#SBATCH -J dmd_watch
+#SBATCH -p cscc-cpu-p
+#SBATCH -A cscc-users
+#SBATCH -c 1
+#SBATCH --mem=1G
+#SBATCH -t 0-00:10:00
+#SBATCH -o /dev/null
+P=/nfs-stor/zhiqiang.shen/khaled_work/diamond_repro_20261019; W=$P/docs/WATCH.txt; NOW=$(date +%s); DONE=$P/docs/watch_requeued; mkdir -p "$DONE"
+say() { echo "$(date -Is) $*" >> "$W"; }
+for c in "$P"/docs/workers/*_0.cur; do
+  j=$(basename "$c" _0.cur); [ "$(squeue -h -j "$j" -o %t 2>/dev/null)" = R ] || continue
+  run=$(squeue -h -j "$j" -o %M); it=$(cat "$c"); s=${it##*:}; g=${it%%:*}; g=${g,,}; g=${g/+saver/saver}
+  L=$(ls -t "$P"/logs/dmd_${g}_s${s}_${j}.out 2>/dev/null | head -1); [ -n "$L" ] || continue
+  age=$(( (NOW - $(stat -c %Y "$L")) / 60 )); [ $age -ge 90 ] || continue
+  say "Problem: frozen job $j $it log unchanged $age min, running $run"
+  m=$DONE/$j; if [ ! -f "$m" ] || [ $(( NOW - $(stat -c %Y "$m") )) -gt 21600 ]; then touch "$m"; scontrol requeue "$j" && say "requeued $j"; else say "not requeued $j, done in last 6 h"; fi
+done
+free=$(df -BG --output=avail /nfs-stor | tail -1 | tr -dc 0-9); [ "$free" -ge 1000 ] || say "Problem: /nfs-stor has ${free}G free"
+[ -s "$P/docs/failed_runs.txt" ] && say "Problem: failed_runs.txt not empty: $(tr '\n' ' ' < "$P/docs/failed_runs.txt")"
+# 21 Nov: gpu-62 bounces launches (3 launch_failed holds 20-21 Nov). Keep pending workers off it; release a held worker once per 6 h.
+for j in $(squeue -h -u "$USER" -t PD -o '%i %j' | awk '$2 ~ /^dmd_worker/ {print $1}'); do
+  scontrol show job "$j" | grep -q 'ExcNodeList=.*62' || { scontrol update jobid="$j" ExcNodeList='gpu-[01,05,12-13,23-24,34,43,47,56,62]' && say "worker $j: gpu-62 excluded"; }
+  [[ $(squeue -h -j "$j" -o %r) == *held* ]] || continue
+  m=$DONE/rel_$j; if [ ! -f "$m" ] || [ $(( NOW - $(stat -c %Y "$m") )) -gt 21600 ]; then touch "$m"; scontrol release "$j" && say "released held worker $j"; else say "Problem: worker $j held again within 6 h"; fi
+done
+# 29 Nov (A4.15 "b"): give borrowed GPUs back within 30 min when a group-member job is waiting.
+bash "$P/yield_borrow.sh"
+say "ok check"
+if squeue -h -u "$USER" -o %j | grep -q '^dmd_worker'; then sbatch --begin=now+30minutes "$P/job_watch.sh"; fi

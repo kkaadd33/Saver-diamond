@@ -24,9 +24,9 @@ echo "== $(date -Is) worker job=$SLURM_JOB_ID host=$(hostname) gpus=$CUDA_VISIBL
 # Fill a free job slot (e.g. one left by a finished job without a chain step): runs still queued -> submit one more
 # worker; sbatch is refused at the 8-job cap, which ends the cascade.
 [ -s "$Q" ] && [ ! -e "$W/no_extra" ] && sbatch -J dmd_worker_f$SLURM_JOB_ID "$P/worker.sh" 2>&1 | sed 's/^/extra worker: /'
-# 12 Nov: while docs/workers/no_extra exists we keep at most 6 jobs on long (2 slots lent to a labmate). Requeued old workers run
+# 12 Nov, 23 Nov: while docs/workers/no_extra exists no extra worker may run (GPU cap 7, Khaled 23 Nov). Requeued old workers run
 # their stored script and still submit an extra worker; that extra runs this file and exits here before taking a label.
-if [ -e "$W/no_extra" ] && [[ $SLURM_JOB_NAME == dmd_worker_f* ]] && [ "$(squeue -h -u "$USER" -p long -o %j | grep -c ^dmd_worker)" -gt 6 ]; then echo "$(date -Is) no_extra: surplus extra worker $SLURM_JOB_ID exits"; exit 0; fi
+if [ -e "$W/no_extra" ] && [[ $SLURM_JOB_NAME == dmd_worker_f* ]]; then echo "$(date -Is) no_extra: surplus extra worker $SLURM_JOB_ID exits"; exit 0; fi
 
 pop() { ( flock 9; l=$(head -1 "$Q" 2>/dev/null || true); [ -n "$l" ] && sed -i 1d "$Q"; echo "$l" ) 9>"$LK"; }
 push_back() { ( flock 9; echo "$1" >> "$Q" ) 9>"$LK"; }
@@ -41,17 +41,21 @@ lane() {
     if [[ $g == *+SAVER ]]; then g=${g%+SAVER}; short=${g,,}saver; script=job_saver_agent.sh; run=$P/runs/${g,,}_saver_seed$s   # PLAN_AGENT.md
     elif [ "$g" = Boxing ]; then short=box; script=job_boxing.sh; run=$P/runs/boxing_seed$s
     else short=${g,,}; script=job_atari.sh; run=$P/runs/${g,,}_seed$s; fi
-    echo "$(date -Is) lane $i: $g seed $s"
+    echo "$(date -Is) lane $i: $g seed $s"; t0=$(date +%s)
     OMP_NUM_THREADS=$NT MKL_NUM_THREADS=$NT CUDA_VISIBLE_DEVICES=${G[$i]} GAME=$g SEED=$s \
       bash "$P/$script" >> "$P/logs/dmd_${short}_s${s}_${SLURM_JOB_ID}.out" 2>&1; rc=$?
     if [ -f "$run/.run_is_over" ]; then echo "$(date -Is) lane $i: $g seed $s finished"; rm -f "$cur"; continue; fi
     # Exit 3 = no usable GPU on this node (9 Nov: gpu-01 struck the whole queue in 2 min). Not the run's fault: no strike, label back to
     # the queue head, this lane stops so the bad node cannot eat the queue.
+    # 25 Nov: a broken GPU slot on gpu-12 ("CUDA device busy or unavailable") passed the exit-3 check, then failed every label in
+    # ~12 s and drained all 71 queued runs. A run dying within 2 min is the lane's fault: treat it like exit 3.
+    [ $(( $(date +%s) - t0 )) -lt 120 ] && rc=3
     if [ $rc = 3 ]; then echo "$(date -Is) lane $i: no usable GPU on $(hostname): $item back to queue head, lane stops (no strike)"; push_front "$item"; rm -f "$cur"; echo "$(date -Is) Problem: worker $SLURM_JOB_ID lane $i no usable GPU on $(hostname)" >> "$P/docs/WATCH.txt"; break; fi
     # Not finished and not requeued: count a strike; two strikes -> record and drop (two-strikes rule).
     n=$(grep -c "^$item\$" "$FAILED" 2>/dev/null || true); echo "$item" >> "$FAILED"; rm -f "$cur"
     echo "$(date -Is) lane $i: $g seed $s stopped without finishing (strike $((${n:-0} + 1)))"
-    [ "${n:-0}" -lt 1 ] && push_back "$item"
+    # 29 Nov (A3.5: a struck label reruns at the queue head): gate, Krull and new-game labels go to the head, report-only ones to the tail.
+    if [ "${n:-0}" -lt 1 ]; then if [[ $item =~ ^(Krull\+SAVER:|Qbert\+SAVER:(3[0-9]|1[0-3][0-9])$|(Amidar|BattleZone|Frostbite|KungFuMaster)\+SAVER:) ]]; then push_front "$item"; else push_back "$item"; fi; fi
   done
   echo "$(date -Is) lane $i: queue empty"
 }
