@@ -53,7 +53,7 @@ def plan(arm, agent, we, obs, act, hx, cx, na, sig, gen):
     first = torch.arange(na, device=dev).repeat(K // na)                                      # plan j has first action j % na
     rep = lambda t: t.repeat_interleave(K, 0)
     o, a = rep(obs), torch.cat([rep(act), first.repeat(E)[:, None]], 1)
-    noise = torch.randn(E * K, H, 3, 64, 64, generator=gen).to(dev)
+    noise = torch.randn(E * K, H, 3, 64, 64, generator=gen, device=dev)
     G, A = imagine(agent.denoiser, agent.rew_end_model, agent.actor_critic, o, a, rep(hx), rep(cx), noise, sig)
     G = G.view(E, K)
     if arm == 'T': G = G.view(E, 2, na).mean(1)
@@ -62,7 +62,7 @@ def plan(arm, agent, we, obs, act, hx, cx, na, sig, gen):
         drop = (G - Gw.view(E, K)).abs().topk(NDROP, 1).indices
         G = G.scatter(1, drop, float('-inf'))
     if arm == 'R':
-        drop = torch.rand(E, na, generator=gen).argsort(1)[:, :NDROP].to(dev)
+        drop = torch.rand(E, na, generator=gen, device=dev).argsort(1)[:, :NDROP]
         G = G.scatter(1, drop, float('-inf'))
     return G.argmax(1)
 
@@ -108,10 +108,11 @@ def main():
         we = soup([load_agent(r, e, dev, na).denoiser for e in WE_EPOCHS], [0.8 ** ((1000 - e) / 5) for e in WE_EPOCHS]).eval()
         for arm in todo:
             j = ARMS.index(arm); random.seed(SEED0 + 100 * p + j); torch.manual_seed(SEED0 + 100 * p + j)
-            gen = torch.Generator().manual_seed(SEED0 + 100 * p + 10 + j)
+            gen = torch.Generator(device=dev).manual_seed(SEED0 + 100 * p + 10 + j)
             env = make_atari_env(num_envs=NEP, device=dev, **run_cfg(r).env.test)
             res = play(arm, agent, we, env, seeds, sig, gen); env.close()
-            res.update(agent=p, arm=arm, seeds=seeds, device=str(dev), sec_per_planned_step=res['seconds'] / max(res['planned_steps'], 1))
+            res.update(agent=p, arm=arm, seeds=seeds, device=str(dev), sec_per_planned_step=res['seconds'] / max(res['planned_steps'], 1),
+                       sec_per_real_step=res['seconds'] / max(max(res['lengths']), 1), sec_per_episode=res['seconds'] / NEP)
             f = OUT / f'agent{p}_{arm}.json'; json.dump(res, open(f.with_suffix('.part'), 'w')); os.replace(f.with_suffix('.part'), f)
             print(f"{time.strftime('%F %T')} agent {p} arm {arm}: {len(seeds)} episodes, lengths {res['lengths']}, capped {sum(res['capped'])}, "
                   f"{res['seconds']:.0f}s, {res['sec_per_planned_step']:.3f}s per planned env-step", flush=True)   # returns stay in the json (A4.19.4: read once)
