@@ -410,3 +410,13 @@ the smoke), its estimands (PD - T and PD - R, cluster bootstrap over agents then
 The smoke chooses nothing else: no arm, horizon, drop count or WE recipe is picked by its scores.
 A4.19.5 Reporting: Qbert game score points plus (%) of N; labelled exploratory, with this amendment and the fact that it ran while
 every A4 score was blinded.
+
+## Amendment A4.20 (filed 2026-11-29, commit time in docs/RUNS.md; chief; written while every A4 score is blinded; from a fresh review of the rewritten gate_a4.py, 29 Nov) - G5/G6 read rules made explicit
+A4.20.1 Minimum final scores (A3.5): dG mask and Averaged need at least 8 final scores; random mask (7 started, A4.16.1) needs at least
+6 (the same 80% share, rounded up). A gate below its minimum is "not shown" and leaves the Holm family.
+A4.20.2 The Holm family keeps size 2: if G6 is out, G5 is still tested at one-sided 0.0125 with the 97.5% interval. If G5 is out
+(underpowered or A4.20.1), G6 is read alone at one-sided 0.0125 and labelled exploratory (as A4.11.3).
+A4.20.3 A drop counts only for a started label that is not over and whose docs/RUNS.md line contains "listed drop: Qbert label <k>";
+gate_a4.py stops otherwise.
+A4.20.4 RESULT_a4.md also prints per-arm mean and SD, the A4.2 report-only lines (dG mask minus reproduced DIAMOND, random mask minus
+Averaged), the commit and the job id. G4 and G8 are read with G2/G3 (A4.16.2), not by gate_a4.py.
