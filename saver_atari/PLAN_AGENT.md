@@ -372,3 +372,13 @@ A4.17.3 Start limit (A3.8): new-game labels (both arms) and the rivals Truncate 
 None of them starts after 3 Jan 2027. Any label not over at the 10 Jan read (A4.12 F3) is a listed drop. Order stays: Krull + More
 imagination | new-game pairs | Qbert 0-29 tail | rivals | rest. Simulation (docs/plan_20261128/sim_finish_a417.py, 7 GPU lanes + 2 pending, no outages):
 new-game pairs end ~30 Dec (27 Dec with the borrowed GPU), Qbert 0-29 tail ~3 Jan, rivals ~5 Jan.
+
+## Amendment A4.18 (filed 2026-11-29, commit time in docs/RUNS.md; chief, delegated by Khaled; no label below has started and no score of them exists)
+A4.18.1 Why: SAVER with h (labels 60-64), Retry (70-74) and the Baseline alarm (90-94) sit at the queue end, behind CrazyClimber and
+Assault, and are not start-limit exceptions (A3.8, A4.17.3), so as queued they would be dropped by the limit without a decision.
+A4.18.2 SAVER with h (60-64) and Retry (70-74) are withdrawn. Both are variants of the regeneration repair, which is report-only
+since A4.11.5 (G1 not shown) and is not the method claim; the outcome-2 rescue rule that used 60-64 belongs to withdrawn row O2.
+The paper reports them as planned and withdrawn, with this reason. Their queue lines are removed by the A4.18 job.
+A4.18.3 The Baseline alarm (90-94, DIAMOND 3 steps, 1.0x, report-only) moves ahead of CrazyClimber and Assault and becomes a
+start-limit exception with the same last start (3 Jan 2027) and the same 10 Jan cut as A4.17.3. Reason: it checks that plain DIAMOND
+scores on this cluster have not shifted since the October reproduction, which every comparison with the reproduced runs relies on.
