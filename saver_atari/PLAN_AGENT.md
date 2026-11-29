@@ -382,3 +382,31 @@ The paper reports them as planned and withdrawn, with this reason. Their queue l
 A4.18.3 The Baseline alarm (90-94, DIAMOND 3 steps, 1.0x, report-only) moves ahead of CrazyClimber and Assault and becomes a
 start-limit exception with the same last start (3 Jan 2027) and the same 10 Jan cut as A4.17.3. Reason: it checks that plain DIAMOND
 scores on this cluster have not shifted since the October reproduction, which every comparison with the reproduced runs relies on.
+
+## Amendment A4.19 (filed 2026-11-29, commit time in docs/RUNS.md; chief, Khaled 29 Nov "build the inference-time pilot (Idea P): file its dated amendment first"; written before any Idea P code has run and before any Idea P score exists) - inference-time pilot (Idea P), exploratory
+A4.19.1 What and status: the trained agent plays real Qbert and, at each real step, plans with its own frozen world model; the check
+drops unreliable plans. No training, no new network. Agents: the 5 reproduced DIAMOND Qbert agents at epoch 1000 (runs/qbert_seed0-4 in
+khaled_backup; RESULT_qbert.md). Exploratory and report-only: no claim route, outside the Holm family, changes no A4/Krull gate, read or
+cut, and only feeds branch D of docs/plan_20261127/DECISION_TREE.md. Background: docs/ceiling_card_ideaP_20261120.md, docs/novelty/NOVELTY_IDEA_P_20261120.md.
+A4.19.2 Arms. Planning starts once 4 real frames exist; before that, and always in N, the policy acts as in the official test
+(sample from the actor, epsilon 0). Plan rollout: first action fixed, 15 imagined steps with the official Euler sampler (3 steps),
+later actions sampled from the agent's own actor; score = lambda-return at step 0 from the expected reward p(+1)-p(-1) of the reward
+head and the agent's critic (gamma 0.985, lambda 0.95, ends ignored, as the offline dG of A16).
+- N no plan. P plan: one rollout per first action (6), act on the best score.
+- PD plan + dG drop: also roll the averaged copy WE (soup of epochs 950-1000 every 5, weights 0.8^((1000-e)/5), saver_atari A6 WE)
+  from the same start with the same actions and the same noise; dG = |G_current - G_WE| at step 0; drop the 2 of 6 plans with the
+  largest dG (31% of 6, rounded), act on the best of the other 4.
+- T matched twin: 2 rollouts per first action with the current denoiser, independent noise, score = their mean, no check.
+- R random drop: as P, then drop 2 of 6 plans at random, act on the best of the other 4.
+Denoiser calls per real step: N 0, P 270, PD 540, T 540, R 270.
+A4.19.3 Smoke (the only run this amendment allows): 20 episodes per arm, 4 per agent, env seeds 20261900 + 100*agent + i (i = 0-3),
+the same seeds in every arm (paired by agent and seed). One queue lane (queue line IdeaP:0 at the queue head, inside the 11-GPU cap;
+it delays the next Krull start by the smoke's length, estimated 3-6 h). Episode cap 27,000 agent steps (108k frames) in every arm; how
+often it binds is reported. Outputs per (agent, arm): episode returns and lengths, seconds per real step; in saver_atari/out/ideap_smoke/.
+A4.19.4 Smoke rules, fixed now; the smoke is read once, when IdeaP:0 is over. Kill Idea P if (a) mean(P) - mean(N) < -10% of mean(N)
+(paired by agent and seed; the card's upper MDE estimate), or (b) the projected cost of 100 episodes per agent is above 12 GPU-h for any
+arm. Otherwise a new amendment, filed before its runs start, sets the 100-episodes-per-agent block on fresh env seeds (never pooled with
+the smoke), its estimands (PD - T and PD - R, cluster bootstrap over agents then episodes) and its MDE from the smoke's per-episode SD.
+The smoke chooses nothing else: no arm, horizon, drop count or WE recipe is picked by its scores.
+A4.19.5 Reporting: Qbert game score points plus (%) of N; labelled exploratory, with this amendment and the fact that it ran while
+every A4 score was blinded.

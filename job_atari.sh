@@ -13,6 +13,8 @@
 set -euo pipefail
 # A queue line "WORKER:<n>" (docs/next_runs.txt) turns this job into a worker that serves docs/queue.txt.
 [ "${GAME:-}" = WORKER ] && exec bash /nfs-stor/zhiqiang.shen/khaled_work/diamond_repro_20261019/worker.sh
+# A4.19 (29 Nov): queue line "IdeaP:0" is the Idea P smoke, not a training run.
+[ "${GAME:-}" = IdeaP ] && exec bash /nfs-stor/zhiqiang.shen/khaled_work/diamond_repro_20261019/job_ideap.sh
 P=/nfs-stor/zhiqiang.shen/khaled_work/diamond_repro_20261019
 PY=/nfs-stor/zhiqiang.shen/khaled_backup/data/envs/diamond_atari/bin/python
 RUN=$P/runs/${GAME,,}_seed${SEED}
