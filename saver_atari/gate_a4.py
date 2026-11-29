@@ -13,8 +13,8 @@ import glob, itertools, os, re, sys
 import numpy as np
 from scipy import stats
 
-P = '/nfs-stor/zhiqiang.shen/khaled_work/diamond_repro_20261019'
-B = '/nfs-stor/zhiqiang.shen/khaled_backup/data/research/diamond_repro_20261019'
+P = os.environ.get('GATE_ROOT', '/nfs-stor/zhiqiang.shen/khaled_work/diamond_repro_20261019')   # GATE_ROOT: fake run tree (job_gate_a4_selftest.sh)
+B = os.environ.get('GATE_ROOT', '/nfs-stor/zhiqiang.shen/khaled_backup/data/research/diamond_repro_20261019')
 LINE = re.compile(r'final_return_mean\s+(-?[0-9.]+)')
 RANGES = {'dG mask': [*range(100, 105), *range(110, 120)], 'Averaged': [*range(30, 40), *range(130, 135)],
           'Random mask': [*range(105, 110), *range(120, 125)]}
