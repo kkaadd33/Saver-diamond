@@ -11,7 +11,7 @@
 P=/nfs-stor/zhiqiang.shen/khaled_work/diamond_repro_20261019; W=$P/docs/WATCH.txt; NOW=$(date +%s); DONE=$P/docs/watch_requeued; mkdir -p "$DONE"
 say() { echo "$(date -Is) $*" >> "$W"; }
 # 29 Nov audit: resubmit first, so a slow or failing step below cannot end the chain; skip if a watch link is already pending.
-if squeue -h -u "$USER" -o %j | grep -q "^dmd_worker" && ! squeue -h -u "$USER" -t PD -n dmd_watch | grep -q .; then sbatch --begin=now+30minutes "$P/job_watch.sh" >/dev/null; fi
+if squeue -h -u "$USER" -o %j | grep -q "^dmd_worker"; then k=$(squeue -h -u "$USER" -t PD -n dmd_watch | wc -l); while [ "$k" -lt 2 ]; do k=$((k+1)); sbatch --begin=now+$((30*k))minutes "$P/job_watch.sh" >/dev/null || break; done; fi   # 29 Nov: keep 2 pending links, so one failed sbatch (chain died 08:59-13:56) cannot end the chain
 # 29 Nov (A3.5/A4.16.3): running workers use their stored worker.sh, which sends a first strike to the tail; move such design labels to the head here.
 Q=$P/docs/queue.txt; ( flock 9; for it in $(sort "$P/docs/failed_runs.txt" 2>/dev/null | uniq -u); do
   [[ $it =~ ^(Krull|Qbert|Amidar|BattleZone|Frostbite|KungFuMaster)\+SAVER: ]] || continue
@@ -36,4 +36,6 @@ for j in $(squeue -h -u "$USER" -t PD -o '%i %j' | awk '$2 ~ /^dmd_worker/ {prin
 done
 # 29 Nov (A4.15 "b"): give borrowed GPUs back within 30 min when a group-member job is waiting.
 bash "$P/yield_borrow.sh"
+# 1 Dec (Khaled: "if his GPUs are not fully used, you can use them"): refill to 7, or to 11 when the group member has no GPU jobs.
+bash "$P/refill_workers.sh"
 say "ok check"

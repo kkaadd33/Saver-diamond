@@ -19,7 +19,7 @@ for m in "$W"/yield_*; do
   rm -f "$m"; echo "$(date -Is) yield_borrow: borrowed worker $j gone, its labels back at queue head" >> "$P/docs/RUNS.md"
 done
 # Phase 1: cancel borrowed workers while a group-member job waits.
-[ "$(squeue -h -u "$USER" -t PD -p long -o '%j %r' | grep -vE "$OURS" | grep -cE 'Resources|Priority')" -gt 0 ] || exit 0
+[ "$(squeue -h -u "$USER" -t PD -p long -o '%j %r' | grep -vE "$OURS" | grep -cE 'Resources|Priority|QOSMaxGRES')" -gt 0 ] || exit 0
 for j in $(squeue -h -u "$USER" -o '%i %j' | awk '$2 ~ /^dmd_worker_bor/ {print $1}'); do
   scancel "$j" && touch "$W/yield_$j" && echo "$(date -Is) yield_borrow: group-member job pending, borrowed worker $j cancelled (labels requeued next cycle)" >> "$P/docs/RUNS.md"
 done
