@@ -42,6 +42,8 @@ lane() {
     elif [ "$g" = Boxing ]; then short=box; script=job_boxing.sh; run=$P/runs/boxing_seed$s
     else short=${g,,}; script=job_atari.sh; run=$P/runs/${g,,}_seed$s; fi
     echo "$(date -Is) lane $i: $g seed $s"; t0=$(date +%s)
+    # 4 Dec: a start killed before its first save leaves an empty checkpoints/, and every restart then crashes on it. Move it aside (A3.5).
+    if [ -d "$run/checkpoints" ] && [ -z "$(ls -A "$run/checkpoints")" ]; then mv "$run" "$run.aborted.$t0" && echo "$(date -Is) $item: never-trained start folder moved aside to $run.aborted.$t0" >> "$P/docs/RUNS.md"; fi
     OMP_NUM_THREADS=$NT MKL_NUM_THREADS=$NT CUDA_VISIBLE_DEVICES=${G[$i]} GAME=$g SEED=$s \
       bash "$P/$script" >> "$P/logs/dmd_${short}_s${s}_${SLURM_JOB_ID}.out" 2>&1; rc=$?
     if [ -f "$run/.run_is_over" ]; then echo "$(date -Is) lane $i: $g seed $s finished"; rm -f "$cur"; continue; fi
@@ -49,7 +51,11 @@ lane() {
     # the queue head, this lane stops so the bad node cannot eat the queue.
     # 25 Nov: a broken GPU slot on gpu-12 ("CUDA device busy or unavailable") passed the exit-3 check, then failed every label in
     # ~12 s and drained all 71 queued runs. A run dying within 2 min is the lane's fault: treat it like exit 3.
-    [ $rc -ne 2 ] && [ $(( $(date +%s) - t0 )) -lt 120 ] && rc=3
+    # 4 Dec: only the first time. If the same run already died this fast on another node, the run is at fault: count a strike, lane goes on.
+    if [ $rc -ne 2 ] && [ $rc -ne 3 ] && [ $(( $(date +%s) - t0 )) -lt 120 ]; then
+      grep -F "$item " "$P/docs/fastfail.txt" 2>/dev/null | grep -qv " $(hostname)\$" || rc=3
+      echo "$item $(hostname)" >> "$P/docs/fastfail.txt"
+    fi
     if [ $rc = 3 ]; then echo "$(date -Is) lane $i: no usable GPU on $(hostname): $item back to queue head, lane stops (no strike)"; push_front "$item"; rm -f "$cur"; echo "$(date -Is) Problem: worker $SLURM_JOB_ID lane $i no usable GPU on $(hostname)" >> "$P/docs/WATCH.txt"; break; fi
     # Not finished and not requeued: count a strike; two strikes -> record and drop (two-strikes rule).
     n=$(grep -c "^$item\$" "$FAILED" 2>/dev/null || true); echo "$item" >> "$FAILED"; rm -f "$cur"

@@ -7,12 +7,17 @@ OURS='^(dmd_|kg_|krull|a4|saver|pushfront|restore|checks|syncheck|requeue|simfin
 # Phase 2: requeue labels of cancelled borrowed workers that are gone.
 for m in "$W"/yield_*; do
   [ -f "$m" ] || continue; j=${m##*/yield_}
-  squeue -h -j "$j" 2>/dev/null | grep -q . && continue; [[ $(sacct -n -X -j "$j" -o State%20 2>/dev/null | tr -d " ") == CANCELLED* ]] || continue
+  # 4 Dec: gone = squeue answers and no longer lists the job. The old test also needed sacct, which is down: 5 Krull runs stood still 35 h.
+  live=$(squeue -h -u "$USER" -o %A 2>/dev/null) || continue
+  grep -qx "$j" <<< "$live" && continue
   (
     flock 9
     for c in "$W"/${j}_*.cur; do
       [ -f "$c" ] || continue
-      it=$(cat "$c"); [ -n "$it" ] || { rm -f "$c"; continue; }; grep -qx "$it" "$Q" || { { echo "$it"; cat "$Q"; } > "$Q.new" && mv -f "$Q.new" "$Q"; }
+      it=$(cat "$c"); [ -n "$it" ] || { rm -f "$c"; continue; }
+      # behind any Qbert main-test label still waiting (30-39, 100-134), ahead of the rest
+      k=$(grep -cE '^Qbert\+SAVER:(3[0-9]|1[0-3][0-9])$' "$Q")
+      grep -qxF "$it" "$Q" || { { head -n "$k" "$Q"; echo "$it"; tail -n +$((k + 1)) "$Q"; } > "$Q.new" && mv -f "$Q.new" "$Q"; }
       rm -f "$c"
     done
   ) 9>"$P/docs/queue.lock"
