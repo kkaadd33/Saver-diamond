@@ -1,0 +1,38 @@
+## Amendment A19 (filed 2026-12-07, commit time in docs/RUNS.md; chief under Khaled's delegation; written before any of these numbers exist) - S1: 26-game offline analysis on DIAMOND's released models, exploratory, report-only, nothing picked
+Why: docs/TODO.md S1 and PUBLICATION_AUDIT.md (29 Nov, game count): Atari-centred world-model papers report all 26 Atari 100k games; our
+offline step evidence covers 3 games with our reproduced runs. A19 asks, on all 26 games with the authors' released models, (1) how much of
+the imagined-return error sits at reward-event steps and (2) how well single-model label-free signals rank the high-error steps. There is
+one released checkpoint per game and no weight average, so dG cannot be computed; dN (A18, R5) is the closest single-model form. Nothing
+here changes a gate, label, arm, queue or rescue rule; nothing is picked; nothing here is a claim. No agent log, wandb or runs/ file is read.
+Models: HF eloialonso/diamond, atari_100k/models/<Game>.pt, revision pinned and sha256 per file recorded at download (docs/RUNS.md), for
+the 26 games of code/src/utils.py ATARI_100K_GAMES: Alien, Amidar, Assault, Asterix, BankHeist, BattleZone, Boxing, Breakout,
+ChopperCommand, CrazyClimber, DemonAttack, Freeway, Frostbite, Gopher, Hero, Jamesbond, Kangaroo, Krull, KungFuMaster, MsPacman, Pong,
+PrivateEye, Qbert, RoadRunner, Seaquest, UpNDown. Agent built from the official config (code/config agent/default.yaml, env/atari.yaml; the
+run stops if the HF atari_100k/config copies differ), env <Game>NoFrameskip-v4 with the test settings (no end on life loss; ALE ends an
+episode at 108,000 frames = 27,000 agent steps); weights loaded strict with torch.load(weights_only=True).
+Data per game (saver_atari/a19_26games.py, job saver_atari/job_a19.sh, one GPU; out/a19_<game>/run<p>.npz): 5 collection blocks p = 0-4,
+seed 20268101 + 1000 p (never used before). Per block the released agent plays (epsilon 0.01, the eval_a12.collect loop) up to 40 episodes
+and stops at 50,000 agent steps (the episode in progress is cut there and kept). Windows exactly as A16: eval_saver.windows with NW 640,
+context L 4, horizon H 15, batches of 32, eval_a15 window order and reward draws u (rng [seed, 13]). Two plain rollouts of the released
+denoiser (eval_a15.rollout, no flag, 3 Euler steps) from the same context and actions: noise 1 = torch.Generator(seed) first draw (as A15),
+noise 2 = torch.Generator(seed + 7919) (as A16n). Critic values on the real frames and on each rollout (eval_a12.values). Nothing else.
+Unit as A16 with the released model A in place of WE: e_k = |G_k - T_k|, G = lambda-return of rollout 1 with the sampled sign reward and
+its own critic values, T = lambda-return of the true sign rewards on V_real; gamma 0.985, lambda 0.95. Hierarchical bootstrap (blocks, then
+episodes), 4000 draws, seed 20261108, 95% intervals; the blocks are collection seeds of one model, not training seeds.
+(1) Events, per game: event step = true reward nonzero; pre-event = event or one of the 3 steps before an event in the same window (A16t).
+Share of all e_k on event steps, share of steps that are events, and their ratio (1.0 = no concentration); the same for pre-event.
+(2) Signals, per game: dN = |G^A(noise 1) - G^A(noise 2)| (expected reward p(+1)-p(-1), each rollout on its own critic values; 2.0x);
+h = reward-head entropy on rollout 1 (1.0x); references random, step index k, oracle. Flags = top 31% of a signal per block (A16 top(),
+rng 20261109 for the random values and tie-breaks). Read per signal: AP against the oracle label (top 31% of e_k per block; chance 0.31),
+precision at 31%, share of e_k on the flagged steps (random about 0.31), card 5 at 31% (mean e_k over kept steps) vs no mask and paired
+vs random 31% and vs step index 31% (a18_audit.py tools run unchanged), and the event-window AUROC (A15 definition: windows with a true
+reward event, label = top 30% of the block's windows by |discounted predicted reward sum - true|, score = max 3-step mean of the signal;
+mean over blocks). AP tie-breaks from rng 20261208.
+Across games (descriptive): per signal, the count of games whose card 5 vs random 31% has its 95% interval below 0 and above 0, and the
+median over games of AP and of error share minus random's; for (1), the count of games whose event ratio has its lower end above 1. Games
+whose windows hold no event step are listed and left out of the event count.
+Pipeline check before the GPU run: one game (Qbert) on CPU, 3 episodes, 1,500 steps and 64 windows per block, into out_smoke; it checks
+the code path and timing only, and its numbers are not reported.
+Limits, stated in the result: one released checkpoint per game (no variance across trained models); the released models are not our
+reproduced runs; dN is not dG; offline proxy (critic-target error of the final agent), not agent score; the step cap shortens long-episode
+games. Output: saver_atari/RESULT_a19_26games.md.
