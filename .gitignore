@@ -14,3 +14,5 @@ __pycache__/
 *.pptx
 *.pdf
 code_saver2*
+!code_saver2_changes/
+!code_saver2_changes/**
