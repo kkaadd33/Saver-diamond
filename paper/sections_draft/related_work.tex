@@ -1,0 +1,112 @@
+% Related Work draft, 6 Dec 2026. Replaces main.tex Section "Related Work" (lines 147-170) after review.
+% Keys: 16 from paper/overleaf/refs.bib, 25 new in paper/sections_draft/refs_new.bib (append to refs.bib).
+% Every key was checked on the page named in paper/sections_draft/refs_verification.md.
+% Uses labels from main.tex: sec:method, sec:offline, sec:agent. Uses the \pending macro from main.tex.
+
+\section{Related Work}
+\label{sec:related}
+
+\textbf{Uncertainty and ensembles in model-based RL.}
+Many model-based methods estimate where a learned model is unreliable from several trained dynamics models.
+\citet{chua2018pets} propagate uncertainty through an ensemble of probabilistic dynamics models, and
+\citet{janner2019mbpo} limit compounding model error by branching short model rollouts from real states.
+Several methods then act on the ensemble's uncertainty. Masked model-based actor-critic (M2AC;
+\citealp{pan2020m2ac}) keeps only the fraction of model transitions with the lowest ensemble disagreement, stochastic
+ensemble value expansion (STEVE; \citealp{buckman2018steve}) weights value targets of different horizons by their inverse
+variance across the ensemble, and \citet{frauenknecht2024macura} adapt the rollout length to the model's local
+uncertainty. In offline RL, \citet{yu2020mopo} penalise the reward by the largest predicted standard deviation in an
+ensemble, \citet{kidambi2020morel} send the agent to an absorbing halt state where ensemble members disagree, and
+\citet{sun2023mobile} penalise the inconsistency of Bellman estimates across an ensemble of dynamics models.
+\citet{filos2022mvi} do without the ensemble: they treat the value estimates obtained by unrolling one model for different
+lengths, each bootstrapped with one value function, as an implicit ensemble, and use their disagreement for exploration and
+safe acting. Our check also compares imagined returns without an ensemble. Its two returns come from two weight copies of the same pixel diffusion world model, and the gap between them decides which
+imagined steps enter the actor-critic losses.
+
+\textbf{Closest prior combination.}
+A reader may summarise our skip repair as M2AC's mask driven by STEVE's signal, and the summary is partly right. The mask
+is M2AC's rule: rank the imagined steps by a disagreement score and drop a fixed fraction (31\% here). The signal, a gap
+between imagined returns, is close to STEVE's variance of value targets and to the inconsistency of \citet{filos2022mvi}.
+Our difference is the source of the second view: an average of the world model's own recent checkpoints, which needs no
+ensemble, no extra network and no extra training, used inside a pixel diffusion world model. This view is free to build
+but not free to run, since the second rollout doubles the denoiser calls (2.0$\times$ plain DIAMOND). Both returns are
+scored by the agent's critic, so $d_G$ also carries the critic's errors, and the current and averaged copies of one run
+form a two-member snapshot ensemble \citep{huang2017snapshot}. We have not compared $d_G$ with the disagreement of
+independently trained world models.
+\pending{replace the last sentence if the offline ensemble baseline (PUBLICATION\_AUDIT P5) reports before submission.}
+
+\textbf{Checks on world-model imagination.}
+\citet{hansen2026hallucination} predict hallucination in a latent diffusion world model at run time from three signals: the
+tokenizer round-trip residual, the flow instability of the denoiser's clean-target prediction across sampling substeps, and
+the variance of predictions across noise seeds. They use these signals for detection and as a curiosity reward for data
+collection, and do not train an actor-critic in imagination; we adapt flow instability to pixel frames for our regeneration
+repair and as a baseline signal. \citet{liu2026events} replace imagined transitions with real ones and find that return
+error concentrates at event transitions, where a reward is earned or an episode ends: restoring these removes a median of
+70\% of the return error, while restoring the transitions with the largest pixel error removes less than a random choice.
+Their patches need real frames, so the method is a diagnostic; its finding supports scoring imagined steps by return.
+Three methods act on flagged imagination while the agent learns. \citet{liu2026knowledge} train an ensemble of five
+lightweight predictors of the next embedding alongside a DreamerV3 world model and drop a whole imagined rollout when at
+least a quarter of its steps are flagged. \citet{ikram2026lpdreamer} add a learned linear prior and a consistency loss to
+DreamerV3 and zero the critic loss on individual imagined transitions that violate the prior. \citet{gupta2026density}
+train two auxiliary networks whose score-based density proxy halts or softly gates the return expansion of DreamerV3 and
+weights the actor and critic losses. Each of the three adds a trained component to a latent world model; our check adds
+none and runs on a pixel diffusion world model.
+
+\textbf{A second view from the same model.}
+\citet{wang2026rawdream} fine-tune vision-language-action policies in a diffusion world model and replay the actions of
+each imagined success with freshly sampled noise, setting the advantage of a trajectory to zero when its
+vision-language-model reward changes. \citet{tran2026sdi} compare repeated rollouts from the same model state, without an
+ensemble, to guide exploration and to decide when a planned action replaces the actor's. Both use one set of weights, as
+does the inter-seed variance of \citet{hansen2026hallucination}. Our
+second view comes from different weights, acts on single steps, and filters the actor-critic's learning targets. Our live
+check also draws independent noise for the second rollout, so the live $d_G$ mixes the weight gap with the noise
+disagreement that \citet{wang2026rawdream} use; the offline tests share the noise between the two copies and so measure the
+weight gap alone (\cref{sec:method}).
+% Not cited, could not be verified (refs_verification.md, section "Not cited"):
+% TODO verify: OpenReview wd4fELg84I, "Disagreement in Imagination: A Cross-Timescale Consistency Signal for Robust
+%   Model-Based Control", anonymous ICLR 2027 submission (snippets only). Cite once public and read.
+% TODO verify: CRLA, OpenReview cYksYKbf6K, "Conservative Rollout Length Adaptation" on DreamerV3, Atari 100k
+%   (PDF snippet only; authors and venue unknown).
+
+\textbf{Acting on trust.}
+Several methods weight imagined data by an estimate of its reliability instead of masking it. \citet{wen2026lucidwm} derive
+a per-transition trust from a Dirichlet distribution over the transition logits, trained with an added regulariser, and
+multiply it along the imagined trajectory to reweight returns; this adds a loss but no parameters. \citet{mu2021idm} weight
+imagined trajectories with a trained evaluator, \citet{huang2021reweight} learn a weight for each imagined transition by
+meta-gradient from its effect on the loss on real samples, and \citet{aghabozorgi2026wimle} weight each synthetic
+transition by a confidence estimated from ensembles and latent sampling. These weights are learned or need an ensemble. Our
+skip repair applies a hard mask at a fixed rate, computed from a signal that is not trained.
+
+\textbf{Weight and iterate averaging.}
+Averaging the iterates of one training run is an established way to obtain a better single model: Polyak averaging
+accelerates stochastic approximation \citep{polyak1992averaging}, stochastic weight averaging finds wider optima that
+generalise better \citep{izmailov2018swa}, \citet{moralesbrotons2024ema} study the dynamics and benefits of an exponential
+moving average of weights, and averaging fine-tuned models improves accuracy at no extra inference cost
+\citep{wortsman2022soups}. Checkpoints of one run also give an ensemble at no extra training cost
+\citep{huang2017snapshot}, and the statistics of the iterates give an approximate posterior for uncertainty estimates
+\citep{maddox2019swag}. Agreement between current and averaged or lagged weights has also served as a training signal.
+Mean Teacher \citep{tarvainen2017meanteacher} uses a weight-averaged copy of the model as the consistency target in
+semi-supervised learning, and \citet{pleiss2026tarl} keep, in each batch of replayed transitions, those on which the online
+and the lagged target value networks agree. This last method is the closest in spirit to $d_G$; it is model-free and
+filters real transitions by the agreement of two value-network copies, whereas $d_G$ compares two copies of the world model
+on imagined returns and adds no loss. In our searches we found no world-model work that uses the gap between a model and
+its own weight average to check imagined rollouts.
+
+\textbf{Diffusion world models.}
+DreamerV3 \citep{hafner2025dreamerv3} learns behaviour by imagining futures with a learned latent model, and Transformer
+world models over discrete tokens \citep{micheli2023iris} or stochastic latents \citep{zhang2023storm} learn in imagination
+on Atari 100k. DIAMOND \citep{alonso2024diamond} generates each next frame in pixels with a diffusion model
+\citep{ho2020ddpm,karras2022edm}. Later work adds a linear-time state-space memory to a diffusion world model
+\citep{lee2025edeline}, denoises several future frames in parallel to cut the denoising budget \citep{cohen2026horizon}, or
+shapes the world model's representation through event prediction during training \citep{peng2026eawm}. These methods change
+the world model or its training. Our check leaves DIAMOND's architecture and training unchanged and adds computation only
+while the agent learns in imagination. It needs only saved checkpoints of the world model and the agent's critic, so it
+could in principle be applied to other world models; we test it on DIAMOND alone.
+
+\textbf{Evaluation.}
+We evaluate on the Atari 100k benchmark \citep{kaiser2020simple} and report human-normalised scores \citep{mnih2015dqn}.
+\citet{agarwal2021precipice} argue that results from few runs need interval estimates and propose the interquartile mean
+with stratified bootstrap confidence intervals; we report an interval for every comparison. \citet{aitchison2023atari5}
+select subsets of five and ten Atari games whose scores predict the median over all 57 games. Qbert, our confirmatory game,
+is in both subsets, while Krull and Boxing are in neither. The subsets predict a 57-game summary, a larger set than the 26
+games of Atari 100k, so we use them only as a rule for choosing games: our additional games are the other members of the
+intersection of the ten-game subset with Atari 100k, fixed before any of our results (\cref{sec:agent}).

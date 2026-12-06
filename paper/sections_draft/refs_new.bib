@@ -1,0 +1,237 @@
+% refs_new.bib, 6 Dec 2026. New keys for paper/sections_draft/related_work.tex only; append to paper/overleaf/refs.bib.
+% Fields come from the official proceedings BibTeX or page (NeurIPS, PMLR, nature.com) or from arxiv.org/bibtex and the
+% arXiv API. arXiv-only papers use the refs.bib style (@article, journal = {arXiv preprint arXiv:...}).
+% Source of every field: refs_verification.md. "% TODO verify" marks a field not confirmed on an official page.
+
+% ------------------------------------------------ uncertainty and ensembles in model-based RL
+
+@inproceedings{chua2018pets,
+  title     = {Deep Reinforcement Learning in a Handful of Trials using Probabilistic Dynamics Models},
+  author    = {Chua, Kurtland and Calandra, Roberto and McAllister, Rowan and Levine, Sergey},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {31},
+  year      = {2018},
+}
+
+@inproceedings{janner2019mbpo,
+  title     = {When to Trust Your Model: Model-Based Policy Optimization},
+  author    = {Janner, Michael and Fu, Justin and Zhang, Marvin and Levine, Sergey},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {32},
+  year      = {2019},
+}
+
+@inproceedings{frauenknecht2024macura,
+  title     = {Trust the Model Where It Trusts Itself - Model-Based Actor-Critic with Uncertainty-Aware Rollout Adaption},
+  author    = {Frauenknecht, Bernd and Eisele, Artur and Subhasish, Devdutt and Solowjow, Friedrich and Trimpe, Sebastian},
+  booktitle = {Proceedings of the 41st International Conference on Machine Learning},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {235},
+  pages     = {13973--14005},
+  publisher = {PMLR},
+  year      = {2024},
+}
+
+@inproceedings{filos2022mvi,
+  title     = {Model-Value Inconsistency as a Signal for Epistemic Uncertainty},
+  author    = {Filos, Angelos and V{\'e}rtes, Eszter and Marinho, Zita and Farquhar, Gregory and Borsa, Diana and Friesen, Abram and Behbahani, Feryal and Schaul, Tom and Barreto, Andre and Osindero, Simon},
+  booktitle = {Proceedings of the 39th International Conference on Machine Learning},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {162},
+  pages     = {6474--6498},
+  publisher = {PMLR},
+  year      = {2022},
+}
+
+@inproceedings{sun2023mobile,
+  title     = {Model-{B}ellman Inconsistency for Model-based Offline Reinforcement Learning},
+  author    = {Sun, Yihao and Zhang, Jiaji and Jia, Chengxing and Lin, Haoxin and Ye, Junyin and Yu, Yang},
+  booktitle = {Proceedings of the 40th International Conference on Machine Learning},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {202},
+  pages     = {33177--33194},
+  publisher = {PMLR},
+  year      = {2023},
+}
+
+% venue from the arXiv comment ("Accepted at ICLR 2026 ... In Proceedings of the Fourteenth ICLR"); ICLR page not reached.
+@inproceedings{aghabozorgi2026wimle,
+  title     = {{WIMLE}: Uncertainty-Aware World Models with {IMLE} for Sample-Efficient Continuous Control},
+  author    = {Aghabozorgi, Mehran and Moazeni, Alireza and Zhang, Yanshu and Li, Ke},
+  booktitle = {International Conference on Learning Representations},
+  year      = {2026},
+}
+
+% ------------------------------------------------ checks on world-model imagination
+
+@article{liu2026events,
+  title   = {Events, Not Pixels: Where World Models Get the Return Wrong},
+  author  = {Liu, Haoyue and Tang, Xiaoying},
+  journal = {arXiv preprint arXiv:2610.29435},
+  year    = {2026},
+}
+
+@article{wang2026rawdream,
+  title   = {Reinforcing {VLAs} in Task-Agnostic World Models},
+  author  = {Wang, Yucen and Yu, Rui and Zhang, Fengming and Lu, Junjie and Qin, Xinyao and Zhang, Tianxiang and Wang, Kaixin and Zhao, Li},
+  journal = {arXiv preprint arXiv:2605.12334},
+  year    = {2026},
+}
+
+@article{gupta2026density,
+  title   = {Density-Guided Bootstrap Boundaries for Latent World-Model Reinforcement Learning},
+  author  = {Gupta, Shashank and Lee, Pilhwa},
+  journal = {arXiv preprint arXiv:2610.41022},
+  year    = {2026},
+}
+
+@article{tran2026sdi,
+  title   = {Second Thoughts: Exploring and Planning through Comparative Imagination in World Models},
+  author  = {Tran, Hieu and Yu, Hong},
+  journal = {arXiv preprint arXiv:2610.28779},
+  year    = {2026},
+}
+
+% ------------------------------------------------ acting on trust
+
+@inproceedings{mu2021idm,
+  title     = {Model-Based Reinforcement Learning via Imagination with Derived Memory},
+  author    = {Mu, Yao and Zhuang, Yuzheng and Wang, Bin and Zhu, Guangxiang and Liu, Wulong and Chen, Jianyu and Luo, Ping and Li, Shengbo and Zhang, Chongjie and Hao, Jianye},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {34},
+  pages     = {9493--9505},
+  year      = {2021},
+}
+
+% TODO verify: published version. A NeurIPS 2023 reference list (proceedings.neurips.cc, Unified Model Shift and Model Bias
+% Policy Optimization) gives AAAI 2021, vol. 35, no. 9, pp. 7848--7856; the AAAI OJS page was not reached. Cited as arXiv.
+@article{huang2021reweight,
+  title   = {Learning to Reweight Imaginary Transitions for Model-Based Reinforcement Learning},
+  author  = {Huang, Wenzhen and Yin, Qiyue and Zhang, Junge and Huang, Kaiqi},
+  journal = {arXiv preprint arXiv:2104.04174},
+  year    = {2021},
+}
+
+% ------------------------------------------------ weight and iterate averaging
+
+% TODO verify: venue. ICLR 2017 per two secondary sources (Stanford CS229 2017 reports); OpenReview BJYwwY9ll blocked.
+@inproceedings{huang2017snapshot,
+  title     = {Snapshot Ensembles: Train 1, Get {M} for Free},
+  author    = {Huang, Gao and Li, Yixuan and Pleiss, Geoff and Liu, Zhuang and Hopcroft, John E. and Weinberger, Kilian Q.},
+  booktitle = {International Conference on Learning Representations},
+  year      = {2017},
+}
+
+@inproceedings{tarvainen2017meanteacher,
+  title     = {Mean teachers are better role models: Weight-averaged consistency targets improve semi-supervised deep learning results},
+  author    = {Tarvainen, Antti and Valpola, Harri},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {30},
+  year      = {2017},
+}
+
+@inproceedings{maddox2019swag,
+  title     = {A Simple Baseline for {B}ayesian Uncertainty in Deep Learning},
+  author    = {Maddox, Wesley J. and Izmailov, Pavel and Garipov, Timur and Vetrov, Dmitry and Wilson, Andrew Gordon},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {32},
+  year      = {2019},
+}
+
+% PMLR page prints "Samir Ya Gadre"; full middle name from the arXiv record 2203.05482.
+@inproceedings{wortsman2022soups,
+  title     = {Model soups: averaging weights of multiple fine-tuned models improves accuracy without increasing inference time},
+  author    = {Wortsman, Mitchell and Ilharco, Gabriel and Gadre, Samir Yitzhak and Roelofs, Rebecca and Gontijo-Lopes, Raphael and Morcos, Ari S. and Namkoong, Hongseok and Farhadi, Ali and Carmon, Yair and Kornblith, Simon and Schmidt, Ludwig},
+  booktitle = {Proceedings of the 39th International Conference on Machine Learning},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {162},
+  pages     = {23965--23998},
+  publisher = {PMLR},
+  year      = {2022},
+}
+
+@article{pleiss2026tarl,
+  title   = {Target-Aligned Reinforcement Learning},
+  author  = {Pleiss, Leonard S. and Harrison, James and Schiffer, Maximilian},
+  journal = {arXiv preprint arXiv:2603.29501},
+  year    = {2026},
+}
+
+% ------------------------------------------------ world models
+
+@inproceedings{ho2020ddpm,
+  title     = {Denoising Diffusion Probabilistic Models},
+  author    = {Ho, Jonathan and Jain, Ajay and Abbeel, Pieter},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {33},
+  pages     = {6840--6851},
+  year      = {2020},
+}
+
+% venue: official ICLR 2023 poster page (iclr.cc/virtual/2023/poster/11839) and the arXiv comment "ICLR 2023".
+@inproceedings{micheli2023iris,
+  title     = {Transformers are Sample-Efficient World Models},
+  author    = {Micheli, Vincent and Alonso, Eloi and Fleuret, Fran{\c{c}}ois},
+  booktitle = {International Conference on Learning Representations},
+  year      = {2023},
+}
+
+% Nature version (arXiv 2301.04104 carries the earlier title "Mastering Diverse Domains through World Models").
+@article{hafner2025dreamerv3,
+  title   = {Mastering diverse control tasks through world models},
+  author  = {Hafner, Danijar and Pasukonis, Jurgis and Ba, Jimmy and Lillicrap, Timothy},
+  journal = {Nature},
+  volume  = {640},
+  pages   = {647--653},
+  year    = {2025},
+}
+
+@inproceedings{zhang2023storm,
+  title     = {{STORM}: Efficient Stochastic Transformer based World Models for Reinforcement Learning},
+  author    = {Zhang, Weipu and Wang, Gang and Sun, Jian and Yuan, Yetian and Huang, Gao},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {36},
+  pages     = {27147--27166},
+  year      = {2023},
+  doi       = {10.52202/075280-1182},
+}
+
+@inproceedings{lee2025edeline,
+  title     = {{EDELINE}: Enhancing Memory in Diffusion-based World Models via Linear-Time Sequence Modeling},
+  author    = {Lee, Jia-Hua and Lin, Bor-Jiun and Sun, Wei-Fang and Lee, Chun-Yi},
+  booktitle = {Advances in Neural Information Processing Systems},
+  volume    = {38},
+  pages     = {105587--105626},
+  year      = {2025},
+  doi       = {10.52202/085713-3526},
+}
+
+% venue from the arXiv comment ("Accepted and published at ICLR 2026"); ICLR page not reached.
+@inproceedings{cohen2026horizon,
+  title     = {Horizon Imagination: Efficient On-Policy Rollout in Diffusion World Models},
+  author    = {Cohen, Lior and Nabati, Ofir and Wang, Kaixin and Kumar, Navdeep and Mannor, Shie},
+  booktitle = {International Conference on Learning Representations},
+  year      = {2026},
+}
+
+% venue from the arXiv comment ("43 pages, accepted by ICLR 2026"); ICLR page not reached.
+@inproceedings{peng2026eawm,
+  title     = {From Observations to Events: Event-Aware World Model for Reinforcement Learning},
+  author    = {Peng, Zhao-Han and Li, Shaohui and Li, Zhi and Ruan, Shulan and Liu, Yu and He, You},
+  booktitle = {International Conference on Learning Representations},
+  year      = {2026},
+}
+
+% ------------------------------------------------ evaluation
+
+% Authors from the arXiv record 2210.02019 (the PMLR extract showed title, volume and pages only).
+@inproceedings{aitchison2023atari5,
+  title     = {Atari-5: Distilling the Arcade Learning Environment down to Five Games},
+  author    = {Aitchison, Matthew and Sweetser, Penny and Hutter, Marcus},
+  booktitle = {Proceedings of the 40th International Conference on Machine Learning},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {202},
+  pages     = {421--438},
+  publisher = {PMLR},
+  year      = {2023},
+}

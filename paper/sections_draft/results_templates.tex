@@ -1,0 +1,330 @@
+% =====================================================================================================================
+% results_templates.tex: the parts of paper/overleaf/main.tex that depend on the Qbert agent-score read (G5, G6).
+% Written 6 Dec 2026 while every A4 score was blinded: saver_atari/RESULT_a4.md, logs/, wandb/ and runs/ were not opened.
+% Sources: docs/plan_20261127/DECISION_TREE.md (O1, O4, O5; E1-E4; erratum A4.11.5), saver_atari/PLAN_AGENT.md A4.11,
+% A4.16, A4.20, saver_atari/gate_a4.py (lines 106-115 and 186-203 fix the format of RESULT_a4.md), docs/ANALYSIS_20261129.md,
+% main.tex as of 6 Dec (422 lines).
+%
+% Not for \input. Follow paper/sections_draft/fill_from_result.md: pick the outcome, copy the SHARED blocks (S1-S4) and the
+% five blocks of that outcome into main.tex at the places named, replace every \VAL{name} from RESULT_a4.md (E1_* from the
+% report-only E1 job), keep one sentence wherever "% KEEP ONE" appears, then delete the comment lines.
+% Wording rules (CLAUDE.md, DECISION_TREE.md): an interval that includes 0 is "not shown", never "no effect"; no "works" or
+% "better" without a passed gate; 2.0x against 1.0x denoiser calls stands beside every result; Krull is the pending
+% replication; every percentage is of the reproduced DIAMOND mean, as printed by gate_a4.py.
+% =====================================================================================================================
+\providecommand{\VAL}[1]{\textcolor{red}{\texttt{[\detokenize{#1}]}}}
+
+
+% #####################################################################################################################
+% SHARED BLOCKS (every outcome)
+% #####################################################################################################################
+
+%% ---- S1: Qbert table. Goes in \section{Agent-Score Tests} after the outcome's AGENT paragraph. ----
+\begin{table*}[t]
+\caption{Pre-registered, blinded agent-score test on Qbert, read once. Scale: Qbert game score points; each run is scored by
+its mean return over 100 test episodes, and (\%) is relative to the reproduced DIAMOND mean of \VAL{ref_mean} points. Top:
+mean and standard deviation (SD) over runs; ``runs'' gives the runs started before the cut date fixed in advance and, after
+the slash, the runs that ended with a final score. Bottom: G5 and G6 are one-sided Welch tests \citep{welch1947generalization}
+with Holm correction \citep{holm1979simple}. The test with the smaller $p$ passes step~1 if $p \le 0.0125$ and its 97.5\%
+interval excludes 0; the other test then passes step~2 if $p \le 0.025$ and its 95\% interval excludes 0. An interval that
+includes 0 means that a gain is not shown. The exact permutation $p$, the difference adjusted for each run's number of resumes
+from checkpoint, and the last two rows are report-only. The $d_G$ skip uses 2.0$\times$ the denoiser calls of plain DIAMOND;
+every other arm uses 1.0$\times$.}
+\label{tab:agent-qbert}
+\centering
+\small
+\begin{tabular}{lcccc}
+\toprule
+Arm & Denoiser calls & Runs & Mean & SD \\
+\midrule
+DIAMOND, reproduced (reference) & 1.0$\times$ & 5 / 5 & \VAL{ref_mean} & \VAL{ref_sd} \\
+Averaged model & 1.0$\times$ & 10 / \VAL{n_avg} & \VAL{avg_mean} & \VAL{avg_sd} \\
+Random skip (31\%) & 1.0$\times$ & 7 / \VAL{n_rand} & \VAL{rand_mean} & \VAL{rand_sd} \\
+$d_G$ skip (31\%) & 2.0$\times$ & 10 / \VAL{n_dG} & \VAL{dG_mean} & \VAL{dG_sd} \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.6em}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+Comparison & Difference, points (\%) & Welch 95\% & Welch 97.5\% & One-sided $p$ & Permutation $p$ & Resume-adjusted [95\%] & Decision \\
+\midrule
+G5: $d_G$ skip $-$ averaged model & \VAL{G5_diff} (\VAL{G5_diff_pct}\%)
+  & [\VAL{G5_lo95} (\VAL{G5_lo95_pct}\%), \VAL{G5_hi95} (\VAL{G5_hi95_pct}\%)]
+  & [\VAL{G5_lo975} (\VAL{G5_lo975_pct}\%), \VAL{G5_hi975} (\VAL{G5_hi975_pct}\%)]
+  & \VAL{G5_p} & \VAL{G5_perm_p} & \VAL{G5_cov} [\VAL{G5_cov_lo}, \VAL{G5_cov_hi}] & \VAL{G5_verdict} \\
+G6: $d_G$ skip $-$ random skip & \VAL{G6_diff} (\VAL{G6_diff_pct}\%)
+  & [\VAL{G6_lo95} (\VAL{G6_lo95_pct}\%), \VAL{G6_hi95} (\VAL{G6_hi95_pct}\%)]
+  & [\VAL{G6_lo975} (\VAL{G6_lo975_pct}\%), \VAL{G6_hi975} (\VAL{G6_hi975_pct}\%)]
+  & \VAL{G6_p} & \VAL{G6_perm_p} & \VAL{G6_cov} [\VAL{G6_cov_lo}, \VAL{G6_cov_hi}] & \VAL{G6_verdict} \\
+\midrule
+$d_G$ skip $-$ DIAMOND & \VAL{dGvD_diff} (\VAL{dGvD_diff_pct}\%) & [\VAL{dGvD_lo}, \VAL{dGvD_hi}] & -- & -- & -- & -- & report-only \\
+Random skip $-$ averaged model & \VAL{RvA_diff} (\VAL{RvA_diff_pct}\%) & [\VAL{RvA_lo}, \VAL{RvA_hi}] & -- & -- & -- & -- & report-only \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+%% ---- S2: design paragraph. Replaces main.tex lines 357-358 (from "\textbf{Skip repair with $d_G$ (running).}" to
+%% "the 7-run random skip needs a larger gain."). The outcome's AGENT paragraph follows it. ----
+\textbf{Skip repair with $d_G$.} The arms are the $d_G$ skip (2.0$\times$ denoiser calls), the averaged model without
+skipping (1.0$\times$) and a random skip of the same size (1.0$\times$). The test set is every run that started before a cut
+date fixed in advance: 10, 10 and 7 runs, of which \VAL{n_dG}, \VAL{n_avg} and \VAL{n_rand} ended with a final score. Each run is
+scored by its mean return over 100 test episodes, and every difference is also given as a percentage of the reproduced DIAMOND
+mean (\VAL{ref_mean} points). At 10 v 10 the test has 80\% power for a gain of about 13--22\% of that mean; the 7-run random
+skip needs a gain of about 1.67 standard deviations.
+
+%% ---- S3: report-only lines. Goes after S1 (the table), before main.tex line 361 ("Krull: 5 runs per arm ..."). ----
+The report-only checks in \cref{tab:agent-qbert} give an exact permutation one-sided $p$ of \VAL{G5_perm_p} for G5 and
+\VAL{G6_perm_p} for G6, and differences adjusted for each run's number of resumes from checkpoint of \VAL{G5_cov}
+[\VAL{G5_cov_lo}, \VAL{G5_cov_hi}] and \VAL{G6_cov} [\VAL{G6_cov_lo}, \VAL{G6_cov_hi}] points.
+% KEEP ONE (rule: fill_from_result.md step 5)
+Both checks lead to the same decisions as the Welch tests.
+For G5, they differ from the Welch decision, so that decision rests on the pre-registered Welch test alone. % write G6, or G5 and G6, if that is the gate that differs
+% end KEEP ONE
+Against reproduced DIAMOND (1.0$\times$), the $d_G$ skip differs by \VAL{dGvD_diff} points (\VAL{dGvD_diff_pct}\%), Welch 95\%
+interval [\VAL{dGvD_lo}, \VAL{dGvD_hi}] (report-only).
+\pending{human-normalised score, interquartile mean and learning curves for the three Qbert arms (gate\_a4.py does not print them).}
+
+%% ---- S4: E4 sentence. Goes in \section{Discussion} right after main.tex line 372 ("... three games do not show that the
+%% gain tracks localisation."). Sources: tab:offline (reductions); saver_atari/RESULT_a14_krull.md line 9, A13 columns
+%% (share of steps with a reward event). Exploratory, descriptive, three games. ----
+Nor does the reduction follow the share of steps that carry a reward event: Qbert has the fewest such steps (9.6\%) and the
+largest reduction ($-50.9\%$), Boxing has 17.6\% and $-25.3\%$, and Krull has the most (48.5\%) with $-28.5\%$ (descriptive
+only).
+
+%% ---- X: optional sentences. Add one only when its condition holds, right after the outcome's AGENT paragraph. ----
+% X-harm, if a gate's 95% interval lies entirely below 0 (written for G5; for G6 write "the random skip"):
+The $d_G$ skip scored lower than the averaged model, with a 95\% interval entirely below 0; the pre-registered test was
+one-sided for a gain, so we report this direction as exploratory.
+% X-near-1, if the gate tested at the first Holm step has 0.0125 < p <= 0.025 (written for G5; swap names for G6):
+For G5, the one-sided $p$ of \VAL{G5_p} is below 0.025 but above the 0.0125 required at the first Holm step, so its 97.5\%
+interval includes 0 and the gain is not shown after correction for two tests.
+% X-near-2, if the second gate has p <= 0.025 but the first Holm step failed (written for G6; swap names for G5):
+For G6, the one-sided $p$ of \VAL{G6_p} is below 0.025, but Holm testing stops when the first step fails, so the gain is not
+shown.
+% X-few, if a verdict reads "not shown (too few final scores, A3.5/A4.20)" (8 for G5 arms, 6 for the random skip):
+G6 is not shown because fewer than 6 of the 7 random-skip runs ended with a final score, the minimum fixed before the read.
+% X-expl, if G6 reads "exploratory: shown at one-sided 0.0125" or "exploratory: not shown" (G5 left the Holm family):
+G5 left the Holm family because fewer than 8 runs of an arm ended with a final score; G6 was then read alone at one-sided
+0.0125, as fixed before the read, and is exploratory (\VAL{G6_verdict}).
+
+
+% #####################################################################################################################
+% O1: G5 AND G6 PASS (Holm). Method claim on Qbert; Krull is its pending replication.
+% #####################################################################################################################
+
+%% ---- O1-ABSTRACT: replaces main.tex lines 82-83 (the \pending after "... on all three games."). Lines 71-81 stay. ----
+In a pre-registered, blinded test on Qbert with \VAL{n_dG}, \VAL{n_avg} and \VAL{n_rand} runs, the skip raised the mean game
+score by \VAL{G5_diff} points over the averaged model and by \VAL{G6_diff} points over a random skip of the same size
+(\VAL{G5_diff_pct}\% and \VAL{G6_diff_pct}\% of the DIAMOND mean; both one-sided Welch tests passed with Holm correction), at
+2.0$\times$ the denoiser calls of either control. Krull, the pre-registered replication game, is still running. These results
+suggest that a world model's disagreement with its own weight average can tell an agent which imagined steps not to learn from.
+
+%% ---- O1-CONTRIB: replaces main.tex lines 117-118 (item (5) and the \pending). Items (1)-(4) stay. ----
+(5) A pre-registered, blinded agent-score test on Qbert in which skipping the steps flagged by $d_G$ raised the game score over
+the averaged model by \VAL{G5_diff} points and over a random skip of the same size by \VAL{G6_diff} points (\VAL{G5_diff_pct}\%
+and \VAL{G6_diff_pct}\% of the DIAMOND mean; one-sided Welch tests with Holm correction), at 2.0$\times$ the denoiser calls of
+both controls (\cref{sec:agent}). Krull is the pre-registered replication; four rule-chosen games and two equal-compute
+controls are report-only.
+\pending{Krull K5/K6 read, about 18 Dec.}
+
+%% ---- O1-AGENT: goes after S2, followed by S1 and S3. ----
+Both deciding tests passed (\cref{tab:agent-qbert}). The $d_G$ skip scored \VAL{dG_mean} points, against \VAL{avg_mean} for
+the averaged model and \VAL{rand_mean} for the random skip. Its gain over the averaged model is \VAL{G5_diff} points
+(\VAL{G5_diff_pct}\%), Welch 95\% interval [\VAL{G5_lo95}, \VAL{G5_hi95}] (G5, Holm step~\VAL{G5_step}); its gain over the
+random skip is \VAL{G6_diff} points (\VAL{G6_diff_pct}\%), 95\% interval [\VAL{G6_lo95}, \VAL{G6_hi95}] (G6, Holm
+step~\VAL{G6_step}). The first Holm step is decided by the 97.5\% interval, given in the table. The $d_G$ skip uses
+2.0$\times$ the denoiser calls of both controls, and both gains hold for Qbert only. Krull, the pre-registered
+replication (K5, K6), has 80\% power at 5 v 5 only for gains of about 20--23\% and is read when its last run ends.
+\pending{K5/K6 read, about 18 Dec.}
+
+%% ---- O1-DISC: replaces main.tex lines 375-376 (the \pending). Lines 370-374 and S4 stay before it. ----
+On Qbert, the skip that lowered critic-target error offline also raised the agent score over both controls; whether the score
+gain comes through the lower target error is not tested directly. The random-skip arm separates two things the skip does:
+it removes 31\% of the learning targets, and it chooses which ones. Random skipping changed the score by \VAL{RvA_diff} points
+(\VAL{RvA_diff_pct}\%) relative to the averaged model, Welch 95\% interval [\VAL{RvA_lo}, \VAL{RvA_hi}] (report-only).
+% KEEP ONE (RvA interval includes 0 or lies below 0 / lies above 0)
+As removing a random 31\% did not show a gain, the gain appears to come from the steps the check selects.
+As removing a random 31\% also raised the score, part of the gain may come from removing learning targets, and only the margin over random skipping (G6) can be credited to the check.
+% end KEEP ONE
+Weight averaging alone changed the score by \VAL{E1_diff} points (\VAL{E1_diff_pct}\%) relative to reproduced DIAMOND, Welch
+95\% interval [\VAL{E1_lo}, \VAL{E1_hi}] (exploratory), although offline it lowers the imagined-return error by 24.0\%
+[$-36.9$, $-10.2$] on Qbert development windows. % source: saver_atari/RESULT_a15.md line 44; add to the appendix
+% KEEP ONE (E1 interval above 0 / includes 0 / below 0)
+Averaging alone raised the score, which suggests that lower imagination error can buy score on Qbert.
+A score gain from averaging alone is not shown, although averaging lowers the imagination error.
+Averaging alone lowered the score although it lowers the imagination error, which suggests that the mean imagination error is a weak guide to agent score.
+% end KEEP ONE
+The cost is 2.0$\times$ the denoiser calls during agent training and none when the agent plays. Two report-only controls ask
+whether the same compute spent differently gives a similar gain: DIAMOND with more imagination (1.9$\times$) and with 6
+denoising steps (2.0$\times$). The skip has the form of the masks of \citet{pan2020m2ac} and \citet{ikram2026lpdreamer}, which
+take their signal from an ensemble or a learned prior; on Qbert, the disagreement of one world model with its own weight
+average was enough to raise the score.
+\pending{G7 (more imagination) read about 18--20 Dec; G8 (6 steps) with the G2/G3 read, about 3--5 Jan.}
+
+%% ---- O1-CONCL: replaces main.tex lines 381-384 (whole conclusion text and its \pending). ----
+Averaging a diffusion world model's own recent checkpoints gives it a second copy against which each imagined step can be
+checked. Scored by the agent's critic, the gap between the two copies located imagined steps with wrong learning targets on
+fresh windows of three Atari games, and on Qbert, leaving the flagged steps out of the actor-critic update raised the agent's
+score in a pre-registered, blinded test, at twice the denoiser calls of its controls. The score result covers one game until
+the Krull replication is read. Next, we will test whether the check keeps its value at a lower cost and in latent world
+models, and extend the agent tests to more games chosen by a fixed rule.
+
+
+% #####################################################################################################################
+% O4: ONE OF G5, G6 PASSES. No method claim (A4.11.5); a study of which part of the skip moves the score.
+% O4a = G5 PASS, G6 not shown. O4b = G6 PASS, G5 not shown. Keep the matching variant in every block.
+% #####################################################################################################################
+
+%% ---- O4-ABSTRACT: replaces main.tex lines 82-83. Lines 71-81 stay. ----
+% KEEP ONE (O4a / O4b)
+In a pre-registered, blinded test on Qbert with \VAL{n_dG}, \VAL{n_avg} and \VAL{n_rand} runs, the skip scored \VAL{G5_diff}
+points above the averaged model (\VAL{G5_diff_pct}\% of the DIAMOND mean; one-sided Welch test passed with Holm correction),
+while a gain over a random skip of the same size was not shown (95\% interval [\VAL{G6_lo95}, \VAL{G6_hi95}] points); the skip
+uses 2.0$\times$ the denoiser calls of either control. The test therefore cannot tell whether the gain comes from the steps
+the check selects or from removing learning targets at all, and we use exploratory checks fixed before the read to separate
+the two.
+In a pre-registered, blinded test on Qbert with \VAL{n_dG}, \VAL{n_avg} and \VAL{n_rand} runs, the skip scored \VAL{G6_diff}
+points above a random skip of the same size (\VAL{G6_diff_pct}\% of the DIAMOND mean; one-sided Welch test passed with Holm
+correction), while a gain over the averaged model without skipping was not shown (95\% interval [\VAL{G5_lo95},
+\VAL{G5_hi95}] points); the skip uses 2.0$\times$ the denoiser calls of either control. Skipping the flagged steps thus scored
+above skipping at random, but skipping has not shown a gain over keeping every step, and we use exploratory checks fixed
+before the read to examine why.
+% end KEEP ONE
+A second game, Krull, is still running. These results indicate that a repair guided by an offline error measure needs agent
+tests against two controls, one that keeps every step and one that removes the same share at random.
+
+%% ---- O4-CONTRIB: replaces main.tex lines 117-118. Items (1)-(4) stay. ----
+(5) A pre-registered, blinded agent-score test on Qbert that separates two parts of the skip.
+% KEEP ONE (O4a / O4b)
+The $d_G$ skip scored \VAL{G5_diff} points (\VAL{G5_diff_pct}\% of the DIAMOND mean) above the averaged model (G5 passed),
+while a gain over a random skip of the same size was not shown (G6).
+The $d_G$ skip scored \VAL{G6_diff} points (\VAL{G6_diff_pct}\% of the DIAMOND mean) above a random skip of the same size (G6
+passed), while a gain over the averaged model was not shown (G5).
+% end KEEP ONE
+The skip uses 2.0$\times$ the denoiser calls of both controls (\cref{sec:agent}).
+(6) Exploratory checks, fixed before the read, of which part of the skip moves the score: weight averaging, removing learning
+targets, or choosing them (\cref{sec:discussion}).
+
+%% ---- O4-AGENT: goes after S2, followed by S1 and S3. ----
+One of the two deciding tests passed (\cref{tab:agent-qbert}). The $d_G$ skip scored \VAL{dG_mean} points, against
+\VAL{avg_mean} for the averaged model and \VAL{rand_mean} for the random skip.
+% KEEP ONE (O4a / O4b)
+Its gain over the averaged model is \VAL{G5_diff} points (\VAL{G5_diff_pct}\%), Welch 95\% interval [\VAL{G5_lo95},
+\VAL{G5_hi95}] (G5, passed at Holm step~\VAL{G5_step}; the 97.5\% interval in the table decides the first step). Its
+difference from the random skip is \VAL{G6_diff} points (\VAL{G6_diff_pct}\%), 95\% interval [\VAL{G6_lo95}, \VAL{G6_hi95}]; a
+gain over random skipping is not shown (G6). The interval makes a gain over the random skip larger than
+\VAL{G6_hi95_pct}\% of the DIAMOND mean unlikely; smaller gains are not excluded.
+Its gain over the random skip is \VAL{G6_diff} points (\VAL{G6_diff_pct}\%), Welch 95\% interval [\VAL{G6_lo95},
+\VAL{G6_hi95}] (G6, passed at Holm step~\VAL{G6_step}; the 97.5\% interval in the table decides the first step). Its
+difference from the averaged model is \VAL{G5_diff} points (\VAL{G5_diff_pct}\%), 95\% interval [\VAL{G5_lo95}, \VAL{G5_hi95}];
+a gain over the averaged model is not shown (G5). The interval makes a gain over the averaged model larger than
+\VAL{G5_hi95_pct}\% of the DIAMOND mean unlikely; smaller gains are not excluded.
+% end KEEP ONE
+The $d_G$ skip uses 2.0$\times$ the denoiser calls of both controls. With one of two deciding tests passed, the pre-registered
+rule allows no method claim, and we read the two tests together as evidence on which part of the skip moves the score
+(\cref{sec:discussion}). Krull (K5, K6; 5 runs per arm) was pre-registered as the replication of a passed pair; without one, it
+gives a second estimate of each difference and cannot support a method claim on its own.
+\pending{K5/K6 read, about 18 Dec.}
+
+%% ---- O4-DISC: replaces main.tex lines 375-376. Lines 370-374 and S4 stay before it. ----
+% KEEP ONE (O4a / O4b)
+The skip raised the score over the averaged model (G5), but a gain over random skipping was not shown (G6), so the test does
+not tell whether the gain comes from the steps the check selects or from removing 31\% of the learning targets at all.
+Skipping the flagged steps scored above skipping at random (G6), but a gain over keeping every step was not shown (G5). Offline,
+the flagged steps carry about 55\% of the learning signal (\cref{sec:offline}), so the skip also removes much of what the agent
+learns from, and this loss may offset the gain from cleaner targets.
+% end KEEP ONE
+Random skipping changed the score by \VAL{RvA_diff} points (\VAL{RvA_diff_pct}\%) relative to the averaged model, Welch 95\%
+interval [\VAL{RvA_lo}, \VAL{RvA_hi}] (report-only).
+% KEEP ONE (RvA interval above 0 / includes 0 / below 0)
+Removing a random 31\% also raised the score, which suggests that removing learning targets accounts for at least part of the gain.
+A change from random removal is not shown either, so this test cannot separate the two parts; the 7-run random arm detects only gains of about 1.67 standard deviations.
+Random skipping lowered the score, which suggests that removing 31\% of the targets costs score and that the check's choice of steps reduces this cost.
+% end KEEP ONE
+Weight averaging alone changed the score by \VAL{E1_diff} points (\VAL{E1_diff_pct}\%) relative to reproduced DIAMOND, Welch
+95\% interval [\VAL{E1_lo}, \VAL{E1_hi}] (exploratory), although offline it lowers the imagined-return error by 24.0\%
+[$-36.9$, $-10.2$] on Qbert development windows. % source: saver_atari/RESULT_a15.md line 44; add to the appendix
+% KEEP ONE (E1 interval above 0 / includes 0 / below 0)
+Averaging alone raised the score, which suggests that lower imagination error can buy score on Qbert.
+A score gain from averaging alone is not shown, although averaging lowers the imagination error.
+Averaging alone lowered the score although it lowers the imagination error, which suggests that the mean imagination error is a weak guide to agent score.
+% end KEEP ONE
+\pending{G7 (more imagination, 1.9$\times$) read about 18--20 Dec; G8 (6 steps, 2.0$\times$) with the G2/G3 read, about 3--5 Jan.}
+
+%% ---- O4-CONCL: replaces main.tex lines 381-384. ----
+Averaging a diffusion world model's own recent checkpoints gives it a second copy, and the return gap between the two copies,
+scored by the agent's critic, locates imagined steps with wrong learning targets on three Atari games without labels or extra
+networks.
+% KEEP ONE (O4a / O4b)
+In the agent, leaving the flagged steps out raised the Qbert score over the averaged model, but a gain over leaving out the
+same share at random was not shown, so the gain cannot yet be credited to the check.
+In the agent, leaving out the flagged steps scored above leaving out the same share at random, but skipping did not show a
+gain over keeping every step.
+% end KEEP ONE
+The skip costs twice the denoiser calls of either control. For model-based RL, the lesson is that an offline error measure
+needs an agent test that also charges for the learning targets a repair removes. Next, we will test repairs that keep the
+flagged steps with a lower weight, and Krull will show whether the Qbert pattern holds on a second game.
+
+
+% #####################################################################################################################
+% O5: NEITHER G5 NOR G6 PASSES (also when G6 is only "exploratory: shown"; add X-expl). No method claim; honest study.
+% #####################################################################################################################
+
+%% ---- O5-ABSTRACT: replaces main.tex lines 82-83. Lines 71-81 stay. ----
+In a pre-registered, blinded test on Qbert with \VAL{n_dG}, \VAL{n_avg} and \VAL{n_rand} runs, a score gain from the skip was
+not shown over the averaged model (\VAL{G5_diff} points, 95\% interval [\VAL{G5_lo95}, \VAL{G5_hi95}]) or over a random skip of
+the same size (\VAL{G6_diff} points, [\VAL{G6_lo95}, \VAL{G6_hi95}]), at 2.0$\times$ the denoiser calls of either control; gains
+above \VAL{G5_hi95_pct}\% and \VAL{G6_hi95_pct}\% of the DIAMOND mean are unlikely. On Qbert, a large offline reduction in
+target error thus did not come with a score gain that this test could show, and we report exploratory checks, fixed before
+the read, of why. A second game, Krull, is still running.
+
+%% ---- O5-CONTRIB: replaces main.tex lines 117-118. Items (1)-(4) stay. ----
+(5) A pre-registered, blinded agent-score test on Qbert in which a score gain from the $d_G$ skip was not shown, either over
+the averaged model or over a random skip of the same size, at 2.0$\times$ the denoiser calls of both controls; the 95\%
+intervals make gains above \VAL{G5_hi95_pct}\% and \VAL{G6_hi95_pct}\% of the DIAMOND mean unlikely (\cref{sec:agent}).
+(6) Exploratory checks, fixed before the read, of why the offline error reduction did not come with a shown score gain
+(\cref{sec:discussion}).
+
+%% ---- O5-AGENT: goes after S2, followed by S1 and S3. Add X-near-1/X-near-2 if a 95% interval excludes 0. ----
+Neither deciding test passed (\cref{tab:agent-qbert}). The $d_G$ skip scored \VAL{dG_mean} points, against \VAL{avg_mean} for
+the averaged model and \VAL{rand_mean} for the random skip. The difference from the averaged model is \VAL{G5_diff} points
+(\VAL{G5_diff_pct}\%), Welch 95\% interval [\VAL{G5_lo95}, \VAL{G5_hi95}] (G5); the difference from the random skip is
+\VAL{G6_diff} points (\VAL{G6_diff_pct}\%), 95\% interval [\VAL{G6_lo95}, \VAL{G6_hi95}] (G6). Neither gain is shown on Qbert,
+at 2.0$\times$ the denoiser calls of both controls. The intervals still allow gains of up to \VAL{G5_hi95_pct}\% over the
+averaged model and \VAL{G6_hi95_pct}\% over the random skip, as shares of the DIAMOND mean; larger gains are unlikely at the
+95\% level. Krull (K5, K6; 5 runs per arm) was pre-registered as the replication of a Qbert pass; it now gives a second
+estimate of each difference and cannot support a method claim on its own.
+\pending{K5/K6 read, about 18 Dec.}
+
+%% ---- O5-DISC: replaces main.tex lines 375-376. Lines 370-374 and S4 stay before it. ----
+Offline, the skip lowered the critic-target error on Qbert by 50.9\%, yet a score gain was not shown. Two exploratory checks
+fixed before the read bear on this gap. The two skip arms differ by \VAL{G6_diff} points, and random skipping differs from the
+averaged model by \VAL{RvA_diff} points (\VAL{RvA_diff_pct}\%), Welch 95\% interval [\VAL{RvA_lo}, \VAL{RvA_hi}] (report-only).
+% KEEP ONE (RvA interval below 0 / otherwise)
+Random skipping lowered the score, which suggests that removing 31\% of the learning targets offsets the gain from cleaner ones.
+A change from removing data is not shown either, so this test cannot separate the effect of cleaner targets from the loss of the removed ones.
+% end KEEP ONE
+Weight averaging alone changed the score by \VAL{E1_diff} points (\VAL{E1_diff_pct}\%) relative to reproduced DIAMOND, Welch
+95\% interval [\VAL{E1_lo}, \VAL{E1_hi}] (exploratory), although offline it lowers the imagined-return error by 24.0\%
+[$-36.9$, $-10.2$] on Qbert development windows. % source: saver_atari/RESULT_a15.md line 44; add to the appendix
+% KEEP ONE (E1 interval above 0 / includes 0 / below 0)
+Averaging alone raised the score, which suggests that lower imagination error can buy score on Qbert and points to the loss of learning targets as one reason the skip did not show a gain.
+A score gain from averaging alone is not shown either, which suggests that on Qbert the imagination error we measure may not be what limits the score at this sample size.
+Averaging alone lowered the score although it lowers the imagination error, which suggests that the mean imagination error is a weak guide to agent score.
+% end KEEP ONE
+Differences between the offline test and training may also explain the gap; we have not tested them. The offline error was
+measured with fixed epoch-1000 agents, whereas during training the critic changes and $d_G$ depends on it. The skip removes
+31\% of the targets in each batch, which carry about 55\% of the learning signal, and the offline metric does not charge for
+this loss. The test itself detects only gains of about 13--22\% at 10 v 10. A lower model error need not give a higher score.
+\pending{cite the objective-mismatch paper only after paper-lookup verification (DECISION\_TREE.md section 3); otherwise delete the previous sentence.}
+
+%% ---- O5-CONCL: replaces main.tex lines 381-384. ----
+Averaging a diffusion world model's own recent checkpoints gives it a second copy, and the return gap between the two copies,
+scored by the agent's critic, locates imagined steps with wrong learning targets on three Atari games without labels or extra
+networks. On Qbert, leaving these steps out of the actor-critic update did not give a score gain that a pre-registered test of
+\VAL{n_dG}, \VAL{n_avg} and \VAL{n_rand} runs could show, at twice the denoiser calls. This result suggests that an offline
+reduction in imagination error is not enough evidence for a score gain, and that a repair should be judged in the agent with
+the learning targets it removes counted as a cost. Next, we will test repairs that keep the flagged steps with a lower weight,
+as \citet{wen2026lucidwm} do with a learned trust signal, and checks computed during training instead of with fixed agents.

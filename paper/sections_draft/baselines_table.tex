@@ -1,0 +1,122 @@
+% baselines_table.tex: table of every agent-training arm (written 6 Dec 2026). \input it in the Agent-Score Tests section and
+% refer to it there (Table~\ref{tab:baselines}); method.tex already refers to it.
+% Sources (paths under diamond_repro_20261019/): arms, labels, compute: saver_atari/PLAN_AGENT.md A2 (:38-47), A3.2 (:68-79),
+% A3.7 (:108-118), A4.1 (:180-186), A4.7.1 (:216-219), A4.10.1 (:262), A4.15.1 (:337), A4.17.1 (:364), A4.18 (:376-384),
+% A4.19 (:386-412); checked table "4.6 All baselines and controls" in share_code_20261129/project_report.pdf p. 4 (status 29 Nov;
+% that section is missing from project_report.tex). Status 6 Dec: docs/queue.txt and docs/workers/*.cur (6 Dec), docs/RUNS.md:367
+% (cut, started set), :384 (never-trained folders moved aside 4 Dec), :398 (G5/G6 read waits for labels 112 and 114).
+% Started set: docs/a4_started_set.txt. No score of a blinded label is read or shown here.
+\begin{table*}[t]
+\caption{Every agent-training arm: training runs per game, compute, what the arm rules out (or its role) with its
+pre-registered test, and its status on 6 Dec 2026. Compute is denoiser calls per imagined frame relative to DIAMOND's 3
+($1.0\times$). Run labels are in brackets; each run draws an unlogged random seed, so a label names a run and does not pair
+it with the same label in another arm. G5 and G6 (Qbert) and K5 and K6 (Krull) are one-sided Welch tests at 0.025 with
+Holm correction; every other comparison is report-only. Blinded scores are read once, when all started runs of a test are
+over.}
+\label{tab:baselines}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{3.2cm}p{2.6cm}p{1.5cm}p{4.3cm}p{4.3cm}@{}}
+\toprule
+Arm [run labels] & Runs per game & Compute & What it rules out or its role (test) & Status, 6 Dec 2026 \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Skip repair and its controls: the only route to a method claim}} \\
+$d_G$ skip, our method [Qbert 100--104, 110--114; Krull 100--104; new games 100--102]
+  & Qbert 10; Krull 5; Amidar, BattleZone, Frostbite, KungFuMaster 3 each
+  & $2.0\times$
+  & Method arm (G5, G6; replication K5, K6)
+  & Qbert: all but labels 112 and 114 over; one read when both end (pending). Krull: training and queued. New games:
+    queued \\
+Averaged model $W$ [Qbert 30--39; Krull 30--34; new games 30--32]
+  & Qbert 10; Krull 5; 3 per new game
+  & $1.0\times$
+  & That weight averaging alone explains the gain (G5, K5; per-game estimate on the new games)
+  & Qbert: over, blinded. Krull: training and queued. New games: queued \\
+Random skip [Qbert 105--109, 120, 121; Krull 105--109]
+  & Qbert 7; Krull 5
+  & $1.0\times$
+  & That removing 31\% of the targets, without choosing them, explains the gain (G6, K6)
+  & Qbert: over, blinded. Krull: training and queued \\
+Planned Qbert runs of these three arms [$d_G$ 115--119; $W$ 130--134; random 122--124]
+  & 13 runs in total
+  & as above
+  & None
+  & Not run: not started by the 1 Dec 2026 cut, fixed in advance; the started set was frozen at 10, 10 and 7 on 29 Nov \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Compute and reference controls}} \\
+DIAMOND, reproduced with the official code
+  & 5 per game: Boxing, Qbert, Krull
+  & $1.0\times$
+  & Plain starting point; reference for every game, not a gate
+  & Done (\cref{tab:repro}) \\
+DIAMOND with 6 denoising steps [Qbert 20--29]
+  & Qbert 10
+  & $2.0\times$
+  & That the same compute spent on more denoising steps does as well (G8 against $d_G$ skip; G2 against SAVER)
+  & 7 over, 3 queued (27--29); read with G2 and G3 \\
+DIAMOND with more imagination [Qbert 80--84]
+  & Qbert 5
+  & $1.9\times$ (760 instead of 400 updates per epoch)
+  & That the same compute spent on more imagined data and more updates does as well (G7)
+  & Labels 81--84 queued between Krull runs; label 80 (pending) \\
+DIAMOND drift check [Qbert 90--94]
+  & Qbert 5
+  & $1.0\times$
+  & That plain DIAMOND scores on our cluster shifted since the October reproduction
+  & Queued; last start 3 Jan 2027, cut 10 Jan 2027 \\
+DIAMOND, reproduced on CrazyClimber and Assault
+  & 5 per game
+  & $1.0\times$
+  & Reference for two more games
+  & Queued last; may not end before submission \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Regeneration repair: report-only, since G1 was not shown}} \\
+SAVER [Qbert 0--9]
+  & Qbert 10
+  & ${\approx}1.94\times$
+  & First repair. G1 (labels 0--4 against reproduced DIAMOND): not shown (\cref{app:g1}); G2, G3, G4
+  & Labels 0--4 over, G1 read 9 Nov; label 8 queued; G2, G3, G4 read about 3--5 Jan 2027 (pending) \\
+Random flags [Qbert 10--19]
+  & Qbert 10
+  & ${\approx}1.94\times$
+  & That regenerating random frames does as well as flagged ones (G3)
+  & 7 over, 3 queued (16, 18, 19) \\
+Truncate, rival [Qbert 40--44]
+  & Qbert 5
+  & $1.0\times$
+  & Stopping the $\lambda$-return at the first flagged frame instead of regenerating it (estimate against SAVER)
+  & Queued after the Qbert 0--29 runs; last start 3 Jan 2027 \\
+Trust-weighted return, rival [Qbert 50--54]
+  & Qbert 5
+  & $1.0\times$
+  & Down-weighting doubtful frames inside the $\lambda$-return, the form of \citet{wen2026lucidwm} with our signal
+    (estimate against SAVER)
+  & Queued with Truncate \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Withdrawn or not run}} \\
+SAVER with the reward-model flag [Qbert 60--64]
+  & 5 planned
+  & ${\approx}1.9\times$
+  & None
+  & Withdrawn 29 Nov before any run: a variant of the regeneration repair, which became report-only when G1 was not
+    shown \\
+Retry, two regeneration tries [Qbert 70--74]
+  & 5 planned
+  & ${\approx}2.9\times$
+  & None
+  & Withdrawn 29 Nov before any run, for the same reason \\
+SAVER arms on a second game (CrazyClimber first)
+  & 5 per arm planned
+  & ${\approx}1.94\times$
+  & None
+  & Not run: G1 was not shown, and the pre-registered rules then allow no new SAVER arms \\
+Planning at play time with the frozen world model (no training)
+  & 5 reproduced Qbert agents, 20 episodes per arm
+  & 270 to 540 calls per real step
+  & Exploratory pilot
+  & Stopped 1 Dec by its pre-set rules (\cref{app:ideap}) \\
+\bottomrule
+\end{tabular}
+\end{table*}
+\pending{Table~\ref{tab:baselines}: update every status cell after the G5/G6 read (about 7--10 Dec), the Krull read and the G2--G4 read; status of More-imagination label 80 is not in docs/queue.txt or docs/workers on 6 Dec.}

@@ -420,3 +420,10 @@ A4.20.3 A drop counts only for a started label that is not over and whose docs/R
 gate_a4.py stops otherwise.
 A4.20.4 RESULT_a4.md also prints per-arm mean and SD, the A4.2 report-only lines (dG mask minus reproduced DIAMOND, random mask minus
 Averaged), the commit and the job id. G4 and G8 are read with G2/G3 (A4.16.2), not by gate_a4.py.
+
+## Amendment A4.21 (filed 2026-12-06 evening, commit time in docs/RUNS.md; chief; written while every A4 score is blinded and before the G5/G6 read, which job_read_a4.sh runs when labels 112 and 114 are over) - reading rules the decision tree left open
+A4.21.1 If G5 leaves the Holm family (A4.20.1) and G6 is shown only at the exploratory level, the claim outcome is O5, with one exploratory sentence for G6 (A4.11.3).
+A4.21.2 E1 = Averaged (labels 30-39 of docs/a4_started_set.txt) minus the 5 reproduced DIAMOND runs, Welch 95%, raw points and (%); computed by a separate small job after the read. Labels 130-134 never started and are not used.
+A4.21.3 Under O4 or O5, Krull K5/K6 is reported as a second estimate that cannot support a claim on its own (A4.11.5).
+A4.21.4 E3 wording: "gains larger than X% are unlikely at 95%; smaller gains are not excluded" (A4.11.4: a gate that is not shown is never read as a small effect).
+A4.21.5 The paper text for each outcome (O1, O4, O5) is fixed before the read in paper/sections_draft/results_templates.tex and fill_from_result.md, committed with this amendment.

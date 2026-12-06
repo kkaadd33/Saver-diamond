@@ -1,0 +1,263 @@
+% appendix.tex: draft appendix sections (written 6 Dec 2026), to be \input after \appendix in main.tex.
+% Paths in comments are under /nfs-stor/zhiqiang.shen/khaled_work/diamond_repro_20261019/. PA = saver_atari/PLAN_AGENT.md.
+% No score of Qbert labels 5-29, 30-49 or 100-134 (or of any Krull or new-game arm run) appears here.
+
+\section{Planning at Play Time with the Check: a Negative Result}
+\label{app:ideap}
+
+% PA:386-412 (A4.19, filed 29 Nov, commit 36470af per docs/RUNS.md:363); saver_atari/RESULT_ideap_smoke.md:1-14 (read once 1 Dec,
+% job 450552); docs/RUNS.md:378.
+This pilot asked whether the check can raise the score of an agent that is already trained, with no further training. It
+was filed as an exploratory test on 29 Nov 2026, before any of its code ran and while every agent score of the skip method
+was blinded. It had no route to a claim and sits outside the Holm family.
+
+\textbf{Design.} The five reproduced DIAMOND Qbert agents (epoch 1000) play the real game. Once 4 real frames exist, at
+every real step the agent plans with its own frozen world model. A plan fixes the first action, imagines 15 steps with the
+official sampler (3 Euler steps) while the actor samples the later actions, and is scored by the $\lambda$-return at step 0
+from the expected reward and the critic ($\gamma = 0.985$, $\lambda = 0.95$, terminations ignored). There are five arms.
+In N the actor acts as in the official test, with no planning. P makes one plan per first action (6 plans) and takes the
+best. PD also rolls out every plan with the averaged copy $W$ (epochs 950 to 1000) from the same start, actions and noise,
+computes $d_G$ at step 0, drops the 2 of 6 plans with the largest $d_G$ (31\% of 6, rounded) and takes the best of the other
+4. T, the matched twin, makes two rollouts per first action with the current denoiser and independent noise and scores each
+action by their mean, with no check; it costs as much as PD. R is P followed by dropping 2 of the 6 plans at random. The
+smoke test ran 20 episodes per arm, 4 per agent, with the same environment seeds in every arm, so episodes are paired across
+arms, and an episode cap of 27,000 agent steps. Two kill rules were fixed in advance: (a) the mean of P falls more than
+10\% below the mean of N; (b) 100 episodes per agent would cost more than 12 GPU-hours in any arm.
+
+\begin{table}[h]
+\caption{Planning at play time on Qbert (exploratory). Game score in raw points, mean of 20 paired episodes (4 per
+reproduced agent); the change is relative to N, with a paired 95\% cluster-bootstrap interval. The cost column projects
+100 episodes for each of the 5 agents.}
+\label{tab:ideap}
+\centering
+\small
+% saver_atari/RESULT_ideap_smoke.md:6-10 (scores, changes, intervals, cost); calls per real step: PA:401
+\begin{tabular}{lccccc}
+\toprule
+Arm & Denoiser calls per real step & Score & Change vs.\ N, points (\%) & 95\% interval & GPU-hours \\
+\midrule
+N, no planning & 0 & 4312.5 & & & 0.1 \\
+P, plan & 270 & 2182.5 & $-2130.0$ ($-49.4\%$) & [$-3231$, $-1049$] & 18.7 \\
+PD, plan and $d_G$ drop & 540 & 2546.2 & $-1766.3$ ($-41.0\%$) & [$-3036$, $-526$] & 36.7 \\
+T, matched twin, no check & 540 & 2937.5 & $-1375.0$ ($-31.9\%$) & [$-2720$, $-119$] & 25.4 \\
+R, plan and random drop & 270 & 1273.8 & $-3038.7$ ($-70.5\%$) & [$-3778$, $-2082$] & 15.1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Result.} Both kill rules fired, and the pilot stopped after its single read on 1 Dec 2026 (\cref{tab:ideap}). Every
+planning arm scored below the agent that did not plan. Planning without the check cost 49.4\% of the score. With the check
+the loss was 41.0\%, while the matched twin, which spends the same 540 denoiser calls per real step on a second rollout
+without any check, lost 31.9\%. At equal compute, PD minus T is $-391$ points with 95\% interval [$-2179$, $+1020$], so the
+check showed no advantage over averaging two rollouts. PD minus R is $+1273$ [$-176$, $+2614$] and PD minus P is $+364$
+[$-1029$, $+1618$]; both intervals include 0. Each planning arm would also need 15.1 to 36.7 GPU-hours for the full block,
+against 0.1 for N.
+% Contrasts: saver_atari/RESULT_ideap_smoke.md:11; rules: :12.
+
+\textbf{Reading.} One-step look-ahead on imagined returns appears to pick actions that the agent's own policy would not
+pick, and the imagined returns it maximises are unreliable, a form of the optimiser's curse. In this small sample the check
+ranked plans somewhat better than random dropping, which did not make up for the loss that planning itself caused.
+\pending{cite the optimiser's curse (Smith and Winkler, 2006) after checking it with paper-lookup.}
+\pending{how often the 27{,}000-step episode cap bound: A4.19.3 requires it, and RESULT\_ideap\_smoke.md does not report it.}
+
+\section{Withdrawn and Killed Variants}
+\label{app:withdrawn}
+
+\textbf{Agent-training arms.} Two variants of the regeneration repair were withdrawn on 29 Nov 2026, before any of their
+runs started: SAVER with the reward-model flag, which flags the 10 of 32 frames with the highest entropy of the reward head
+(about $1.9\times$), and Retry, which regenerates every flagged frame a second time with new noise and keeps the second try
+when the first stays above the batch's 70th percentile of $z$ and the second has a lower $z$ (about $2.9\times$, since both
+tries are always computed). The regeneration repair had become report-only once G1 was not shown, and the rescue rule that
+would have used the first variant belonged to a decision-tree outcome withdrawn on 27 Nov. The SAVER arms on a second game
+(CrazyClimber first, then Assault, then Krull) never started: the lane rule let the CrazyClimber arms start only if G1
+passed, and the outcome reached for G1 allows no new SAVER arms. On Qbert, the 15, 15 and 10 runs planned for the skip test became 10, 10 and 7: 13 labels had not started by
+the start cut of 1 Dec 2026, fixed on 16 Nov, and no label was chosen by its score.
+% PA:114-115 (A3.7 rival definitions), :376-384 (A4.18), :290-293 (A4.11.5), :102-107 (A3.6 order), :139 (A3.8 lane rule),
+% :215-224 (A4.7.1, A4.7.3), :353-357 (A4.16.1); docs/RUNS.md:367 (cut executed, 13 labels removed).
+
+\textbf{Withdrawn readings and claims.} Amendment A3 (6 Nov) withdrew two readings of a failed gate in A2, ``the gain comes
+from regeneration'' and ``spending the compute on steps is as good'', and the ``no harm'' reading of the first test; an
+interval that includes 0 means not shown. A4.6$'$ and A4.7 (16 Nov) replaced the planned read of the skip test at 5 runs per
+arm by one read on all started runs, and the 5-run numbers are never computed. A4.11 (27 Nov) withdrew the phrase ``at
+matched compute'': the skip repair costs $2.0\times$ and its controls $1.0\times$, and every result states its compute.
+% PA:66-67 (A3.1), :219-221 (A4.7.2), :290-293 (A4.11.5).
+
+\textbf{Offline repairs killed by their pre-set rules.} Each was tested on finished agents before any agent run of it, with a
+kill rule written before its data existed. Return error is in sign-clipped reward points; changes are relative, with 95\%
+hierarchical bootstrap intervals.
+\begin{itemize}
+\item Repairing the imagined reward (5 Nov): at the 30\% of steps flagged by the reward-head entropy $h$, the sampled reward
+  is replaced by the expected reward scaled by $1 - h/\ln 3$. It passed its development block and failed on fresh data:
+  $-1.6\%$ [$-3.2$, $+2.2$] on Qbert and $+0.7\%$ [$-0.2$, $+1.8$] on Krull against plain DIAMOND.
+  % saver_atari/PLAN.md:212-218 (A11); saver_atari/RESULT_a11.md:8, :17
+\item Cutting the imagined return at flagged steps (5 Nov): killed on the development block at $+3.1\%$ [$-9.8$, $+17.1$]
+  against plain DIAMOND, where at most $-1.0\%$ was required.
+  % saver_atari/RESULT_a12.md:3, :15
+\item Three regeneration variants (8 Nov), Qbert development block, against the averaged model $W$: the medoid of three
+  new-noise samples $+33.0\%$ [$+13.0$, $+60.3$], the lowest-$z$ of the same three $+30.7\%$ [$+12.2$, $+55.7$], and $W$ as
+  the repair at reward-head flags $+11.8\%$ [$+4.7$, $+26.6$]. All three made the error larger than $W$ alone.
+  % saver_atari/RESULT_a15.md:1-4, :19-21
+\item Restart (9 Nov): ending the imagined branch at a flagged step and restarting from a real context was a candidate in
+  the development pick and was not chosen. On the fresh Qbert block it gives $-45.3\%$ [$-59.8$, $-32.1$] in critic-target
+  error against $W$ at a 31\% rate, reported only.
+  % saver_atari/PLAN.md:302-336 (A16 cards 4 and 5); saver_atari/RESULT_a16.md:45
+\end{itemize}
+
+\section{Regeneration Repair: the G1 Test and Offline Results}
+\label{app:g1}
+
+% PA:1-25 (registered 25 Oct, E1); PA:81-86 (A3.3: G1 = E1); saver_atari/RESULT_g1.md:15-37 (job 380451, commit a2bcb47);
+% docs/RUNS.md:190 (read 9 Nov 03:15 GST). saver_atari/gate_g1.py:30-37 (scipy ttest_ind, two-sided p), :40-46 (two-sided permutation).
+G1 was registered on 25 Oct 2026, before any SAVER training run: the Welch 95\% interval of the mean score of SAVER (labels
+0 to 4) minus that of the five reproduced DIAMOND Qbert runs must lie above 0. It was read once, on 9 Nov 2026
+(\cref{tab:g1}). Each score is the mean return over the final 100 test episodes, in raw Qbert points.
+
+\begin{table}[h]
+\caption{G1 on Qbert: final score of each run (raw game points, mean of 100 test episodes). Runs that share a number are
+not paired.}
+\label{tab:g1}
+\centering
+\small
+% saver_atari/RESULT_g1.md:21-32
+\begin{tabular}{lcc}
+\toprule
+Run & SAVER (labels 0--4) & DIAMOND, reproduced \\
+\midrule
+0 & 6046.0 & 4538.5 \\
+1 & 4529.5 & 4935.0 \\
+2 & 4904.2 & 4271.5 \\
+3 & 4533.8 & 4038.5 \\
+4 & 4501.0 & 4055.0 \\
+\midrule
+Mean (SD) & 4902.9 (660.3) & 4367.7 (376.3) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The difference is $+535.2$ points ($+12.3\%$ of the reproduced mean), Welch 95\% interval [$-285.4$, $+1355.8$] (6.4
+degrees of freedom; two-sided $p = 0.164$; exact two-sided permutation $p = 0.143$ over all 252 splits). The interval
+includes 0, so a gain is not shown. Run 0's score was known when G2 and G3 were designed, so the pre-registration also
+reports every SAVER result without run 0: $+249.4$ points ($+5.7\%$), [$-221.7$, $+720.6$] (6.2 degrees of freedom;
+$p = 0.244$; permutation $p = 0.270$ over 126 splits). Under this outcome no new SAVER arm starts, labels 0 to 29 still
+finish, and G2 (against 6 denoising steps), G3 (against random flags) and G4 (against $W$) are report-only.
+\pending{G2, G3, G4 and the rival estimates against SAVER, read when labels 0--29 are over (about 3--5 Jan 2027).}
+% saver_atari/RESULT_g1.md:34-37; PA:156 (A3.9 outcome 5), :290-292 (A4.11.5).
+
+% saver_atari/RESULT_qbert.md:3-6 (job 349566, 5 runs x 200 windows, configs frozen on Boxing, LPIPS), :10 (-22.2%), :14 (AUROC 0.76),
+% :16 (-0.2%), :18-19 (run 4 caveat), :37 (hierarchical [-45.2, +6.6]); Krull: PA:60 (A3.0, 0.536 [0.494, 0.576]).
+\textbf{Offline results.} Frame quality is measured by LPIPS (Learned Perceptual Image Patch Similarity) to the real frame
+over 15-step imagined rollouts, with the configuration frozen on Boxing. On Qbert, the flow-instability check ranks the
+windows with the worst frames above the others better than chance (area under the receiver operating characteristic curve,
+AUROC, 0.76 [0.73, 0.79]), and SAVER lowers LPIPS by 22.2\% against DIAMOND; a hierarchical bootstrap
+over runs and episodes gives the interval [$-45.2$, $+6.6$], which includes 0, and run 4 carries much of the gain.
+Regenerating flagged frames on top of the averaged model changes LPIPS by $-0.2\%$ [$-19.6$, $+13.3$] against the averaged
+model alone. On Krull the check did not find the worst-LPIPS windows (AUROC 0.536 [0.494, 0.576]).
+
+\section{Pre-Registration Record}
+\label{app:prereg}
+
+Every test, arm and read rule was written in a pre-registration document and changed only by dated amendments, each
+written before the scores it governs existed (\cref{tab:amend}). Run labels, commit hashes and run records are in the
+supplementary material. Times are Gulf Standard Time (UTC+4).
+\pending{supplementary material: the pre-registration document, the run records and the gate scripts, with sha256 hashes.}
+
+% Dates and commits: PA headings (:1, :27, :38, :49, :173, :203, :211, :236, :250, :257, :272, :302, :317, :324, :333, :352, :363,
+% :376, :386, :414); docs/RUNS.md:139-140 (A3, commit 548663d), :166 (A2 no hash), :203 (A4 bffeefb), :236 (A4.5 applied), :253
+% (A4.6'+A4.7 b40446b), :332 (A4.8 58375f9), :333 (A4.9 fbcd5d7), :335 (A4.10 073f27b), :337 (A4.11 9f4317f), :339 (A4.13),
+% :341 (A4.12 fe5a1a0), :347 (A4.14 a5a4826), :348-349 (A4.15 46000c9, A4.15.4), :352 (A4.16 181c273), :356 (A4.17 4493f46),
+% :360 (A4.18 f3583e0), :363 (A4.19 36470af). Offline: saver_atari/RESULT_a16.md:3 (A16 5ae6d5b), RESULT_a16n.md:3 (A16n, A16t
+% cb696ae), RESULT_a16k.md:3 (A16k 3216a96). A4.20: no line in docs/RUNS.md.
+\begin{table*}[t]
+\caption{Pre-registration and amendments, one line each. ``Before'' names what did not yet exist when the text was filed.}
+\label{tab:amend}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{1.3cm}p{1.6cm}p{9.0cm}p{4.3cm}@{}}
+\toprule
+Date (2026) & Amendment & What it fixed & Record \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Agent-training tests}} \\
+25 Oct & Original & SAVER agent test on Qbert: 5 runs against the 5 reproduced DIAMOND runs; primary test E1 (later G1) &
+  Before any SAVER run; no hash (git from 6 Nov) \\
+25 Oct & A1 & Speed only: a fixed top 10 of 32 flagged frames per batch, compiled Euler loops & Before any real run \\
+6 Nov & A2 & Random-flags and 6-step DIAMOND arms; gates G1, G2, G3 & After run 0's score, before runs 1--4 reported; text in
+  commit 548663d \\
+6 Nov & A3 & Fixed Qbert design (10 runs per arm), dead-run rule, second-game order, added arms ($W$, more imagination, rivals,
+  drift check) & Filed 19:23, commit 548663d; after run 0's score \\
+9 Nov & A4 & Skip repair with $d_G$ and random skip; G5 and G6 with Holm against $W$ & Before any A4 code or run; commit
+  bffeefb \\
+15 Nov & A4.5 & Queue order only: A4 runs ahead of barely started SAVER-design runs & Applied 18:51; no hash recorded \\
+16 Nov & A4.6$'$, A4.7 & Live $d_G$ form kept; arms enlarged to 15, 15, 10; one read; start cut 1 Dec; blinding of the A4
+  arms & Before any A4 score; commit b40446b \\
+27 Nov & A4.8 & Truncate and trust-weighted rivals earlier in the queue & Before any rival run; commit 58375f9 \\
+27 Nov & A4.9 & Decision tree for every outcome, frozen before the read & Before any blinded read; commit fbcd5d7 \\
+27 Nov & A4.10 & Krull as replication game, 5 runs per arm; tests K5, K6 & Before any Krull run of these arms; commit 073f27b \\
+27 Nov & A4.11 & Fixes from two audits: start order, cut rule, gate-script rules, outcomes O2 and O3 and ``matched compute''
+  withdrawn, Krull rules, label-30 record & All A4, Krull and rival scores blinded; commit 9f4317f \\
+27 Nov & A4.12 & Krull and more imagination ahead of report-only runs; estimate G7 & Blinded; commit fe5a1a0 \\
+27 Nov & A4.13 & Estimate G8: $d_G$ skip against 6 denoising steps & Blinded; entered git with the A4.12 commit \\
+29 Nov & A4.14 & Krull and more imagination ahead of unstarted A4 Qbert runs & Blinded; commit a5a4826 \\
+29 Nov & A4.15 & Four games by an external rule (Atari-10 $\cap$ Atari 100k), 3 $d_G$ runs each; correction A4.15.4 keeps more
+  imagination ahead of them & Before any new-game run; commit 46000c9 \\
+29 Nov & A4.16 & Started set frozen at 10, 10, 7; one read per test & Blinded; commit 181c273 \\
+29 Nov & A4.17 & $W$ runs on the four games (3 each), new-game estimate, start limits & Blinded; commit 4493f46 \\
+29 Nov & A4.18 & SAVER with the reward-model flag and Retry withdrawn; drift check moved ahead & Before any of these runs;
+  commit f3583e0 \\
+29 Nov & A4.19 & Planning-at-play-time pilot, exploratory (\cref{app:ideap}) & Before any pilot code ran; commit 36470af \\
+29 Nov & A4.20 & Minimum final scores for G5 and G6; Holm family rules when a test drops out & Blinded;
+  commit not in the run log (pending) \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Offline tests behind \cref{sec:offline}}} \\
+9 Nov & A16 & Search for a label-free step-level check: 11 signals, 4 rates, 2 repairs on Qbert development data; frozen pick
+  confirmed on a fresh block & Before the analysis and the fresh block; commit 5ae6d5b \\
+16 Nov & A16n, A16t & The live form of $d_G$ (independent noise) scored offline; two mechanism checks & Before the data; commit
+  cb696ae \\
+20 Nov & A16k & The frozen pick on Krull & Before any Krull data of this test; commit 3216a96 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Three events followed the amendments: G1 was read on 9 Nov; the start cut ran at 00:00 on 1 Dec and froze the started set
+at 10, 10 and 7 runs; and the planning pilot was read and stopped on 1 Dec.
+% docs/RUNS.md:190, :367, :378
+
+\subsection{Disclosed Gaps and Deviations}
+\label{app:gaps}
+
+\textbf{Run 0 was known before the SAVER design.} The score of SAVER run 0 was known when A2 and A3 were written, so its
+direction shaped the G2 and G3 design. G1 itself was registered on 25 Oct, before any SAVER run, and every G2 and G3 result
+is also reported without run 0. While A3 was drafted, a review agent's search displayed four lines of interim episode returns
+from one running SAVER run; the agent stopped, did not repeat the values and used them in no finding. Watch jobs read the
+same logs for epoch and NaN lines, and the record does not show what else those lines displayed. From 6 Nov on, the
+pre-registration forbids any tool to print the return lines of a gated run.
+% PA:53-62 (A3.0), :88-90 (A3.4)
+
+\textbf{Krull was chosen after its offline pass.} Krull became the replication game on 27 Nov, after the frozen check had
+passed offline on Krull. Earlier, the second-game order of A3 was written while the failure of the flow-instability check on
+Krull was known.
+% PA:257-259 (A4.10 why), :294-296 (A4.11.6), :60 (A3.0)
+
+\textbf{Blinding gap for label 30.} The single non-finite value in the log of averaged-model run 30 was identified on 20 Nov
+as the end-of-run summary value of the denoising loss in the experiment tracker. The record does not show whether
+neighbouring summary lines, which may include the final score, were displayed, and this cannot be verified now.
+% PA:298-300 (A4.11.7)
+
+\textbf{An AI agent filed the amendments.} An AI agent, a large language model acting under the authors' delegation, drafted
+and filed the amendments from A3 on and the decision tree, ran the jobs and wrote the analysis scripts. An author asked for or
+approved some of them explicitly (A3, A4.10, A4.12, A4.14, A4.15 and A4.19); the others were filed under a standing
+delegation. A3 was filed by a fresh agent instance that had opened no logs.
+% docs/RUNS.md:139 (A3 approved with "go"); PA headings :173, :203, :211, :236, :250, :257, :272, :302, :324, :333, :363, :376, :386
+% ("under Khaled's delegation"; "Khaled go" at :257, :302; "results up to 10 Jan is too late" :324; "a+b" :333; "build the
+% inference-time pilot" :386). Who filed the original text, A1 and A2 is not recorded.
+\pending{authors confirm who filed the original pre-registration, A1 and A2.}
+
+\textbf{Deviations.} The live $d_G$ uses independent noise in the two rollouts where A4 specified shared noise; we found
+this on 16 Nov, while every A4 score was blinded, and kept the live form after scoring it offline ($-48.1\%$ on fresh Qbert
+data against $-50.9\%$ with shared noise). The official code ignores the configured seed, so each run draws an unlogged seed
+and no run can be repeated exactly. The repair checkpoints of SAVER are the two newest kept files, aged 1 and 2 to 6
+epochs, where earlier text said ``saved every 5 epochs''; the method ran as coded. The filing times in the headings of A4.8
+and A4.9 were estimates; the commits put them at 00:26 and 00:31 on 27 Nov, before any start or read they govern. A1 and A2
+have no hash from the time, because version control started on 6 Nov.
+% docs/RUNS.md:243; saver_atari/RESULT_a16n.md:18-19; PA:214 (A4.6'.0), :64 (seeds), :65 (repair checkpoints), :255 (A4.9 note);
+% docs/RUNS.md:140, :166.

@@ -1,0 +1,145 @@
+% method.tex: draft of the Method section (written 6 Dec 2026). Meant to replace \section{Method} of main.tex when merged.
+% Every number has its source in a comment. Paths are under /nfs-stor/zhiqiang.shen/khaled_work/diamond_repro_20261019/.
+% CODE = code_saver2.20261109161851/src (the tree the skip, averaged and random-skip runs use), CFG = code_saver2.20261109161851/config.
+% Needs from the main.tex preamble: amsmath, cleveref, algorithm/algorithmic (loaded by icml2027.sty:121-122), \pending.
+
+\section{Method}
+\label{sec:method}
+
+\textbf{Self-verification: check, flag, repair.} While the world model generates an imagined trajectory, a check scores
+every imagined step without labels, the highest-scoring steps are flagged, and a repair acts on them. Check and repair run
+only when the world model generates. They add no network and no loss, and the world model is trained exactly as in DIAMOND.
+The agent uses the world model only while it learns, so the check runs during agent training; when the agent plays the real
+game it acts with its actor alone, as in DIAMOND, and the check costs nothing there. We study two repairs: skipping the
+flagged step in the agent update, our main method (\cref{alg:dg}), and regenerating the flagged frame (SAVER, at the end of
+this section). \Cref{tab:baselines} lists every arm we train, its compute and what it rules out.
+
+\textbf{Setting.} We build on DIAMOND \citep{alonso2024diamond}, whose denoiser follows EDM \citep{karras2022edm}.
+% CFG/agent/default.yaml:10 (4 conditioning frames); CFG/trainer.yaml:68 (horizon 15), :72 (3 denoising steps), :76 (Euler)
+From 4 real context frames the world model imagines $H=15$ steps, and each frame is drawn with 3 Euler denoising steps. A
+separate reward and termination model gives, for every imagined step, a distribution over the sign-clipped rewards
+$\{-1, 0, +1\}$ and a termination flag.
+% CODE/envs/world_model_env.py:157 (reward sampled in {-1,0,1}); CFG/trainer.yaml:126 (batch 32), :129-130 (5000 / 400 steps),
+% :136-140 (backup_every 15, gamma 0.985, lambda 0.95, value weight 1.0, entropy weight 0.001); 1000 epochs: saver_atari/PLAN_AGENT.md:16
+The actor-critic imagines 32 trajectories in parallel, so each update sees $32 \times 15 = 480$ imagined steps, and it makes
+400 updates per epoch (5000 in the first) over 1000 epochs. Its targets are $\lambda$-returns,
+\begin{equation}
+G_k = r_k + \gamma (1 - d_k) \bigl[ (1 - \lambda) V_{k+1} + \lambda G_{k+1} \bigr],
+\label{eq:lambda}
+\end{equation}
+with $\gamma = 0.985$, $\lambda = 0.95$, imagined reward $r_k$, termination flag $d_k$ and critic value $V_{k+1}$ of the next
+imagined frame; at the horizon, $G_{k+1}$ is replaced by $V_{k+1}$. In DIAMOND, $r_k$ is a reward sampled from the reward
+model.
+
+\textbf{Two copies of one world model.} Let $A$ be the current denoiser. The averaged model $W$ is a recency-weighted average
+of $A$ and the checkpoints that DIAMOND already keeps: one every 5 epochs, the 11 most recent of them, plus the latest
+epoch, so at most 12 files.
+% CFG/trainer.yaml:31-32 (save_agent_every 5, num_to_keep 11); PLAN_AGENT.md:111 (up to 12 files); CODE/trainer.py:337-338 (refresh
+% at each actor-critic phase); CODE/saver_sampler.py:113-126 (current weights count 1; w = 0.8^((now - e)/5); now = newest file + 1)
+At the start of every actor-critic phase, once per epoch, we recompute
+\begin{equation}
+\theta_W = \frac{\theta_A + \sum_j w_j \theta_j}{1 + \sum_j w_j}, \qquad w_j = 0.8^{a_j / 5},
+\label{eq:avg}
+\end{equation}
+where $\theta_j$ are the denoiser weights of kept checkpoint $j$ and $a_j$ is its age in epochs; the current weights enter
+with weight 1. $W$ is never trained, and the training weights do not change. The construction follows iterate and weight
+averaging \citep{polyak1992averaging,izmailov2018swa,moralesbrotons2024ema}. The agent imagines with $W$, and this main
+rollout is the only one the actor-critic learns from.
+
+% PLAN_AGENT.md:180-185 (A4.1 shadow rollout); CODE/envs/world_model_env.py:37-42, 68-69, 81, 95-102 (shadow sampler on the current
+% denoiser, own reward-model state); CODE/coroutines/env_loop.py:23-27, 42-51 (shadow critic state copied from the main one at the
+% start of each trajectory, then fed shadow frames only)
+\textbf{Shadow rollout.} Next to the main rollout, a shadow rollout imagines the same trajectory with $A$. It starts from
+the same context frames, receives the actions that the actor samples on the main rollout, and keeps its own recurrent states
+for the reward model and for the critic; both start from the main rollout's states at the beginning of each trajectory.
+% Deviation: docs/RUNS.md:243 (16 Nov 00:37, toy test job 408401); saver_atari/RESULT_a16n.md:24-28; accepted in PLAN_AGENT.md:214
+% (A4.6'.0) while every A4 score was blinded. CODE/trainer.py:183-184 compiles predict_next_obs (compile_wm: CFG/trainer.yaml:60).
+In the training runs the two rollouts draw independent diffusion noise. Our code restores the random-number state so that
+both rollouts would share the noise, but the main sampler is compiled and the shadow sampler is not, and the compiled
+sampler does not reproduce the restored draws. We found this deviation while every agent score of this method was still
+blinded and kept the live form, which we also scored offline (\cref{sec:offline}). The shadow frames never enter the
+agent's losses.
+
+% CODE/envs/world_model_env.py:98-99 (shadow) and :154-156 (main): expected reward p(+1) - p(-1);
+% CODE/models/actor_critic.py:136-139 (both returns with the main rollout's end/trunc flags, no clipping, each with its own critic values)
+\textbf{Check: the two-copy return gap.} For each rollout $X \in \{A, W\}$ we compute a $\lambda$-return $G^X_k$ with
+\cref{eq:lambda}, the same $\gamma$ and $\lambda$, and the termination and truncation flags of the main rollout, with two
+changes: the reward is the expected reward $\hat r^X_k = p^X_k(+1) - p^X_k(-1)$ of that rollout's reward model, and the
+values are the critic's values on that rollout's own frames. The check is
+\begin{equation}
+d_G(k) = \bigl| G^A_k - G^W_k \bigr| .
+\label{eq:dg}
+\end{equation}
+$d_G$ needs no label and no new network, but it depends on the agent's critic: it compares two copies of the world model as
+the critic scores them.
+
+% CODE/models/actor_critic.py:124 (MASK_RATE 0.31), :134 (n = round(0.31 x 480) = 149), :143 (top-n over the flattened batch),
+% :88-93 (losses; advantage detached; entropy over all steps)
+\textbf{Flag and skip.} In each actor-critic batch, the $n = \mathrm{round}(0.31 \times 480) = 149$ steps with the largest
+$d_G$ are flagged across the whole batch, so one trajectory can lose any number of its steps. With $\mathcal{K}$ the set of
+the 331 kept steps, the actor and critic losses become
+\begin{align}
+\mathcal{L}_{\text{actor}} &= -\frac{1}{|\mathcal{K}|} \sum_{k \in \mathcal{K}} \log \pi(a_k \mid s_k) \,
+  \mathrm{sg}\bigl[G_k - V(s_k)\bigr], \\
+\mathcal{L}_{\text{critic}} &= \frac{1}{|\mathcal{K}|} \sum_{k \in \mathcal{K}} \bigl( V(s_k) - G_k \bigr)^2 ,
+\end{align}
+where $G_k$ is DIAMOND's usual $\lambda$-return on the main rollout and $\mathrm{sg}$ stops the gradient, as in DIAMOND.
+The entropy bonus (weight 0.001) still averages over all 480 steps, and the rest of DIAMOND is unchanged.
+
+% saver_atari/PLAN.md:302-336 (A16 pick rule: 11 signals x 4 rates x 2 cards on Qbert DEV, largest improvement among eligible);
+% saver_atari/RESULT_a16.md:4 (pick committed d8a8e70 before the fresh block existed), :22 (17 eligible cells);
+% PLAN_AGENT.md:201 (A4.4: "Masking rate 31% is the A16 pick; no other rate is run"); 10/32 = 31.25%: PLAN_AGENT.md:30 (A1)
+\textbf{Choice of the 31\% rate.} We chose the rate once, on a Qbert development block of offline data, among 2, 5, 10 and
+31\%, jointly with the signal (11 label-free candidates) and the way of acting on the flags (skip the step, or end the
+branch and restart from a real context); the rule took the eligible combination with the largest error reduction
+(\cref{sec:offline}). The 31\% rate also equals the budget of the regeneration repair (10 of 32 frames). It was frozen before
+the fresh offline data were generated and before any agent run of this method, and no other rate runs in agent training.
+\Cref{fig:rates} reports the other rates offline.
+
+% A4.1 (PLAN_AGENT.md:180) 2.0x; controls 1.0x: PLAN_AGENT.md:186, :111; CODE/envs/world_model_env.py:97 (extra reward-model pass);
+% CODE/coroutines/env_loop.py:50 (extra critic pass); CODE/saver_sampler.py:107 (checkpoint cache)
+\textbf{Cost.} The main and the shadow rollouts each take 3 denoiser calls per imagined frame, so the skip repair costs
+$2.0\times$ the denoiser calls of DIAMOND during agent training. It also adds one reward-model pass and one critic pass per
+imagined step, which this count leaves out, and once per epoch the average of \cref{eq:avg} over at most 12 checkpoints.
+
+% PLAN_AGENT.md:111 (averaged arm, no check), :186 (random mask, no shadow rollout); CODE/envs/world_model_env.py:38-42;
+% CODE/models/actor_critic.py:140-141
+\textbf{Controls that share the pipeline.} Two controls isolate the check. The averaged-model control imagines with $W$
+exactly as above, runs no shadow rollout and skips nothing. The random-skip control also imagines with $W$ and skips 149
+steps per batch drawn uniformly at random. Both cost $1.0\times$ the denoiser calls of DIAMOND.
+
+% PLAN_AGENT.md:396 (A4.19.2: WE = epochs 950-1000 every 5, weights 0.8^((1000-e)/5), as the offline dG of A16);
+% saver_atari/RESULT_a16.md:23-24 (offline dG: same context and noise); RESULT_a16n.md:17-19 (live form scored offline)
+\textbf{Offline and live forms.} The offline tests of \cref{sec:offline} use finished epoch-1000 agents, a fixed $W$
+averaged over the checkpoints of epochs 950 to 1000 (every 5 epochs, weights $0.8^{(1000-e)/5}$), and shared noise between
+the two rollouts. In training, $W$ moves with the run as described above, and the noise of the two rollouts is independent.
+
+\begin{algorithm}[tb]
+  \caption{Self-verified imagination with the $d_G$ check and the skip repair (one actor-critic update). $W$ is recomputed
+  with \cref{eq:avg} at the start of each epoch's actor-critic phase.}
+  \label{alg:dg}
+  \begin{algorithmic}
+    \STATE {\bfseries Input:} real context frames, actor-critic $(\pi, V)$, current denoiser $A$, averaged model $W$,
+      $H = 15$, $\rho = 0.31$
+    \STATE Imagine 32 trajectories of $H$ steps with $W$ (main rollout); the actor samples the actions
+    \STATE Imagine the same trajectories with $A$ from the same start and actions (shadow rollout)
+    \STATE Compute $G^W_k$ and $G^A_k$ from expected rewards and each rollout's critic values
+    \STATE Check: $d_G(k) = |G^A_k - G^W_k|$ for all $32H = 480$ steps
+    \STATE Flag: the $\mathrm{round}(\rho \cdot 32H) = 149$ steps with the largest $d_G$
+    \STATE Repair: drop the flagged steps from the actor and critic losses
+    \STATE Update the actor-critic on the main rollout's remaining 331 steps
+  \end{algorithmic}
+\end{algorithm}
+
+% PLAN_AGENT.md:11-15 (SAVER sampler), :30 (A1: top 10 of 32), :65 (A3.1: checkpoint ages 1 and 2-6 epochs, repair from epoch 7);
+% CODE/saver_sampler.py:49-63 (z from the current denoiser's own estimates, no extra call), :75-93 (same initial noise x0[idx]);
+% 1.94x: (32*3 + 10*3*3) / (32*3) = 186/96 = 1.9375; main.tex:215 and PLAN_AGENT.md:233 state 1.94x
+\textbf{Repair by regeneration (SAVER).} Our first repair uses a different check, the flow instability of
+\citet{hansen2026hallucination} adapted to pixel frames. For each imagined frame, $z$ is the mean squared change over pixels
+between the denoiser's clean-frame estimates at the first and second Euler steps; the sampler computes these estimates
+anyway, so $z$ costs no extra call. At each imagined time step, the 10 of the 32 frames with the largest $z$ are
+regenerated from the same initial noise with the per-step average of three denoisers: the current one and the two newest
+saved checkpoints of the same run, whose ages are 1 epoch and 2 to 6 epochs (the repair starts at epoch 7, once two
+checkpoints exist). Here the main rollout uses the current denoiser, and there is no $W$. The cost is
+$(32 \cdot 3 + 10 \cdot 3 \cdot 3) / (32 \cdot 3) \approx 1.94\times$ the denoiser calls of DIAMOND.
+\pending{expand or rename SAVER (name decision pending).}

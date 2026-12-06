@@ -9,7 +9,7 @@ gp() { awk '{n=$NF; gsub(/.*gpu[:=]?/,"",n); gsub(/[^0-9].*/,"",n); s+=(n==""?1:
 others=$(squeue -h -u "$USER" -p long -o '%j %b' | grep -vE '^(dmd_|checks_)' | grep gpu | gp)
 ours=$(squeue -h -u "$USER" -o '%j %b' | grep -E '^dmd_worker' | gp)
 long=$(squeue -h -u "$USER" -p long -t R,PD -o '%j %b' | grep gpu | gp)
-cap=11; [ "$others" -gt 0 ] && cap=7
+cap=11; [ "$others" -gt 0 ] && cap=$(cat "$P/docs/workers/shared_cap" 2>/dev/null || echo 7)   # 6 Dec (Khaled: spare GPUs for his friend): file sets it
 room=$(( 12 - long )); want=$(( cap - ours ))
 msg="refill: others $others, ours $ours, long used $long, cap $cap"
 if [ $want -le 0 ] || [ $room -le 0 ]; then [ "${DRY:-0}" = 1 ] && echo "$msg: nothing to add"; exit 0; fi
