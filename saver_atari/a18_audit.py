@@ -120,7 +120,9 @@ minus = lambda c, r: (c[0] - r[0], np.quantile(c[4] - r[4], .025), np.quantile(c
 t0 = time.time(); state, sanity, fail, thr = [], [], [], None
 for lab, game, sub, live, noise, ref_pct, rfile in BLOCKS:
     R, r3 = block(game, sub, live, noise); ref = 'dGi' if live else 'dG'
-    assert np.allclose(np.abs(retl(R['rs'], R['V'], np.full(R['e'].shape, LAM)) - R['T']), R['e']), 'retl with constant lambda is not the A16 unit'
+    dl = float(np.abs(np.abs(retl(R['rs'], R['V'], np.full(R['e'].shape, LAM)) - R['T']) - R['e']).max())   # retall mixes float32 terms
+    print(f'{lab}: max |retl(constant lambda) - A16 unit| {dl:.2e}', flush=True); sanity.append(f'{lab}: per-step-lambda return with constant lambda repeats e_k, max difference {dl:.1e} (float32 rounding in retall)')
+    assert dl < 1e-4, 'retl with constant lambda is not the A16 unit'
     rel, card5, allsteps, ratio, ap, runs = tools(R)
     checks = [(ref, ref_pct, rfile)] + ([('absG', ABSG_QF, 'RESULT_cheapflags.md l54')] if lab == 'Qbert fresh' else [])
     for s, want, wf in checks:
@@ -204,7 +206,7 @@ L = ['# RESULT A18: open audit items on the stored arrays (exploratory, report-o
      'Hierarchical bootstrap (runs, then episodes), 4000 draws, seed 20261108, 95% in brackets. A16 flags (rng 20261109) for dG, h, pr, prfut, random, step,',
      'oracle; A17 flags (rng 20261206) for absG, Gpos, dGi; dG0, dN, dGinv flags, AP and decile tie-breaks and the tau shuffle from rng 20261207.',
      '', '## Sanity (run first; every line must pass before any A18 number is computed)'] + [f'- {x}' for x in sanity] + [
-     f'- Per-step-lambda return with constant lambda equals the A16 unit e_k in every block (assert). dGthr threshold = {thr:.5f} (69th percentile of dG, Qbert DEV pooled).',
+     f'- dGthr threshold = {thr:.5f} (69th percentile of dG, Qbert DEV pooled).',
      '', '## (a) R2 ranking metrics, lost-data charge, and (c) R10 target without critic bootstrap',
      'AP = average precision of the signal\'s ranking of a run\'s steps against the oracle label (top 31% of e_k in that run), mean over the 5 runs (chance 0.31,',
      'oracle 1). Precision at 31% = share of flagged steps inside the oracle top 31% (= recall; chance 0.31). Card 5 = mean e_k over kept steps, change vs WE.',
