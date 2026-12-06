@@ -379,3 +379,14 @@ Tests per block: H16a dG 31% card 5 vs WE, H16b vs random 31%, H16c vs step inde
 Reading rule (written now): K2 decides. "Shown on Krull" = Holm rejects all three on K2. "Replicated" = also all three on K1. Anything else =
 "not shown on Krull" (an interval including 0 means not shown, not no effect). Either outcome goes to saver_atari/RESULT_a16k.md and the
 paper's offline table. Critic-target error is an offline proxy, not agent score; no agent log is read.
+
+## Amendment A17 (filed 2026-12-06 evening, commit time in docs/RUNS.md; chief, Khaled 6 Dec "run it"; written before any of these numbers exist) - cheap 1.0x flags vs dG, exploratory, report-only
+Why: a reader asked whether dG beats simply flagging steps near a predicted reward event, or the steps with the largest imagined
+return (PUBLICATION_AUDIT.md R2 listed this as a missing baseline). Only pr and prfut were scored before, on Qbert and Boxing DEV.
+Signals (1.0x, from the stored A16/A16k/A16n arrays, WE rollout, nothing new generated): absG = |G^WE_k| (size of the imagined
+lambda-return), Gpos = G^WE_k (largest imagined return), pr = p(+1)+p(-1) (predicted reward event), prfut (pr summed forward with
+gamma*lambda), and the references dG, random and step index exactly as A16.
+Blocks: Qbert DEV and fresh (A16), Boxing fresh (A16), Krull K1 and K2 (A16k), Qbert fresh with the live dG form (A16n).
+Read per signal and block, as A16: share of critic-target error on the top 31% of steps, within-window and within-k AUROC, card 5 change
+vs WE at 31% (10, 5, 2% printed) with the same hierarchical bootstrap, and each signal minus dG at 31%. Nothing is picked; no claim; the
+paper reports the table as a baseline comparison, labelled exploratory. Output: saver_atari/RESULT_cheapflags.md.
