@@ -1,0 +1,40 @@
+
+## Amendment A18 (filed 2026-12-06 night, commit time in docs/RUNS.md; chief under Khaled's delegation; written before any of these numbers exist) - open audit items on the stored arrays (R2, R3, R5 part, R10, R11, P5 part, P9), exploratory, report-only
+Why: docs/plan_20261127/PUBLICATION_AUDIT.md lists offline gaps a reviewer will raise. This amendment covers the ones that need no new
+generation and no GPU. Nothing is picked, nothing changes a gate, label, arm, queue or rescue rule, and nothing here is a claim.
+Data: the stored arrays of the six A17 blocks only: Qbert DEV, Qbert fresh, Boxing fresh (A16), Krull K1, Krull K2 (A16k), Qbert fresh
+with the live form (A16n, dGi replaces dG as the reference in that block); plus out/qbert_a16n_a15{dev,fresh} for the noise-only signal.
+No agent log, wandb or runs/ file is read.
+Unit and machinery as A16/A17: e_k = |G_k - T_k| (WE rollout, sampled sign reward, WE critic; T = lambda-return of the true sign rewards
+on V_real), gamma 0.985, lambda 0.95, H 15; flags = top 31% of a signal per run. A16 flags (rng 20261109) for dG, h, pr, prfut, random,
+step index, oracle; A17 flags (rng 20261206) for absG, Gpos, dGi; every new signal and draw below from rng 20261207. Hierarchical bootstrap
+(runs, then episodes), 4000 draws, seed 20261108, 95% intervals; "minus" = difference on the same draws, in points.
+Sanity first (exit before any A18 number): dG card 5 at 31% vs WE repeats -44.1 (Qbert DEV), -50.9 (Qbert fresh), -25.3 (Boxing fresh),
+-25.0 (Krull K1), -28.5 (Krull K2), dGi -48.1 (live block), and A17 absG -38.3 (Qbert fresh), each to 0.1 point.
+Signals: dG (dGi in the live block), absG, Gpos, pr, prfut (as A17); h (reward-head entropy, P5 free readout); dGinv = -dG (P5 inverted);
+dG0 = dG with both critics' values set to 0 (reward channel of the return gap; R5 "dG shares the critic with the target"); dN =
+|G^A(A15 noise) - G^A(independent noise)|, same current denoiser, noise only (R5; Qbert DEV and fresh, the only blocks with a second A
+rollout); dGthr = dG above one fixed threshold, the 69th percentile of dG pooled over Qbert DEV, applied unchanged to every block except
+the live one (P5 threshold vs rank; flag share reported); references random, step index, oracle (top 31% of e_k per run).
+(a) R2, per signal and block. AP = average precision of the signal's ranking of a run's steps against the oracle label (top 31% of e_k in
+that run), mean over runs (bootstrap: the same draws, window weights, run AP weighted by drawn windows); chance = 0.31. Precision at 31% =
+share of flagged steps inside the oracle top 31% (= recall, same count). Lost-data charge: a flagged step keeps no target; skipping it
+leaves the critic at its own value (zero TD error, no gradient), so its charged error is |V^WE_k - T_k|, kept steps keep e_k; mean over
+ALL steps, change vs WE (no mask) in % with raw value, and each signal minus dG. Card 5 on e_k (A16 unit) printed beside it.
+(b) P9: per run, deciles of dG (dGi in the live block); mean e_k per decile pooled over runs (raw, bootstrap) and its ratio to the block
+mean; Spearman rho(dG, e_k) per run, the mean of the 5, and pooled over the block.
+(c) R10: T0_k = sum_{j=k..14} gamma^(j-k) r_true_j (true sign rewards over the window, no critic); G0_k the same sum on the WE sampled
+rewards; e0_k = |G0_k - T0_k|. Card 5 at 31% vs WE on e0 for every signal; for dG also paired vs random and vs step index at 31%.
+Full-episode returns are not stored, so the target is truncated at the window end.
+(d) R11, dG-form rivals as the live code forms of arms 40-44 and 50-54 with dG in place of z, nothing dropped, error |G'_k - T_k| over
+ALL steps vs WE, raw and %: Truncate-dG: lambda_k = 0 at dG-flagged steps (top 31%), lambda elsewhere, in the A16 lambda-return (each
+step's return stops at the next flagged step, which keeps r_k + gamma V_{k+1}); control: the same with the A16 random 31% flags.
+LucidWM-dG: tau_k = min(1, median of dG over the 32 windows of its batch at step k / dG_k), lambda_k = lambda tau_k, compounding;
+control: the same tau values shuffled at random within each run. Each minus its control in points; the dG mask's charged error from (a)
+is printed beside them. A16 card 4 (cut at the first flag, later steps dropped) is quoted from RESULT_a16/a16k, not recomputed.
+R3, per block: dG (dGi live) card 5 at 31% vs WE per run: paired t-test (df 4) on the per-run mean error, masked vs WE, two-sided and
+one-sided (less), and exact sign test (5 runs: minimum two-sided p 1/16, one-sided 1/32), beside the bootstrap interval. The per-run signs
+are already in RESULT_a16, a16k and a16n; these restate known per-run values as run-level tests.
+Not computable from stored data (the result states each with its GPU cost): disagreement of two independently trained runs and a 3-5
+checkpoint snapshot ensemble (P5), dG against a single old checkpoint (R5), a full-episode return target (R10), the live estimator and
+mid-training checkpoints (R4). Output: saver_atari/RESULT_a18_audit.md, script saver_atari/a18_audit.py, job saver_atari/job_a18.sh.
