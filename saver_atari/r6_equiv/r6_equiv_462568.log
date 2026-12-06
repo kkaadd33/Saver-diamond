@@ -1,0 +1,73 @@
+== 2026-12-06T23:31:17+04:00 job=462568 host=cn-03 cpus=6 dry=0 work=/nfs-stor/zhiqiang.shen/khaled_work/diamond_repro_20261019/saver_atari/r6_equiv/work/462568
+cpu:  AMD EPYC 7742 64-Core Processor
+563176840f714140fcdcacf53e28cd88d682177fb20b73d764d77f097525e2bf  /nfs-stor/zhiqiang.shen/khaled_work/diamond_repro_20261019/saver_atari/r6_equiv/r6_run.py
+1d3ddaec72cbf56b312e0001211130711eecc5cb557b8247dd4b71f653c99e95  /nfs-stor/zhiqiang.shen/khaled_work/diamond_repro_20261019/saver_atari/r6_equiv/r6_compare.py
+59774af1af5195d95e88e6bb27bb90f11b32f08817522ad397178b0c2c04b5c5  /nfs-stor/zhiqiang.shen/khaled_work/diamond_repro_20261019/saver_atari/r6_equiv/job_r6_equiv.sh
+f4ff76654ba1cfd143c2e1f21f229518e611adffee2bf13391fdd1163888f936  /nfs-stor/zhiqiang.shen/khaled_work/diamond_repro_20261019/saver_atari/r6_equiv/job_r6_diff.sh
+tree official: 00ad05f41793f3b9  src hash as in docs/manifests: 79c2b753da122ae8
+tree saver2: c8fad30e745b387b  src hash as in docs/manifests: 4f5f167953a27f34
+tree saver2_1106: 4549789e203dc971  src hash as in docs/manifests: a87e62af3c71e19b
+tree saver1: 4fa92d00821ad12d  src hash as in docs/manifests: 0050f61a8b2558e8
+project HEAD 843714ade1f3ca3d3eaad18c75ba8bd0e98dafad; code/ HEAD 5bcd1599755b4f2fae8e5e079e02f0728e174965
+torch 2.4.1+cu121 threads 4 gymnasium 0.29.1 ale_py 0.9.0 hydra 1.3.0 numpy 1.26.0
+overrides: env.train.id=QbertNoFrameskip-v4 common.devices=cpu wandb.mode=disabled training.compile_wm=False training.num_final_epochs=1 collection.train.num_steps_total=400 collection.train.first_epoch.min=200 collection.train.first_epoch.max=200 collection.train.first_epoch.threshold_rew=0 collection.test.num_episodes=1 collection.test.num_final_episodes=1 evaluation.every=1 checkpointing.save_agent_every=1 world_model_env.num_batches_to_preload=16 denoiser.training.batch_size=8 denoiser.training.steps_first_epoch=4 denoiser.training.steps_per_epoch=2 rew_end_model.training.batch_size=8 rew_end_model.training.steps_first_epoch=4 rew_end_model.training.steps_per_epoch=2 actor_critic.training.batch_size=8 actor_critic.training.steps_first_epoch=4 actor_critic.training.steps_per_epoch=2
+== 2026-12-06T23:31:20+04:00 variant official_a: tree official, env -u SAVER_ARM -u SAVER_IMAGINATION -u SAVER_RANDOM_FLAGS -u SAVER_SNAP_DIR
+   done in 311 s: R6 record written: /nfs-stor/zhiqiang.shen/khaled_work/diamond_repro_20261019/saver_atari/r6_equiv/work/462568/official_a.json (79 log rows, 4 states, sampler DiffusionSampler)
+== 2026-12-06T23:36:31+04:00 variant official_b: tree official, env -u SAVER_ARM -u SAVER_IMAGINATION -u SAVER_RANDOM_FLAGS -u SAVER_SNAP_DIR
+   done in 306 s: R6 record written: /nfs-stor/zhiqiang.shen/khaled_work/diamond_repro_20261019/saver_atari/r6_equiv/work/462568/official_b.json (79 log rows, 4 states, sampler DiffusionSampler)
+== 2026-12-06T23:41:37+04:00 variant saver2_off: tree saver2, env -u SAVER_ARM -u SAVER_RANDOM_FLAGS -u SAVER_SNAP_DIR SAVER_IMAGINATION=0
+   done in 301 s: R6 record written: /nfs-stor/zhiqiang.shen/khaled_work/diamond_repro_20261019/saver_atari/r6_equiv/work/462568/saver2_off.json (79 log rows, 4 states, sampler DiffusionSampler)
+== 2026-12-06T23:46:38+04:00 variant saver2_1106_off: tree saver2_1106, env -u SAVER_ARM -u SAVER_RANDOM_FLAGS -u SAVER_SNAP_DIR SAVER_IMAGINATION=0
+   done in 305 s: R6 record written: /nfs-stor/zhiqiang.shen/khaled_work/diamond_repro_20261019/saver_atari/r6_equiv/work/462568/saver2_1106_off.json (79 log rows, 4 states, sampler DiffusionSampler)
+== 2026-12-06T23:51:43+04:00 variant saver1_off: tree saver1, env -u SAVER_ARM -u SAVER_RANDOM_FLAGS -u SAVER_SNAP_DIR SAVER_IMAGINATION=0
+   done in 304 s: R6 record written: /nfs-stor/zhiqiang.shen/khaled_work/diamond_repro_20261019/saver_atari/r6_equiv/work/462568/saver1_off.json (79 log rows, 4 states, sampler DiffusionSampler)
+== 2026-12-06T23:56:47+04:00 variant saver2_rndmask: tree saver2, env -u SAVER_RANDOM_FLAGS -u SAVER_SNAP_DIR SAVER_ARM=rndmask SAVER_IMAGINATION=0
+   done in 311 s: R6 record written: /nfs-stor/zhiqiang.shen/khaled_work/diamond_repro_20261019/saver_atari/r6_equiv/work/462568/saver2_rndmask.json (88 log rows, 4 states, sampler AveragedSampler)
+== 2026-12-07T00:01:58+04:00 variant saver2_averaged: tree saver2, env -u SAVER_RANDOM_FLAGS -u SAVER_SNAP_DIR SAVER_ARM=averaged SAVER_IMAGINATION=0
+   done in 290 s: R6 record written: /nfs-stor/zhiqiang.shen/khaled_work/diamond_repro_20261019/saver_atari/r6_equiv/work/462568/saver2_averaged.json (79 log rows, 4 states, sampler AveragedSampler)
+== 2026-12-07T00:06:48+04:00 variant saver2_1106_averaged: tree saver2_1106, env -u SAVER_RANDOM_FLAGS -u SAVER_SNAP_DIR SAVER_ARM=averaged SAVER_IMAGINATION=0
+   done in 282 s: R6 record written: /nfs-stor/zhiqiang.shen/khaled_work/diamond_repro_20261019/saver_atari/r6_equiv/work/462568/saver2_1106_averaged.json (79 log rows, 4 states, sampler AveragedSampler)
+== 2026-12-07T00:11:30+04:00 compare
+== official_b vs official_a: bitwise identical
+   tree /nfs-stor/zhiqiang.shen/khaled_work/diamond_repro_20261019/saver_atari/r6_equiv/trees/official  env {'SAVER_ARM': None, 'SAVER_IMAGINATION': None, 'SAVER_RANDOM_FLAGS': None, 'SAVER_SNAP_DIR': None, 'PYTHONHASHSEED': '0'}  rl_env {'type': 'WorldModelEnv', 'sampler': 'DiffusionSampler', 'shadow': 'None'}  modules from tree True  saver_sampler imported False
+   logs: rows (79, 79), values compared 377, max abs diff 0, first inexact: None
+   states: 4 epochs, differing entries 0, first: None, components []
+   agent params max abs diff per epoch: {'agent_epoch_00001': 0.0, 'agent_epoch_00002': 0.0, 'agent_epoch_00003': 0.0}
+   final state.pt max abs diff per component: {'agent/actor_critic': 0.0, 'agent/denoiser': 0.0, 'agent/rew_end_model': 0.0, 'opt/actor_critic': 0.0, 'opt/denoiser': 0.0, 'opt/rew_end_model': 0.0}
+   datasets identical: True {'train_dataset': 6, 'test_dataset': 1}
+== saver2_off vs official_a: bitwise identical
+   tree /nfs-stor/zhiqiang.shen/khaled_work/diamond_repro_20261019/saver_atari/r6_equiv/trees/saver2  env {'SAVER_ARM': None, 'SAVER_IMAGINATION': '0', 'SAVER_RANDOM_FLAGS': None, 'SAVER_SNAP_DIR': None, 'PYTHONHASHSEED': '0'}  rl_env {'type': 'WorldModelEnv', 'sampler': 'DiffusionSampler', 'shadow': 'None'}  modules from tree True  saver_sampler imported False
+   logs: rows (79, 79), values compared 377, max abs diff 0, first inexact: None
+   states: 4 epochs, differing entries 0, first: None, components []
+   agent params max abs diff per epoch: {'agent_epoch_00001': 0.0, 'agent_epoch_00002': 0.0, 'agent_epoch_00003': 0.0}
+   final state.pt max abs diff per component: {'agent/actor_critic': 0.0, 'agent/denoiser': 0.0, 'agent/rew_end_model': 0.0, 'opt/actor_critic': 0.0, 'opt/denoiser': 0.0, 'opt/rew_end_model': 0.0}
+   datasets identical: True {'train_dataset': 6, 'test_dataset': 1}
+== saver2_1106_off vs official_a: bitwise identical
+   tree /nfs-stor/zhiqiang.shen/khaled_work/diamond_repro_20261019/saver_atari/r6_equiv/trees/saver2_1106  env {'SAVER_ARM': None, 'SAVER_IMAGINATION': '0', 'SAVER_RANDOM_FLAGS': None, 'SAVER_SNAP_DIR': None, 'PYTHONHASHSEED': '0'}  rl_env {'type': 'WorldModelEnv', 'sampler': 'DiffusionSampler', 'shadow': 'None'}  modules from tree True  saver_sampler imported False
+   logs: rows (79, 79), values compared 377, max abs diff 0, first inexact: None
+   states: 4 epochs, differing entries 0, first: None, components []
+   agent params max abs diff per epoch: {'agent_epoch_00001': 0.0, 'agent_epoch_00002': 0.0, 'agent_epoch_00003': 0.0}
+   final state.pt max abs diff per component: {'agent/actor_critic': 0.0, 'agent/denoiser': 0.0, 'agent/rew_end_model': 0.0, 'opt/actor_critic': 0.0, 'opt/denoiser': 0.0, 'opt/rew_end_model': 0.0}
+   datasets identical: True {'train_dataset': 6, 'test_dataset': 1}
+== saver1_off vs official_a: bitwise identical
+   tree /nfs-stor/zhiqiang.shen/khaled_work/diamond_repro_20261019/saver_atari/r6_equiv/trees/saver1  env {'SAVER_ARM': None, 'SAVER_IMAGINATION': '0', 'SAVER_RANDOM_FLAGS': None, 'SAVER_SNAP_DIR': None, 'PYTHONHASHSEED': '0'}  rl_env {'type': 'WorldModelEnv', 'sampler': 'DiffusionSampler', 'shadow': 'None'}  modules from tree True  saver_sampler imported False
+   logs: rows (79, 79), values compared 377, max abs diff 0, first inexact: None
+   states: 4 epochs, differing entries 0, first: None, components []
+   agent params max abs diff per epoch: {'agent_epoch_00001': 0.0, 'agent_epoch_00002': 0.0, 'agent_epoch_00003': 0.0}
+   final state.pt max abs diff per component: {'agent/actor_critic': 0.0, 'agent/denoiser': 0.0, 'agent/rew_end_model': 0.0, 'opt/actor_critic': 0.0, 'opt/denoiser': 0.0, 'opt/rew_end_model': 0.0}
+   datasets identical: True {'train_dataset': 6, 'test_dataset': 1}
+== saver2_rndmask vs official_a: differs: first log difference log rows 79 vs 88; first state difference epoch 1: 91 entries, first /agent/actor_critic.actor_linear.bias
+   tree /nfs-stor/zhiqiang.shen/khaled_work/diamond_repro_20261019/saver_atari/r6_equiv/trees/saver2  env {'SAVER_ARM': 'rndmask', 'SAVER_IMAGINATION': '0', 'SAVER_RANDOM_FLAGS': None, 'SAVER_SNAP_DIR': None, 'PYTHONHASHSEED': '0'}  rl_env {'type': 'WorldModelEnv', 'sampler': 'AveragedSampler', 'shadow': 'None'}  modules from tree True  saver_sampler imported True
+   logs: rows (79, 88), values compared 113, max abs diff 200, first inexact: row 18 epoch 1 length: 299 vs 408
+   states: 4 epochs, differing entries 2237, first: epoch 1: 91 entries, first /agent/actor_critic.actor_linear.bias, components ['agent/actor_critic.actor_linear.bias', 'agent/actor_critic.actor_linear.weight', 'agent/actor_critic.critic_linear.bias', 'agent/actor_critic.critic_linear.weight', 'agent/actor_critic.encoder.encoder.0.bias', 'agent/actor_critic.encoder.encoder.0.weight', 'agent/actor_critic.encoder.encoder.1.f.0.norm.bias', 'agent/actor_critic.encoder.encoder.1.f.0.norm.weight', 'agent/actor_critic.encoder.encoder.1.f.2.bias', 'agent/actor_critic.encoder.encoder.1.f.2.weight', 'agent/actor_critic.encoder.encoder.3.f.0.norm.bias', 'agent/actor_critic.encoder.encoder.3.f.0.norm.weight', 'agent/actor_critic.encoder.encoder.3.f.2.bias', 'agent/actor_critic.encoder.encoder.3.f.2.weight', 'agent/actor_critic.encoder.encoder.5.f.0.norm.bias', 'agent/actor_critic.encoder.encoder.5.f.0.norm.weight', 'agent/actor_critic.encoder.encoder.5.f.2.bias', 'agent/actor_critic.encoder.encoder.5.f.2.weight', 'agent/actor_critic.encoder.encoder.5.skip_projection.bias', 'agent/actor_critic.encoder.encoder.5.skip_projection.weight', 'agent/actor_critic.encoder.encoder.7.f.0.norm.bias', 'agent/actor_critic.encoder.encoder.7.f.0.norm.weight', 'agent/actor_critic.encoder.encoder.7.f.2.bias', 'agent/actor_critic.encoder.encoder.7.f.2.weight', 'agent/actor_critic.lstm.bias_hh', 'agent/actor_critic.lstm.bias_ih', 'agent/actor_critic.lstm.weight_hh', 'agent/actor_critic.lstm.weight_ih', 'num_batch_test/denoiser', 'num_batch_test/rew_end_model', 'opt/actor_critic', 'test_dataset/counter_end', 'test_dataset/counter_rew', 'test_dataset/lengths', 'test_dataset/num_steps']
+   agent params max abs diff per epoch: {'agent_epoch_00001': 7.741706212982535e-06, 'agent_epoch_00002': 2.0007012608402874e-05, 'agent_epoch_00003': 3.920509152521845e-05}
+   final state.pt max abs diff per component: {'agent/actor_critic': 3.920509152521845e-05, 'agent/denoiser': 2.6482137400307693e-05, 'agent/rew_end_model': 3.360584378242493e-05, 'opt/actor_critic': 0.028803765890188515, 'opt/denoiser': 0.0006808973848819733, 'opt/rew_end_model': 0.005187399685382843}
+   datasets identical: False {'train_dataset': 6, 'test_dataset': 1}
+== saver2_1106_averaged vs saver2_averaged: bitwise identical
+   tree /nfs-stor/zhiqiang.shen/khaled_work/diamond_repro_20261019/saver_atari/r6_equiv/trees/saver2_1106  env {'SAVER_ARM': 'averaged', 'SAVER_IMAGINATION': '0', 'SAVER_RANDOM_FLAGS': None, 'SAVER_SNAP_DIR': None, 'PYTHONHASHSEED': '0'}  rl_env {'type': 'WorldModelEnv', 'sampler': 'AveragedSampler', 'shadow': 'None'}  modules from tree True  saver_sampler imported True
+   logs: rows (79, 79), values compared 377, max abs diff 0, first inexact: None
+   states: 4 epochs, differing entries 0, first: None, components []
+   agent params max abs diff per epoch: {'agent_epoch_00001': 0.0, 'agent_epoch_00002': 0.0, 'agent_epoch_00003': 0.0}
+   final state.pt max abs diff per component: {'agent/actor_critic': 0.0, 'agent/denoiser': 0.0, 'agent/rew_end_model': 0.0, 'opt/actor_critic': 0.0, 'opt/denoiser': 0.0, 'opt/rew_end_model': 0.0}
+   datasets identical: True {'train_dataset': 6, 'test_dataset': 1}
+== 2026-12-07T00:11:38+04:00 done

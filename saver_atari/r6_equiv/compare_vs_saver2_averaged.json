@@ -1,0 +1,59 @@
+{
+ "reference": "saver2_averaged",
+ "atol": 1e-06,
+ "rtol": 1e-05,
+ "variants": {
+  "saver2_1106_averaged": {
+   "tree": "/nfs-stor/zhiqiang.shen/khaled_work/diamond_repro_20261019/saver_atari/r6_equiv/trees/saver2_1106",
+   "env": {
+    "SAVER_ARM": "averaged",
+    "SAVER_IMAGINATION": "0",
+    "SAVER_RANDOM_FLAGS": null,
+    "SAVER_SNAP_DIR": null,
+    "PYTHONHASHSEED": "0"
+   },
+   "rl_env": {
+    "type": "WorldModelEnv",
+    "sampler": "AveragedSampler",
+    "shadow": "None"
+   },
+   "modules_from_tree": true,
+   "saver_sampler_imported": true,
+   "logs": {
+    "n": 377,
+    "max_abs": 0.0,
+    "first_inexact": null,
+    "first_out_of_tol": null,
+    "rows": [
+     79,
+     79
+    ]
+   },
+   "states": {
+    "epochs": 4,
+    "first_diff": null,
+    "n_diff_paths": 0,
+    "components_differing": []
+   },
+   "datasets_identical": true,
+   "episodes": {
+    "train_dataset": 6,
+    "test_dataset": 1
+   },
+   "params_max_abs_per_epoch": {
+    "agent_epoch_00001": 0.0,
+    "agent_epoch_00002": 0.0,
+    "agent_epoch_00003": 0.0
+   },
+   "final_state_max_abs": {
+    "agent/actor_critic": 0.0,
+    "agent/denoiser": 0.0,
+    "agent/rew_end_model": 0.0,
+    "opt/actor_critic": 0.0,
+    "opt/denoiser": 0.0,
+    "opt/rew_end_model": 0.0
+   },
+   "verdict": "bitwise identical"
+  }
+ }
+}

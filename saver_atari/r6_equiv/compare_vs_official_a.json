@@ -1,0 +1,303 @@
+{
+ "reference": "official_a",
+ "atol": 1e-06,
+ "rtol": 1e-05,
+ "variants": {
+  "official_b": {
+   "tree": "/nfs-stor/zhiqiang.shen/khaled_work/diamond_repro_20261019/saver_atari/r6_equiv/trees/official",
+   "env": {
+    "SAVER_ARM": null,
+    "SAVER_IMAGINATION": null,
+    "SAVER_RANDOM_FLAGS": null,
+    "SAVER_SNAP_DIR": null,
+    "PYTHONHASHSEED": "0"
+   },
+   "rl_env": {
+    "type": "WorldModelEnv",
+    "sampler": "DiffusionSampler",
+    "shadow": "None"
+   },
+   "modules_from_tree": true,
+   "saver_sampler_imported": false,
+   "logs": {
+    "n": 377,
+    "max_abs": 0.0,
+    "first_inexact": null,
+    "first_out_of_tol": null,
+    "rows": [
+     79,
+     79
+    ]
+   },
+   "states": {
+    "epochs": 4,
+    "first_diff": null,
+    "n_diff_paths": 0,
+    "components_differing": []
+   },
+   "datasets_identical": true,
+   "episodes": {
+    "train_dataset": 6,
+    "test_dataset": 1
+   },
+   "params_max_abs_per_epoch": {
+    "agent_epoch_00001": 0.0,
+    "agent_epoch_00002": 0.0,
+    "agent_epoch_00003": 0.0
+   },
+   "final_state_max_abs": {
+    "agent/actor_critic": 0.0,
+    "agent/denoiser": 0.0,
+    "agent/rew_end_model": 0.0,
+    "opt/actor_critic": 0.0,
+    "opt/denoiser": 0.0,
+    "opt/rew_end_model": 0.0
+   },
+   "verdict": "bitwise identical"
+  },
+  "saver2_off": {
+   "tree": "/nfs-stor/zhiqiang.shen/khaled_work/diamond_repro_20261019/saver_atari/r6_equiv/trees/saver2",
+   "env": {
+    "SAVER_ARM": null,
+    "SAVER_IMAGINATION": "0",
+    "SAVER_RANDOM_FLAGS": null,
+    "SAVER_SNAP_DIR": null,
+    "PYTHONHASHSEED": "0"
+   },
+   "rl_env": {
+    "type": "WorldModelEnv",
+    "sampler": "DiffusionSampler",
+    "shadow": "None"
+   },
+   "modules_from_tree": true,
+   "saver_sampler_imported": false,
+   "logs": {
+    "n": 377,
+    "max_abs": 0.0,
+    "first_inexact": null,
+    "first_out_of_tol": null,
+    "rows": [
+     79,
+     79
+    ]
+   },
+   "states": {
+    "epochs": 4,
+    "first_diff": null,
+    "n_diff_paths": 0,
+    "components_differing": []
+   },
+   "datasets_identical": true,
+   "episodes": {
+    "train_dataset": 6,
+    "test_dataset": 1
+   },
+   "params_max_abs_per_epoch": {
+    "agent_epoch_00001": 0.0,
+    "agent_epoch_00002": 0.0,
+    "agent_epoch_00003": 0.0
+   },
+   "final_state_max_abs": {
+    "agent/actor_critic": 0.0,
+    "agent/denoiser": 0.0,
+    "agent/rew_end_model": 0.0,
+    "opt/actor_critic": 0.0,
+    "opt/denoiser": 0.0,
+    "opt/rew_end_model": 0.0
+   },
+   "verdict": "bitwise identical"
+  },
+  "saver2_1106_off": {
+   "tree": "/nfs-stor/zhiqiang.shen/khaled_work/diamond_repro_20261019/saver_atari/r6_equiv/trees/saver2_1106",
+   "env": {
+    "SAVER_ARM": null,
+    "SAVER_IMAGINATION": "0",
+    "SAVER_RANDOM_FLAGS": null,
+    "SAVER_SNAP_DIR": null,
+    "PYTHONHASHSEED": "0"
+   },
+   "rl_env": {
+    "type": "WorldModelEnv",
+    "sampler": "DiffusionSampler",
+    "shadow": "None"
+   },
+   "modules_from_tree": true,
+   "saver_sampler_imported": false,
+   "logs": {
+    "n": 377,
+    "max_abs": 0.0,
+    "first_inexact": null,
+    "first_out_of_tol": null,
+    "rows": [
+     79,
+     79
+    ]
+   },
+   "states": {
+    "epochs": 4,
+    "first_diff": null,
+    "n_diff_paths": 0,
+    "components_differing": []
+   },
+   "datasets_identical": true,
+   "episodes": {
+    "train_dataset": 6,
+    "test_dataset": 1
+   },
+   "params_max_abs_per_epoch": {
+    "agent_epoch_00001": 0.0,
+    "agent_epoch_00002": 0.0,
+    "agent_epoch_00003": 0.0
+   },
+   "final_state_max_abs": {
+    "agent/actor_critic": 0.0,
+    "agent/denoiser": 0.0,
+    "agent/rew_end_model": 0.0,
+    "opt/actor_critic": 0.0,
+    "opt/denoiser": 0.0,
+    "opt/rew_end_model": 0.0
+   },
+   "verdict": "bitwise identical"
+  },
+  "saver1_off": {
+   "tree": "/nfs-stor/zhiqiang.shen/khaled_work/diamond_repro_20261019/saver_atari/r6_equiv/trees/saver1",
+   "env": {
+    "SAVER_ARM": null,
+    "SAVER_IMAGINATION": "0",
+    "SAVER_RANDOM_FLAGS": null,
+    "SAVER_SNAP_DIR": null,
+    "PYTHONHASHSEED": "0"
+   },
+   "rl_env": {
+    "type": "WorldModelEnv",
+    "sampler": "DiffusionSampler",
+    "shadow": "None"
+   },
+   "modules_from_tree": true,
+   "saver_sampler_imported": false,
+   "logs": {
+    "n": 377,
+    "max_abs": 0.0,
+    "first_inexact": null,
+    "first_out_of_tol": null,
+    "rows": [
+     79,
+     79
+    ]
+   },
+   "states": {
+    "epochs": 4,
+    "first_diff": null,
+    "n_diff_paths": 0,
+    "components_differing": []
+   },
+   "datasets_identical": true,
+   "episodes": {
+    "train_dataset": 6,
+    "test_dataset": 1
+   },
+   "params_max_abs_per_epoch": {
+    "agent_epoch_00001": 0.0,
+    "agent_epoch_00002": 0.0,
+    "agent_epoch_00003": 0.0
+   },
+   "final_state_max_abs": {
+    "agent/actor_critic": 0.0,
+    "agent/denoiser": 0.0,
+    "agent/rew_end_model": 0.0,
+    "opt/actor_critic": 0.0,
+    "opt/denoiser": 0.0,
+    "opt/rew_end_model": 0.0
+   },
+   "verdict": "bitwise identical"
+  },
+  "saver2_rndmask": {
+   "tree": "/nfs-stor/zhiqiang.shen/khaled_work/diamond_repro_20261019/saver_atari/r6_equiv/trees/saver2",
+   "env": {
+    "SAVER_ARM": "rndmask",
+    "SAVER_IMAGINATION": "0",
+    "SAVER_RANDOM_FLAGS": null,
+    "SAVER_SNAP_DIR": null,
+    "PYTHONHASHSEED": "0"
+   },
+   "rl_env": {
+    "type": "WorldModelEnv",
+    "sampler": "AveragedSampler",
+    "shadow": "None"
+   },
+   "modules_from_tree": true,
+   "saver_sampler_imported": true,
+   "logs": {
+    "n": 113,
+    "max_abs": 200.0,
+    "first_inexact": "row 18 epoch 1 length: 299 vs 408",
+    "first_out_of_tol": "log rows 79 vs 88",
+    "rows": [
+     79,
+     88
+    ]
+   },
+   "states": {
+    "epochs": 4,
+    "first_diff": "epoch 1: 91 entries, first /agent/actor_critic.actor_linear.bias",
+    "n_diff_paths": 2237,
+    "components_differing": [
+     "agent/actor_critic.actor_linear.bias",
+     "agent/actor_critic.actor_linear.weight",
+     "agent/actor_critic.critic_linear.bias",
+     "agent/actor_critic.critic_linear.weight",
+     "agent/actor_critic.encoder.encoder.0.bias",
+     "agent/actor_critic.encoder.encoder.0.weight",
+     "agent/actor_critic.encoder.encoder.1.f.0.norm.bias",
+     "agent/actor_critic.encoder.encoder.1.f.0.norm.weight",
+     "agent/actor_critic.encoder.encoder.1.f.2.bias",
+     "agent/actor_critic.encoder.encoder.1.f.2.weight",
+     "agent/actor_critic.encoder.encoder.3.f.0.norm.bias",
+     "agent/actor_critic.encoder.encoder.3.f.0.norm.weight",
+     "agent/actor_critic.encoder.encoder.3.f.2.bias",
+     "agent/actor_critic.encoder.encoder.3.f.2.weight",
+     "agent/actor_critic.encoder.encoder.5.f.0.norm.bias",
+     "agent/actor_critic.encoder.encoder.5.f.0.norm.weight",
+     "agent/actor_critic.encoder.encoder.5.f.2.bias",
+     "agent/actor_critic.encoder.encoder.5.f.2.weight",
+     "agent/actor_critic.encoder.encoder.5.skip_projection.bias",
+     "agent/actor_critic.encoder.encoder.5.skip_projection.weight",
+     "agent/actor_critic.encoder.encoder.7.f.0.norm.bias",
+     "agent/actor_critic.encoder.encoder.7.f.0.norm.weight",
+     "agent/actor_critic.encoder.encoder.7.f.2.bias",
+     "agent/actor_critic.encoder.encoder.7.f.2.weight",
+     "agent/actor_critic.lstm.bias_hh",
+     "agent/actor_critic.lstm.bias_ih",
+     "agent/actor_critic.lstm.weight_hh",
+     "agent/actor_critic.lstm.weight_ih",
+     "num_batch_test/denoiser",
+     "num_batch_test/rew_end_model",
+     "opt/actor_critic",
+     "test_dataset/counter_end",
+     "test_dataset/counter_rew",
+     "test_dataset/lengths",
+     "test_dataset/num_steps"
+    ]
+   },
+   "datasets_identical": false,
+   "episodes": {
+    "train_dataset": 6,
+    "test_dataset": 1
+   },
+   "params_max_abs_per_epoch": {
+    "agent_epoch_00001": 7.741706212982535e-06,
+    "agent_epoch_00002": 2.0007012608402874e-05,
+    "agent_epoch_00003": 3.920509152521845e-05
+   },
+   "final_state_max_abs": {
+    "agent/actor_critic": 3.920509152521845e-05,
+    "agent/denoiser": 2.6482137400307693e-05,
+    "agent/rew_end_model": 3.360584378242493e-05,
+    "opt/actor_critic": 0.028803765890188515,
+    "opt/denoiser": 0.0006808973848819733,
+    "opt/rew_end_model": 0.005187399685382843
+   },
+   "verdict": "differs: first log difference log rows 79 vs 88; first state difference epoch 1: 91 entries, first /agent/actor_critic.actor_linear.bias"
+  }
+ }
+}

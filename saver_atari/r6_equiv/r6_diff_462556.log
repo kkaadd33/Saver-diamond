@@ -1,0 +1,51 @@
+== 2026-12-06T23:22:16+04:00 job=462556 host=cn-11 out=/nfs-stor/zhiqiang.shen/khaled_work/diamond_repro_20261019/saver_atari/r6_equiv
+code_saver2.ok_averaged -> /nfs-stor/zhiqiang.shen/khaled_work/diamond_repro_20261019/code_saver2.20261109161851
+code_saver2.ok_dgmask -> /nfs-stor/zhiqiang.shen/khaled_work/diamond_repro_20261019/code_saver2.20261109161851
+code_saver2.ok_rndmask -> /nfs-stor/zhiqiang.shen/khaled_work/diamond_repro_20261019/code_saver2.20261109161851
+code/ HEAD: 5bcd1599755b4f2fae8e5e079e02f0728e174965
+code/ tracked changes vs HEAD (empty = none):
+project HEAD: ed8074199ef75d8c05dc5cf295794f15fbaebca0
+code_saver/ and code_saver2_changes/ uncommitted changes vs project HEAD (empty = none):
+code_saver2_changes last commit: 
+code_saver last commit: df4b9ab 2026-11-06T19:24:01+04:00
+saver2 copy vs docs/code_saver2_sha256.txt (the hash file of the last build):
+HASH OK
+saver2 changes not from code_saver2_changes/ (empty = tree = code_saver + changes):
+tree official: 00ad05f41793f3b9  src hash as in docs/manifests: 79c2b753da122ae8
+tree saver2: c8fad30e745b387b  src hash as in docs/manifests: 4f5f167953a27f34
+tree saver2_1106: 4549789e203dc971  src hash as in docs/manifests: a87e62af3c71e19b
+tree saver1: 4fa92d00821ad12d  src hash as in docs/manifests: 0050f61a8b2558e8
+== diff_official_vs_saver2.txt: 627 lines; files:
+saver2/.built
+saver2/src/coroutines/env_loop.py
+saver2/src/envs/world_model_env.py
+saver2/src/models/actor_critic.py
+saver2/src/saver_sampler.py
+saver2/src/trainer.py
+saver2/tests/test_arms.py
+== diff_official_vs_saver1.txt: 101 lines; files:
+saver1/src/envs/world_model_env.py
+saver1/src/saver_sampler.py
+== diff_saver1_vs_saver2.txt: 595 lines; files:
+saver2/.built
+saver2/src/coroutines/env_loop.py
+saver2/src/envs/world_model_env.py
+saver2/src/models/actor_critic.py
+saver2/src/saver_sampler.py
+saver2/src/trainer.py
+saver2/tests/test_arms.py
+== diff_official_vs_saver2_1106.txt: 413 lines; files:
+saver2_1106/.built
+saver2_1106/src/envs/world_model_env.py
+saver2_1106/src/models/actor_critic.py
+saver2_1106/src/saver_sampler.py
+saver2_1106/src/trainer.py
+saver2_1106/tests/test_arms.py
+== diff_saver2_1106_vs_saver2.txt: 286 lines; files:
+saver2/.built
+saver2/src/coroutines/env_loop.py
+saver2/src/envs/world_model_env.py
+saver2/src/models/actor_critic.py
+saver2/src/trainer.py
+saver2/tests/test_arms.py
+== 2026-12-06T23:22:16+04:00 done

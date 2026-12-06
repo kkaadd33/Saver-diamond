@@ -1,0 +1,595 @@
+diff -ruN saver1/.built saver2/.built
+--- saver1/.built	1970-01-01 04:00:00.000000000 +0400
++++ saver2/.built	2026-11-09 16:18:51.945075052 +0400
+@@ -0,0 +1 @@
++2026-11-09T16:18:51+04:00
+diff -ruN saver1/src/coroutines/env_loop.py saver2/src/coroutines/env_loop.py
+--- saver1/src/coroutines/env_loop.py	2026-10-25 00:59:26.000000000 +0400
++++ saver2/src/coroutines/env_loop.py	2026-11-09 15:14:49.096549393 +0400
+@@ -20,6 +20,11 @@
+ 
+     seed = random.randint(0, 2**31 - 1)
+     obs, _ = env.reset(seed=[seed + i for i in range(env.num_envs)])
++    # A4 dG mask (code_saver2): critic LSTM state of the shadow rollout. A fresh branch copies the main state after the shared start
++    # frame; then it is fed shadow frames only. val_shadow[k] = V(shadow frame k+1), the shadow rollout's bootstrap at step k.
++    shadow = getattr(env, "shadow", None) is not None
++    shx, scx = torch.zeros_like(hx), torch.zeros_like(cx)
++    fresh = torch.ones(env.num_envs, dtype=torch.bool, device=model.device)
+ 
+     while True:
+         hx, cx = hx.detach(), cx.detach()
+@@ -34,8 +39,17 @@
+             if random.random() < epsilon:
+                 act = torch.randint(low=0, high=env.num_actions, size=(obs.size(0),), device=obs.device)
+ 
++            if shadow:
++                with torch.no_grad():
++                    shx, scx = torch.where(fresh[:, None], hx.detach(), shx), torch.where(fresh[:, None], cx.detach(), scx)
++
+             next_obs, rew, end, trunc, info = env.step(act)
+ 
++            if shadow:
++                with torch.no_grad():
++                    _, info["val_shadow"], (shx, scx) = model.predict_act_value(info["shadow_obs"], (shx, scx))
++                fresh = torch.logical_or(end, trunc)
++
+             if n > 0:
+                 val_bootstrap = val.detach().clone()
+                 if dead.any():
+diff -ruN saver1/src/envs/world_model_env.py saver2/src/envs/world_model_env.py
+--- saver1/src/envs/world_model_env.py	2026-10-25 00:59:47.000000000 +0400
++++ saver2/src/envs/world_model_env.py	2026-11-09 15:14:05.665425543 +0400
+@@ -33,11 +33,20 @@
+         cfg: WorldModelEnvConfig,
+         return_denoising_trajectory: bool = False,
+     ) -> None:
+-        if os.environ.get('SAVER_IMAGINATION') == '1':   # SAVER overlay (saver_atari/PLAN_AGENT.md)
++        arm = os.environ.get('SAVER_ARM', '')   # PLAN_AGENT.md A3.7, A4
++        self.shadow = None   # A4 dG mask: plain sampler on the current denoiser, same start, actions and noise as the main rollout
++        if arm in ('averaged', 'dgmask', 'rndmask'):
++            from saver_sampler import AveragedSampler
++            self.sampler = AveragedSampler(denoiser, cfg.diffusion_sampler, Path(os.environ.get('SAVER_SNAP_DIR', 'checkpoints/agent_versions')))
++            if arm == 'dgmask':
++                self.shadow = DiffusionSampler(denoiser, cfg.diffusion_sampler)
++        elif arm or os.environ.get('SAVER_IMAGINATION') == '1':   # SAVER overlay (saver_atari/PLAN_AGENT.md)
+             from saver_sampler import SaverSampler
+             self.sampler = SaverSampler(denoiser, cfg.diffusion_sampler, Path(os.environ.get('SAVER_SNAP_DIR', 'checkpoints/agent_versions')))
+         else:
+             self.sampler = DiffusionSampler(denoiser, cfg.diffusion_sampler)
++        if arm == 'h':
++            self.sampler.score = torch.compile(self.reward_entropy, mode='reduce-overhead')
+         self.rew_end_model = rew_end_model
+         self.horizon = cfg.horizon
+         self.return_denoising_trajectory = return_denoising_trajectory
+@@ -56,6 +65,8 @@
+         self.hx_rew_end = hx
+         self.cx_rew_end = cx
+         self.ep_len = torch.zeros(self.num_envs, dtype=torch.long, device=obs.device)
++        if self.shadow is not None:
++            self.sobs, self.shx, self.scx = obs.clone(), hx.clone(), cx.clone()
+         return self.obs_buffer[:, -1], {}
+ 
+     @torch.no_grad()
+@@ -66,13 +77,32 @@
+         self.hx_rew_end[:, dead] = hx
+         self.cx_rew_end[:, dead] = cx
+         self.ep_len[dead] = 0
++        if self.shadow is not None:
++            self.sobs[dead], self.shx[:, dead], self.scx[:, dead] = obs, hx, cx
+ 
+     @torch.no_grad()
+     def step(self, act: torch.LongTensor) -> StepOutput:
+         self.act_buffer[:, -1] = act
+ 
++        if self.shadow is not None:   # A4: same diffusion noise for both rollouts, then the RNG continues as after the main sample
++            rng0 = torch.cuda.get_rng_state(self.device) if self.device.type == 'cuda' else torch.get_rng_state()
+         next_obs, denoising_trajectory = self.predict_next_obs()
++        info = {}
++        if self.shadow is not None:
++            cuda = self.device.type == 'cuda'
++            rng1 = torch.cuda.get_rng_state(self.device) if cuda else torch.get_rng_state()
++            torch.cuda.set_rng_state(rng0, self.device) if cuda else torch.set_rng_state(rng0)
++            snext, _ = self.shadow.sample(self.sobs, self.act_buffer)
++            torch.cuda.set_rng_state(rng1, self.device) if cuda else torch.set_rng_state(rng1)
++            lr_s, _, (self.shx, self.scx) = self.rew_end_model.predict_rew_end(self.sobs[:, -1:], self.act_buffer[:, -1:], snext.unsqueeze(1), (self.shx, self.scx))
++            p = lr_s.softmax(-1)[:, 0]
++            info["rhat_shadow"] = p[:, 2] - p[:, 0]
++            self.sobs = self.sobs.roll(-1, dims=1)
++            self.sobs[:, -1] = snext
++            info["shadow_obs"] = snext
+         rew, end = self.predict_rew_end(next_obs.unsqueeze(1))
++        if self.shadow is not None:
++            info["rhat_main"] = self.last_rhat
+ 
+         self.ep_len += 1
+         trunc = (self.ep_len >= self.horizon).long()
+@@ -83,18 +113,33 @@
+ 
+         dead = torch.logical_or(end, trunc)
+ 
+-        info = {}
+         if self.return_denoising_trajectory:
+             info["denoising_trajectory"] = torch.stack(denoising_trajectory, dim=1)
++        if getattr(self.sampler, "tau", None) is not None:
++            info["tau"] = self.sampler.tau
+ 
+         if dead.any():
+             self.reset_dead(dead)
+             info["final_observation"] = next_obs[dead]
++            if self.shadow is not None:
++                info["shadow_final_observation"] = info["shadow_obs"][dead]
+             info["burnin_obs"] = self.obs_buffer[dead, :-1]
+ 
+         return self.obs_buffer[:, -1], rew, end, trunc, info
+ 
+     @torch.no_grad()
++    def reward_entropy(self, next_obs: Tensor) -> Tensor:
++        """Arm h: entropy of the reward head on an imagined frame, as in eval_a10.py. The new hidden state is dropped."""
++        logits_rew, _, _ = self.rew_end_model.predict_rew_end(
++            self.obs_buffer[:, -1:],
++            self.act_buffer[:, -1:],
++            next_obs.unsqueeze(1),
++            (self.hx_rew_end, self.cx_rew_end),
++        )
++        p = logits_rew.softmax(-1)[:, 0]
++        return -(p * p.clamp_min(1e-9).log()).sum(-1)
++
++    @torch.no_grad()
+     def predict_next_obs(self) -> Tuple[Tensor, List[Tensor]]:
+         return self.sampler.sample(self.obs_buffer, self.act_buffer)
+ 
+@@ -106,6 +151,9 @@
+             next_obs,
+             (self.hx_rew_end, self.cx_rew_end),
+         )
++        if self.shadow is not None:   # A4: expected reward p(+1) - p(-1) of the main rollout
++            p = logits_rew.softmax(-1)[:, 0]
++            self.last_rhat = p[:, 2] - p[:, 0]
+         rew = Categorical(logits=logits_rew).sample().squeeze(1) - 1.0  # in {-1, 0, 1}
+         end = Categorical(logits=logits_end).sample().squeeze(1)
+         return rew, end
+diff -ruN saver1/src/models/actor_critic.py saver2/src/models/actor_critic.py
+--- saver1/src/models/actor_critic.py	2026-10-25 00:59:26.000000000 +0400
++++ saver2/src/models/actor_critic.py	2026-11-09 15:15:33.577700454 +0400
+@@ -1,6 +1,7 @@
+ from collections import namedtuple
+ from dataclasses import dataclass
+ import math
++import os
+ from typing import List, Optional, Tuple, Union
+ 
+ import torch
+@@ -74,15 +75,21 @@
+ 
+     def forward(self) -> LossAndLogs:
+         c = self.loss_cfg
+-        _, act, rew, end, trunc, logits_act, val, val_bootstrap, _ = self.env_loop.send(c.backup_every)
++        _, act, rew, end, trunc, logits_act, val, val_bootstrap, infos = self.env_loop.send(c.backup_every)
+ 
+         d = Categorical(logits=logits_act)
+         entropy = d.entropy().mean()
+ 
+-        lambda_returns = compute_lambda_returns(rew, end, trunc, val_bootstrap, c.gamma, c.lambda_)
++        tau = torch.stack([i["tau"] for i in infos], dim=1) if "tau" in infos[0] else None  # Truncate, LucidWM-form (A3.7)
++        lambda_returns = compute_lambda_returns(rew, end, trunc, val_bootstrap, c.gamma, c.lambda_, tau)
+ 
+-        loss_actions = (-d.log_prob(act) * (lambda_returns - val).detach()).mean()
+-        loss_values = c.weight_value_loss * F.mse_loss(val, lambda_returns)
++        keep, extra = loss_mask(rew, end, trunc, val_bootstrap, infos, c)   # A4: None for every other arm
++        if keep is None:
++            loss_actions = (-d.log_prob(act) * (lambda_returns - val).detach()).mean()
++            loss_values = c.weight_value_loss * F.mse_loss(val, lambda_returns)
++        else:
++            loss_actions = (-d.log_prob(act) * (lambda_returns - val).detach() * keep).sum() / keep.sum()
++            loss_values = c.weight_value_loss * ((val - lambda_returns) ** 2 * keep).sum() / keep.sum()
+         loss_entropy = -c.weight_entropy_loss * entropy
+ 
+         loss = loss_actions + loss_entropy + loss_values
+@@ -93,6 +100,7 @@
+             "loss_entropy": loss_entropy.detach(),
+             "loss_values": loss_values.detach(),
+             "loss_total": loss.detach(),
++            **extra,
+         }
+ 
+         return loss, metrics
+@@ -113,6 +121,33 @@
+         return self.encoder(x)
+ 
+ 
++MASK_RATE = 0.31   # A4: share of the batch's imagined steps with no actor and no critic loss
++
++
++@torch.no_grad()
++def loss_mask(rew: Tensor, end: Tensor, trunc: Tensor, val_bootstrap: Tensor, infos: list, c) -> Tuple[Optional[Tensor], dict]:
++    """A4 (saver_atari/PLAN_AGENT.md). dgmask: dG = |G^shadow - G^main|, lambda-returns from each rollout's expected reward and its own
++    critic bootstraps, same end/trunc; the top MASK_RATE of the B x T steps get keep 0. rndmask: the same count, at random. Else None."""
++    arm = os.environ.get("SAVER_ARM", "")
++    if arm not in ("dgmask", "rndmask"):
++        return None, {}
++    n = round(MASK_RATE * rew.numel())
++    if arm == "dgmask":
++        rm, rs, vs = (torch.stack([i[k] for i in infos], dim=1) for k in ("rhat_main", "rhat_shadow", "val_shadow"))
++        gm = compute_lambda_returns(rm, end, trunc, val_bootstrap, c.gamma, c.lambda_, clip=False)
++        gs = compute_lambda_returns(rs, end, trunc, vs, c.gamma, c.lambda_, clip=False)
++        score = (gs - gm).abs()
++    else:
++        score = torch.rand(rew.shape, device=rew.device)
++    keep = torch.ones(rew.numel(), device=rew.device)
++    keep[score.flatten().topk(n).indices] = 0
++    keep = keep.view(rew.shape)
++    extra = {"masked_frac": 1 - keep.mean()}
++    if arm == "dgmask":
++        extra["dG_mean"] = score.mean()
++    return keep, extra
++
++
+ @torch.no_grad()
+ def compute_lambda_returns(
+     rew: Tensor,
+@@ -121,23 +156,27 @@
+     val_bootstrap: Tensor,
+     gamma: float,
+     lambda_: float,
++    tau: Optional[Tensor] = None,
++    clip: bool = True,
+ ) -> Tensor:
+     assert rew.ndim == 2 and rew.size() == end.size() == trunc.size() == val_bootstrap.size()
+ 
+-    rew = rew.sign()  # clip reward
++    rew = rew.sign() if clip else rew.float()  # clip reward (A4 dG uses the unclipped expected reward)
+ 
+     end_or_trunc = (end + trunc).clip(max=1)
+     not_end = 1 - end
+     not_trunc = 1 - trunc
+ 
+-    lambda_returns = rew + not_end * gamma * (not_trunc * (1 - lambda_) + trunc) * val_bootstrap
++    lam = lambda_ if tau is None else lambda_ * tau  # lambda_t = lambda x tau_t: the recursion compounds it along the rollout
++    lambda_returns = rew + not_end * gamma * (not_trunc * (1 - lam) + trunc) * val_bootstrap
+ 
+     if lambda_ == 0:
+         return lambda_returns
+ 
+     last = val_bootstrap[:, -1]
+     for t in reversed(range(rew.size(1))):
+-        lambda_returns[:, t] += end_or_trunc[:, t].logical_not() * gamma * lambda_ * last
++        lam_t = lam if tau is None else lam[:, t]
++        lambda_returns[:, t] += end_or_trunc[:, t].logical_not() * gamma * lam_t * last
+         last = lambda_returns[:, t]
+ 
+     return lambda_returns
+diff -ruN saver1/src/saver_sampler.py saver2/src/saver_sampler.py
+--- saver1/src/saver_sampler.py	2026-11-06 16:43:59.538277938 +0400
++++ saver2/src/saver_sampler.py	2026-11-06 22:07:55.855039046 +0400
+@@ -2,7 +2,8 @@
+ (order 1, no churn), plus: free check z = mean (D1 - D0)^2 from the sampler's own clean-frame estimates, and repair of
+ the top 30% of frames in the batch (fixed k = round(0.3 b)) with the per-step average of the current denoiser and the two
+ most recent saved checkpoints of this run. Without two checkpoints yet, it is exactly the official sampler.
+-Both Euler loops are compiled with static shapes; snapshot weights are copied in place so compiled graphs stay valid."""
++Both Euler loops are compiled with static shapes; snapshot weights are copied in place so compiled graphs stay valid.
++code_saver2 only: rival arms of PLAN_AGENT.md A3.7, chosen by env SAVER_ARM. Unset means SAVER exactly as in code_saver."""
+ import copy
+ import os
+ from pathlib import Path
+@@ -25,7 +26,11 @@
+         self.snaps: List[Denoiser] = []
+         self.snap_names: Tuple[str, ...] = ()
+         self.calls = 0
+-        self.stats = dict(frames=0, repaired=0)
++        self.stats = dict(frames=0, repaired=0, second_try_kept=0, tau_sum=0.0)
++        self.arm = os.environ.get('SAVER_ARM', '')
++        assert self.arm in ('', 'truncate', 'lucid', 'h', 'retry')
++        self.tau = None     # truncate, lucid: per-frame trust, read by WorldModelEnv.step
++        self.score = None   # h: frame -> per-frame score, set by WorldModelEnv
+         self._base = torch.compile(self._base_impl, mode='reduce-overhead')
+         self._rep = torch.compile(self._rep_impl, mode='reduce-overhead')
+ 
+@@ -50,17 +55,20 @@
+ 
+     def _rep_impl(self, x: Tensor, prev_obs: Tensor, prev_act: Tensor):
+         dens = [self.denoiser] + self.snaps
++        Ds = []   # the current denoiser's own estimates, so z has the same scale as in _base_impl and costs no extra call
+         for sigma, next_sigma in zip(self.sigmas[:-1], self.sigmas[1:]):
+-            den = torch.stack([d.denoise(x, sigma, prev_obs, prev_act) for d in dens]).mean(0)
++            ests = [d.denoise(x, sigma, prev_obs, prev_act) for d in dens]; Ds.append(ests[0])
++            den = torch.stack(ests).mean(0)
+             x = x + (x - den) / sigma * (next_sigma - sigma)
+-        return x
++        return x, ((Ds[1] - Ds[0]) ** 2).mean((1, 2, 3))
+ 
+     @torch._dynamo.disable
+     @torch.no_grad()
+     def sample(self, prev_obs: Tensor, prev_act: Tensor) -> Tuple[Tensor, List[Tensor]]:
+-        if self.calls % 100 == 0: self.refresh()
++        if self.calls % 100 == 0 and self.arm not in ('truncate', 'lucid'): self.refresh()   # these two never regenerate
+         if self.calls % 2000 == 0 and self.calls:
+             print(f"[saver] imagined frames {self.stats['frames']}, repaired {self.stats['repaired']}", flush=True)
++            if self.arm: print(f'[arm] {self.arm} {self.stats}', flush=True)
+         self.calls += 1
+         b, t, c, h, w = prev_obs.size()
+         prev_obs = prev_obs.reshape(b, t * c, h, w)
+@@ -68,8 +76,52 @@
+         x, z = self._base(x0, prev_obs, prev_act); x, z = x.clone(), z.clone()
+         self.stats['frames'] += b
+         k = round(BUDGET * b)
++        if self.arm == 'truncate':   # return stops at flagged frames: lambda_t = 0
++            self.tau = torch.ones_like(z); self.tau[torch.topk(z, k).indices] = 0
++        elif self.arm == 'lucid':    # tau_t = min(1, median(z) / z_t)
++            m = z.quantile(0.5); self.tau = torch.where(z > m, m / z, torch.ones_like(z))
++        if self.tau is not None: self.stats['tau_sum'] += self.tau.sum().item()
+         if len(self.snaps) == 2 and k > 0:
+-            idx = torch.randperm(b, device=z.device)[:k] if os.environ.get('SAVER_RANDOM_FLAGS') == '1' else torch.topk(z, k).indices
+-            x[idx] = self._rep(x0[idx], prev_obs[idx], prev_act[idx]).clone()
++            score = self.score(x) if self.arm == 'h' else z
++            idx = torch.randperm(b, device=z.device)[:k] if os.environ.get('SAVER_RANDOM_FLAGS') == '1' else torch.topk(score, k).indices
++            x1, z1 = self._rep(x0[idx], prev_obs[idx], prev_act[idx]); x1, z1 = x1.clone(), z1.clone()
++            if self.arm == 'retry':   # try 2 with new noise is always paid (static shapes), kept only if try 1 stayed above threshold and try 2 is lower
++                x2, z2 = self._rep(torch.randn_like(x1), prev_obs[idx], prev_act[idx])
++                second = (z1 > z.quantile(0.7)) & (z2 < z1)
++                x1[second] = x2[second]
++                self.stats['second_try_kept'] += second.sum().item()
++            x[idx] = x1
+             self.stats['repaired'] += k
+         return x, [x0, x]
++
++
++class AveragedSampler(DiffusionSampler):
++    """Averaged model arm (A3.7). The plain sampler on one frozen copy of the denoiser. refresh(), called by the trainer at the
++    start of each actor-critic phase, sets that copy to the mean of the current model and every file then in ckpt_dir,
++    w proportional to 0.8^(age / 5 epochs). Copied in place, so compiled graphs stay valid. Training weights do not change."""
++
++    def __init__(self, denoiser: Denoiser, cfg: DiffusionSamplerConfig, ckpt_dir: Path) -> None:
++        super().__init__(copy.deepcopy(denoiser).eval().requires_grad_(False), cfg)
++        self.current = denoiser
++        self.ckpt_dir = Path(ckpt_dir)
++        self.cache = {}   # file name -> denoiser weights: 12 x 54 MB from /nfs-stor each epoch is otherwise wasted
++
++    def load(self, f: Path) -> dict:
++        sd = torch.load(f, map_location=self.denoiser.device)
++        return {k[len('denoiser.'):]: v for k, v in sd.items() if k.startswith('denoiser.')}
++
++    @torch.no_grad()
++    def refresh(self) -> None:
++        files = sorted(self.ckpt_dir.glob('agent_epoch_*.pt'))
++        self.cache = {f.name: self.cache.get(f.name) or self.load(f) for f in files}
++        epochs = [int(f.stem[len('agent_epoch_'):]) for f in files]
++        now = max(epochs, default=-1) + 1   # the current model is one epoch past the newest file
++        avg = {k: v.clone() for k, v in self.current.state_dict().items()}
++        total = 1.0
++        for f, e in zip(files, epochs):
++            w = 0.8 ** ((now - e) / 5)
++            total += w
++            for k in avg:
++                avg[k] += w * self.cache[f.name][k]
++        self.denoiser.load_state_dict({k: v / total for k, v in avg.items()})
++        print(f'[averaged] epoch {now}: current + {len(files)} files {epochs[:1]}..{epochs[-1:]}, weight of current {1 / total:.3f}', flush=True)
+diff -ruN saver1/src/trainer.py saver2/src/trainer.py
+--- saver1/src/trainer.py	2026-10-25 00:59:26.000000000 +0400
++++ saver2/src/trainer.py	2026-11-09 15:15:41.327901014 +0400
+@@ -1,4 +1,5 @@
+ from functools import partial
++import os
+ from pathlib import Path
+ import shutil
+ import time
+@@ -187,6 +188,7 @@
+         sigma_distribution_cfg = instantiate(cfg.denoiser.sigma_distribution)
+         actor_critic_loss_cfg = instantiate(cfg.actor_critic.actor_critic_loss)
+         self.agent.setup_training(sigma_distribution_cfg, actor_critic_loss_cfg, rl_env)
++        self._rl_env = rl_env
+ 
+         # Training state (things to be saved/restored)
+         self.epoch = 0
+@@ -332,6 +334,8 @@
+             cfg = getattr(self._cfg, name).training
+             if self.epoch > cfg.start_after_epochs:
+                 steps = cfg.steps_first_epoch if self.epoch == 1 else cfg.steps_per_epoch
++                if name == "actor_critic" and os.environ.get("SAVER_ARM") in ("averaged", "dgmask", "rndmask"):  # A3.7 Averaged model, A4 masks
++                    self._rl_env.sampler.refresh()
+                 to_log += self.train_component(name, steps)
+         return to_log
+ 
+diff -ruN saver1/tests/test_arms.py saver2/tests/test_arms.py
+--- saver1/tests/test_arms.py	1970-01-01 04:00:00.000000000 +0400
++++ saver2/tests/test_arms.py	2026-11-09 15:16:07.328573871 +0400
+@@ -0,0 +1,200 @@
++"""Logic checks of the A3.7 arms, CPU, seconds. job_arms.sh runs this before every smoke: PYTHONPATH=src python tests/test_arms.py"""
++import importlib.util
++import os
++from pathlib import Path
++import tempfile
++from types import SimpleNamespace
++
++import torch
++
++from envs import WorldModelEnv
++from models.actor_critic import compute_lambda_returns
++from models.diffusion import DiffusionSamplerConfig
++from saver_sampler import AveragedSampler, SaverSampler
++
++CFG = DiffusionSamplerConfig(num_steps_denoising=3)
++OBS, ACT = torch.zeros(32, 4, 3, 8, 8), torch.zeros(32, 4, dtype=torch.long)
++Z = torch.arange(32.0)   # top 10 frames are 22..31; 70th percentile is 21.7
++
++
++class Fake:
++    device = torch.device('cpu')
++    def __init__(self, a): self.a = a
++    def denoise(self, x, sigma, obs, act): return (self.a * x).tanh()
++
++
++def sampler(arm, cls=SaverSampler):
++    os.environ['SAVER_ARM'] = arm
++    s = cls(Fake(0.5), CFG, Path('/nonexistent'))
++    s._base, s._rep, s.refresh = s._base_impl, s._rep_impl, (lambda: None)
++    s.snaps = [Fake(0.4), Fake(0.6)]
++    return s
++
++
++def scripted(arm, rep_outputs=()):
++    """Base loop gives zeros and scores Z; each repair call returns the next scripted (x, z) and records its noise."""
++    s = sampler(arm)
++    s._base = lambda x0, o, a: (torch.zeros_like(x0), Z.clone())
++    outs, s.noise = iter(rep_outputs), []
++    def rep(x0, o, a):
++        s.noise.append(x0)
++        return next(outs)
++    s._rep = rep
++    return s
++
++
++def test_default_matches_frozen_code_saver():
++    path = Path(__file__).parents[2] / 'code_saver/src/saver_sampler.py'
++    spec = importlib.util.spec_from_file_location('frozen_sampler', path)
++    frozen = importlib.util.module_from_spec(spec); spec.loader.exec_module(frozen)
++    for flags in ('0', '1'):
++        os.environ['SAVER_RANDOM_FLAGS'] = flags
++        out = []
++        for cls in (frozen.SaverSampler, SaverSampler):
++            torch.manual_seed(0)
++            out.append(sampler('', cls).sample(OBS, ACT)[0])
++        assert torch.equal(*out), flags
++    os.environ['SAVER_RANDOM_FLAGS'] = '0'
++
++
++def test_retry():
++    n = 10
++    x1, x2 = torch.ones(n, 3, 8, 8), 2 * torch.ones(n, 3, 8, 8)
++    z1 = torch.tensor([30.0, 30, 30, 5, 5, 5, 5, 5, 5, 5])    # first three stay above 21.7
++    z2 = torch.tensor([10.0, 40, 30, 1, 1, 1, 1, 1, 1, 1])    # only the first improves; try 2 is ignored below the threshold
++    s = scripted('retry', [(x1, z1), (x2, z2)])
++    x = s.sample(OBS, ACT)[0]
++    assert x[torch.topk(Z, n).indices[0]].eq(2).all()
++    assert x[torch.topk(Z, n).indices[1:]].eq(1).all()
++    assert x[:22].eq(0).all()
++    assert len(s.noise) == 2 and not torch.equal(s.noise[0], s.noise[1])
++
++
++def test_h_flags_by_entropy():
++    s = scripted('h', [(torch.ones(10, 3, 8, 8), torch.zeros(10))])
++    s.score = lambda x: 32 - Z   # highest on frames 0..9, the opposite of z
++    x = s.sample(OBS, ACT)[0]
++    assert x[:10].eq(1).all() and x[10:].eq(0).all()
++
++
++def test_truncate_and_lucid_never_regenerate():
++    for arm in ('truncate', 'lucid'):
++        s = scripted(arm)
++        def boom(): raise AssertionError('refresh called')
++        s.refresh, s.snaps = boom, []
++        x = s.sample(OBS, ACT)[0]
++        assert x.eq(0).all()
++    s = scripted('truncate'); s.refresh, s.snaps = (lambda: None), []
++    s.sample(OBS, ACT)
++    assert s.tau[:22].eq(1).all() and s.tau[22:].eq(0).all()
++    s = scripted('lucid'); s.refresh, s.snaps = (lambda: None), []
++    s.sample(OBS, ACT)
++    m = Z.quantile(0.5)
++    assert torch.allclose(s.tau, (m / Z.clamp_min(1e-9)).clamp(max=1))
++
++
++def test_lambda_returns():
++    torch.manual_seed(0)
++    rew, val = torch.randn(4, 6), torch.randn(4, 6)
++    end, trunc = torch.zeros(4, 6, dtype=torch.long), torch.zeros(4, 6, dtype=torch.long)
++    trunc[:, -1] = 1
++    assert torch.allclose(compute_lambda_returns(rew, end, trunc, val, 0.9, 0.8),
++                          compute_lambda_returns(rew, end, trunc, val, 0.9, 0.8, torch.ones(4, 6)))
++    tau = torch.ones(4, 6); tau[:, 2] = 0   # flagged step 2: returns up to there must not see anything later
++    a = compute_lambda_returns(rew, end, trunc, val, 0.9, 0.8, tau)
++    rew2, val2 = rew.clone(), val.clone()
++    rew2[:, 3:] *= -1; val2[:, 3:] += 5
++    b = compute_lambda_returns(rew2, end, trunc, val2, 0.9, 0.8, tau)
++    assert torch.equal(a[:, :3], b[:, :3]) and not torch.equal(a[:, 3:], b[:, 3:])
++    assert torch.allclose(a[:, 2], rew[:, 2].sign() + 0.9 * val[:, 2])
++
++
++def test_reward_entropy_keeps_hidden_state():
++    hx, cx = torch.zeros(1, 2, 4), torch.zeros(1, 2, 4)
++    model = SimpleNamespace(predict_rew_end=lambda o, a, n, hc: (torch.zeros(2, 1, 3), torch.zeros(2, 1, 2), (hx + 1, cx + 1)))
++    env = SimpleNamespace(rew_end_model=model, obs_buffer=torch.zeros(2, 4, 3, 8, 8), act_buffer=torch.zeros(2, 4, dtype=torch.long), hx_rew_end=hx, cx_rew_end=cx)
++    h = WorldModelEnv.reward_entropy(env, torch.zeros(2, 3, 8, 8))
++    assert env.hx_rew_end is hx and env.cx_rew_end is cx and hx.eq(0).all()
++    assert h.shape == (2,) and torch.allclose(h, torch.log(torch.tensor(3.0)).expand(2))
++
++
++def test_averaged():
++    class Tiny(torch.nn.Module):
++        device = torch.device('cpu')
++        def __init__(self):
++            super().__init__()
++            self.w = torch.nn.Parameter(torch.ones(1))
++    os.environ['SAVER_ARM'] = 'averaged'
++    with tempfile.TemporaryDirectory() as d:
++        torch.save({'denoiser.w': torch.tensor([3.0]), 'actor_critic.x': torch.zeros(1)}, f'{d}/agent_epoch_00005.pt')
++        torch.save({'denoiser.w': torch.tensor([5.0]), 'actor_critic.x': torch.zeros(1)}, f'{d}/agent_epoch_00009.pt')
++        current = Tiny()
++        s = AveragedSampler(current, CFG, Path(d))
++        p = s.denoiser.w
++        s.refresh()
++    w5, w9 = 0.8 ** (5 / 5), 0.8 ** (1 / 5)   # the current model is epoch 10
++    want = (1 + 3 * w5 + 5 * w9) / (1 + w5 + w9)
++    assert abs(p.item() - want) < 1e-5 and s.denoiser.w is p   # in place
++    assert current.w.item() == 1
++
++
++
++
++def test_loss_mask():
++    """A4: dgmask drops the round(0.31 n) steps with the largest return gap; rndmask the same count at random; other arms untouched."""
++    from models.actor_critic import loss_mask
++    c = SimpleNamespace(gamma=0.985, lambda_=0.95)
++    B, T = 32, 15
++    end, trunc = torch.zeros(B, T, dtype=torch.long), torch.zeros(B, T, dtype=torch.long)
++    trunc[:, -1] = 1
++    torch.manual_seed(0)
++    rew, vb = torch.randn(B, T), torch.randn(B, T)
++    rs = vb.clone(); rs[:5] += 3.0   # rows 0-4: the shadow disagrees at every step (no other row does)
++    infos = [dict(rhat_main=rew[:, t], rhat_shadow=rew[:, t], val_shadow=rs[:, t]) for t in range(T)]
++    os.environ['SAVER_ARM'] = 'dgmask'
++    keep, extra = loss_mask(rew, end, trunc, vb, infos, c)
++    n = round(0.31 * B * T)
++    assert keep.shape == (B, T) and int((keep == 0).sum()) == n == 149
++    assert (keep[:5] == 0).all()   # the 75 disagreeing steps are all masked
++    assert abs(extra['masked_frac'].item() - n / (B * T)) < 1e-6
++    os.environ['SAVER_ARM'] = 'rndmask'
++    keep, _ = loss_mask(rew, end, trunc, vb, [{}] * T, c)
++    assert int((keep == 0).sum()) == n
++    os.environ['SAVER_ARM'] = 'averaged'
++    assert loss_mask(rew, end, trunc, vb, infos, c) == (None, {})
++    a = compute_lambda_returns(rew, end, trunc, vb, 0.9, 0.8, clip=False)
++    assert not torch.allclose(a, compute_lambda_returns(rew, end, trunc, vb, 0.9, 0.8))   # unclipped differs from sign-clipped
++
++
++def test_dgmask_step_same_noise():
++    """A4: with the same denoiser in both rollouts, the shadow frame equals the main frame (same noise), the RNG continues as without
++    the shadow, and both expected rewards match."""
++    from models.diffusion import DiffusionSampler
++    B = 4
++    def rm_predict(o, a, n, hc):
++        lr = torch.tensor([[0.1, 0.2, 0.7]]).log().expand(B, 1, 3)
++        le = torch.tensor([[10.0, -10.0]]).expand(B, 1, 2)
++        return lr, le, hc
++    def make(shadow):
++        e = SimpleNamespace(obs_buffer=torch.zeros(B, 4, 3, 8, 8), act_buffer=torch.zeros(B, 4, dtype=torch.long),
++                            hx_rew_end=torch.zeros(1, B, 4), cx_rew_end=torch.zeros(1, B, 4), ep_len=torch.zeros(B, dtype=torch.long),
++                            horizon=100, return_denoising_trajectory=False, device=torch.device('cpu'),
++                            rew_end_model=SimpleNamespace(predict_rew_end=rm_predict), sampler=DiffusionSampler(Fake(0.5), CFG),
++                            shadow=DiffusionSampler(Fake(0.5), CFG) if shadow else None)
++        if shadow: e.sobs, e.shx, e.scx = e.obs_buffer.clone(), e.hx_rew_end.clone(), e.cx_rew_end.clone()
++        e.predict_next_obs = lambda: WorldModelEnv.predict_next_obs(e)
++        e.predict_rew_end = lambda n: WorldModelEnv.predict_rew_end(e, n)
++        return e
++    act = torch.zeros(B, dtype=torch.long)
++    torch.manual_seed(1); e = make(True); obs, *_, info = WorldModelEnv.step(e, act); after = torch.rand(1)
++    torch.manual_seed(1); e0 = make(False); obs0, *_, info0 = WorldModelEnv.step(e0, act); after0 = torch.rand(1)
++    assert torch.equal(obs, obs0) and torch.equal(info['shadow_obs'], obs) and torch.equal(after, after0)
++    assert torch.allclose(info['rhat_main'], torch.full((B,), 0.6)) and torch.allclose(info['rhat_shadow'], info['rhat_main'])
++    assert 'shadow_obs' not in info0
++
++
++if __name__ == '__main__':
++    for name, f in list(globals().items()):
++        if name.startswith('test_'):
++            f()
++            print('ok', name, flush=True)
