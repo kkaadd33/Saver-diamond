@@ -143,7 +143,7 @@ for lab in MAIN:
               f'per-step ratio {" ".join(f"{v:+.2f}" for v in x["kr"])}; per-step signed {" ".join(f"{v:+.3f}" for v in x["ks"])}'), flush=True)
     resB[lab] = {}
     for m in ('A', 'WE'):
-        e0 = X[f'e{m}']; out = [('expected reward, no calibration (identity reward map)', np.abs(retall(X[f'rh_{m}'], X[f'V_{m}']) - X['T']))]
+        e0 = X[f'e{m[0]}']; out = [('expected reward, no calibration (identity reward map)', np.abs(retall(X[f'rh_{m}'], X[f'V_{m}']) - X['T']))]
         for src, tag in ((state[PAIR[lab]][1] if lab in PAIR else None, f'transfer from {PAIR.get(lab)}'), (X, 'oracle (fitted on this block)')):
             if src is None: continue
             for kind, kn in (('aff', 'affine'), ('iso', 'isotonic')):
