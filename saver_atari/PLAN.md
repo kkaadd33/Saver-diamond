@@ -557,3 +557,82 @@ Limits: offline proxy (critic-target error of a fixed final agent), not agent sc
 its own value and does not model what the actor loses; one fixed critic, no training feedback; every block was read before (A16, A16k,
 A16n, A17, A18, A20): a re-score, not a new confirmation. Output: saver_atari/RESULT_a21_diamondbase.md; script
 saver_atari/a21_diamondbase.py, job saver_atari/job_a21.sh.
+
+## Amendment A22 (filed 2026-12-07, commit time in docs/RUNS.md; chief under Khaled's delegation; written before any of these numbers exist) - cheap ceilings and kill tests for inference-time uses of the self-check (no retraining), exploratory, report-only, nothing picked
+Why: every use of the check so far changes training (skip mask, truncation, tau). Four uses need no retraining and can be bounded on the
+stored arrays in one CPU job: (a) is the imagined-return error a bias a fixed map could remove, (b) how much a 1-D calibration removes,
+(c) whether averaging the two copies' returns beats either copy, (d) whether the check can decide which event windows to drop. Nothing here
+changes a gate, label, arm, queue or rescue rule; nothing is picked; nothing here is a claim. No agent log, wandb or runs/ file is read.
+Data and machinery: the six A18 blocks (Qbert DEV, Qbert fresh, Boxing fresh, Krull K1, Krull K2, Qbert fresh with the live dGi form), built
+by a18_audit.py block() and tools() and a16_steploc.py load/retall/top/hboot_counts, run unchanged from their committed source through the
+a21_diamondbase.py header (sha256 c6fa313b, fd198b74, 82d52a77); a21's amain() is the cross-check for the A rollout. Nothing new is generated.
+T_k = lambda-return of the true sign rewards on V_real (A16/A18 T). For a copy m in {A = plain DIAMOND, the epoch-1000 current denoiser;
+WE = its weight average}: G^m_k = lambda-return of m's sampled sign reward (shared draws u) on its own critic values V^m, e^m_k = |G^m_k -
+T_k| (e^WE is the A18 unit, e^A the A21 unit); gamma 0.985, lambda 0.95, H 15. Hierarchical bootstrap (runs, then episodes), 4000 draws, seed
+20261108, 95% intervals; paired = on the same draws. New random values and tie-breaks: rng 20261211. Bar everywhere = WE with no change.
+In the live block A, WE and T are the Qbert fresh arrays, so (a)-(c) are not repeated there; it differs only in (d), where dGi replaces dG.
+Run p of Qbert DEV and Qbert fresh (and of Krull K1 and K2) is the same trained agent p on different episodes.
+Sanity first (exit 2 before any A22 number is printed or written): (1) mean e^WE per block repeats RESULT_a18_audit.md (0.6290, 0.6956,
+0.8278, 2.4879, 2.4602, 0.6956) to 1e-4 and the rebuilt |G^WE - T| equals the A18 e_k; (2) the dG AP against the oracle top 31% repeats
+RESULT_a18_audit.md on Qbert fresh (0.600) and Krull K2 (0.539) to 0.001; (3) mean e^A per block repeats RESULT_a21_diamondbase.md (0.7974,
+0.8224, 0.9263, 2.6360, 2.6026, 0.8224) to 1e-4 and equals a21 amain(); (4) the window score and event-window mask of (d) repeat
+out/qbert_a15dev/report_a15.json: event_windows 0.508125 and event_auroc.WE.h 0.9072397 (A15 label) to 1e-6.
+
+(a) Signed bias. d^m_k = G^m_k - T_k. Per block, copy (A, WE) and step class: event step = true sign reward nonzero at step k (the A19
+definition), non-event = every other step, plus all steps. Reported: share of steps, mean d (signed, raw), mean |d| (raw), and the ratio
+sum d / sum |d| pooled over the 15 horizon steps, each with its interval; per horizon step k = 0..14 the mean signed d and the ratio as
+point values (no interval), and the count of the 15 steps with |ratio| < 0.2.
+Kill line, fixed now: in a cell (block, copy, class) whose pooled |ratio| point value is below 0.2, calibration is dead (the error there is
+mostly spread, not bias, and no fixed shift can remove it). Read on Qbert fresh and Krull K2; the other blocks are printed beside them.
+Card: bar WE no change (e^WE 0.6956 Qbert fresh, 2.4602 Krull K2, RESULT_a18_audit.md) | oracle ceiling: a pure shift removes at most
+|ratio| of the mean error, so ratio 1 is the ceiling and 0.2 allows at most a 20% cut | prior result: none signed; A is worse than WE in
+absolute error (0.8224 vs 0.6956 Qbert fresh, 2.6026 vs 2.4602 K2, RESULT_a21_diamondbase.md) | detectable effect: 17 points on Qbert (A16
+MDE 0.170), none set for Krull (A16k: intervals only) | odds (guess): 35% that any Qbert fresh WE cell reaches 0.2 | cost: this CPU job, 0 GPU.
+
+(b) Calibration ceiling. Maps are fitted per trained agent (run p) and per horizon step k, on 640 windows. Return map f: G^m_k -> T_k, then
+e' = |f(G^m_k) - T_k|. Reward map g: expected imagined reward rhat^m_k = p(+1) - p(-1) -> true sign reward at step k, then G' = lambda-return
+of g(rhat^m) on V^m and e' = |G' - T|; the identity reward map (expected reward, no calibration) is printed so that the step from sampled to
+expected reward is not counted as calibration. Two families: affine (least squares; a constant if the input is constant) and isotonic
+(increasing, least squares, pool-adjacent-violators, linear interpolation between knots, flat outside the fitted range). Transfer: fitted on
+Qbert DEV, tested on Qbert fresh; fitted on Krull K1, tested on Krull K2. Oracle (ceiling): fitted on the test block itself, for all five
+blocks (in-sample, so optimistic, more so for the isotonic map). Reported for A and WE: raw mean e' over all steps and the paired change vs
+the same copy with no calibration, and vs WE with no calibration (the bar). The maps need true rewards and V_real on real windows of the
+same agent, so they are not label-free; this bounds what a calibration could give. No kill line: an interval that includes 0 means not shown.
+Card: bar WE no change | oracle ceiling: the in-sample fits above (unknown before the run) | prior result: none for calibration; A18 (b) P9
+only showed that e_k rises with dG | detectable effect: 17 points Qbert, none set for Krull | odds (guess): 30% that a transferred map has its
+interval below 0 for WE on Qbert fresh, 10% that it reaches 17 points | cost: this CPU job; a deployed map costs 1.0x denoiser calls plus
+labelled real windows.
+
+(c) Output-space ensemble. G^ens_k = (G^A_k + G^WE_k) / 2 (both copies as above, same context, actions, noise and reward draws),
+e^ens_k = |G^ens_k - T_k|; raw mean and paired change vs WE alone and vs A alone, over all steps, per block; A vs WE printed beside them.
+Kill line, fixed now: the ensemble is dead unless its change vs WE on Qbert fresh has a 95% interval below 0.
+Card: bar WE alone | oracle ceiling: |mean of two errors| <= mean of the two absolute errors, so without sign cancellation the ensemble
+sits at (0.8224 + 0.6956) / 2 = 0.7590 on Qbert fresh (+9.1% vs WE) and (2.6026 + 2.4602) / 2 = 2.5314 on K2 (+2.9%); it beats WE only if
+opposite-sign errors cancel more than that | prior result: A20/A21 means only; no ensemble row exists | detectable effect: 17 points Qbert,
+none set for Krull | odds (guess): 15% below 0 on Qbert fresh | cost: this CPU job; deployed it is 2.0x denoiser calls, as the dG mask.
+
+(d) Abstention on event windows. Event window = a window with at least one true nonzero reward in its 15 steps (RESULT_a10.md "event
+windows only", a10_posthoc.py and eval_a15.py: (r_true != 0).any(1)); all other windows are left out of (d). Window error E_w = mean over
+the 15 steps of e^WE_k; abstained windows are charged C_w = mean over the 15 steps of |V^WE_k - T_k| (the A18 lost-data charge: the critic
+keeps its own value). Window score = the largest 3-step mean of the per-step signal (the A15 window score) for h (reward-head entropy of
+WE, 1.0x), dN (|G^A - G^A(second noise)|, 2.0x; stored for Qbert DEV and fresh only), dG (dGi in the live block; 2.0x) and |G| (A17
+absG = |G^WE_k| on expected rewards, 1.0x); random = one uniform value per window; oracle = E_w for the uncharged curve and E_w - C_w for
+the charged curve (the charged optimum at every rate). Per run, the event windows are ranked by score (ties broken at random) and at
+abstention rate a the top round(a x n) are dropped; rates 5%, 10%, ..., 95% (coverage = 1 - a). Uncharged risk = mean E_w over kept windows;
+charged risk = mean over ALL event windows of E_w (kept) and C_w (abstained). Reported per block and score: both risks at coverage 90, 80,
+70, 50 and 30% (raw), the area under each curve (mean over the 19 rates) as raw value and change vs no abstention, and the charged area
+paired against |G| and against random (change in %, same draws). Array check, stated in the result: h is stored in all six blocks; dN only
+in the two Qbert blocks (skipped elsewhere, not approximated).
+Go/no-go line, fixed now: "beats |G|" = the paired change of the charged area vs |G| has a 95% interval below 0. Abstention goes to the
+26-game arrays (which hold h and dN, no dG) only if one check, dG or h, beats |G| on both Qbert fresh and Krull K2; the result names which.
+A go through dG alone is flagged, because the 26-game arrays could only test dN in its place. Otherwise no 26-game abstention analysis.
+Card: bar WE with no abstention, and |G| as the 1.0x rival | oracle ceiling: the charged-optimal curve above; at the step level a 31% skip
+gave at best -18.4% Qbert fresh and -24.4% K2 (RESULT_a20_ceiling.md) | prior result: step-level charged change at 31% (RESULT_a18_audit.md):
+dG +10.4% Qbert fresh and -3.9% K2, |G| +11.0% and +0.3%, h +7.5% and -2.2%, random +6.5% and -2.1%; event-window AUROC of h 0.917 Qbert and
+0.606 Krull on a different label (RESULT_a10.md) | detectable effect: 17 points Qbert, none set for Krull | odds (guess): 25% that dG beats
+|G| on both blocks, 15% that h does | cost: this CPU job; deployed, h and |G| cost 1.0x and dG 2.0x denoiser calls.
+
+Limits (all parts): offline proxy (critic-target error of a fixed final agent), not agent score; T is a window-truncated lambda-return on
+V_real; the charge does not model what the actor loses; every block was read before (A16, A16k, A16n, A17, A18, A20, A21): a re-score, not a
+new confirmation; the calibration maps use labels. Output: saver_atari/RESULT_a22_inference.md; script saver_atari/a22_inference.py, job
+saver_atari/job_a22.sh, log joblogs/a22_<job>.out.
