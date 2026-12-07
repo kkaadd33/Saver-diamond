@@ -30,7 +30,7 @@ free=$(df -BG --output=avail /nfs-stor | tail -1 | tr -dc 0-9); [ "$free" -ge 10
 [ -s "$P/docs/failed_runs.txt" ] && say "Problem: failed_runs.txt not empty: $(tr '\n' ' ' < "$P/docs/failed_runs.txt")"
 # 21 Nov: gpu-62 bounces launches (3 launch_failed holds 20-21 Nov). Keep pending workers off it; release a held worker once per 6 h.
 for j in $(squeue -h -u "$USER" -t PD -o '%i %j' | awk '$2 ~ /^dmd_worker/ {print $1}'); do
-  scontrol show job "$j" | grep -q 'ExcNodeList=.*62' || { scontrol update jobid="$j" ExcNodeList='gpu-[01,05,12-13,23-24,34,43,47,56,62]' && say "worker $j: gpu-62 excluded"; }
+  scontrol show job "$j" | grep -q 'ExcNodeList=.*63' || { scontrol update jobid="$j" ExcNodeList='gpu-[01,05,12-13,23-24,34,43,47,56,62-63]' && say "worker $j: gpu-62 and gpu-63 excluded"; }   # 7 Dec: gpu-63 froze 459686 and 450416
   [[ $(squeue -h -j "$j" -o %r) == *held* ]] || continue
   m=$DONE/rel_$j; if [ ! -f "$m" ] || [ $(( NOW - $(stat -c %Y "$m") )) -gt 21600 ]; then touch "$m"; scontrol release "$j" && say "released held worker $j"; else say "Problem: worker $j held again within 6 h"; fi
 done
