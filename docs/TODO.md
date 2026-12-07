@@ -110,7 +110,7 @@
 - [x] A16 fresh confirm: PASS 9 Nov 15:05 (Qbert -50.9% [-66.3, -37.2] vs WE, beats random and step, Holm), saver_atari/RESULT_a16.md. data job 381251 (long, swapped into the slot of cancelled pending 2-GPU worker 381082; job_resub2g.sh 381252 resubmits that worker afterany), read job 381253 (afterok). Then RESULT_a16.md fresh section
 - [x] A16 rival search (paper-lookup): masking by ensemble disagreement (M2AC, MOPO, MOReL, STEVE, MBPO follow-ups); decides novelty before anything goes to Prof. Shen [done 9 Nov: partially covered, not scooped; M2AC mask + STEVE signal; delta = free averaged second model; docs/LITERATURE_20261104.md]
 - [x] Card 6 passed (docs/ceiling_cards_20261108.md); A4 filed and built 9 Nov
-- [ ] METHOD + RESULTS LOCK Fri 4 Dec 2026 (chief decision 9 Nov, Khaled asked for a date): method chosen Fri 13 Nov with Prof. Shen (SAVER plain report vs dG mask, if A16 fresh passes); dG-mask 5 Qbert agent runs start ~20-23 Nov, read ~1-3 Dec; G2/G3 ~22-25 Nov; Averaged 30-34 early Dec. From Mon 7 Dec: paper writing is the main work; skeleton (intro, related, method, setup) starts 16 Nov in parallel. Experiments stop 21 Dec, last read 10 Jan, paper ~22 Jan 2027 (tracker projection)
+- [x] (superseded 28 Nov by docs/plan_20261128/ICML_STAGE_PLAN.md) METHOD + RESULTS LOCK Fri 4 Dec 2026 (chief decision 9 Nov, Khaled asked for a date): method chosen Fri 13 Nov with Prof. Shen (SAVER plain report vs dG mask, if A16 fresh passes); dG-mask 5 Qbert agent runs start ~20-23 Nov, read ~1-3 Dec; G2/G3 ~22-25 Nov; Averaged 30-34 early Dec. From Mon 7 Dec: paper writing is the main work; skeleton (intro, related, method, setup) starts 16 Nov in parallel. Experiments stop 21 Dec, last read 10 Jan, paper ~22 Jan 2027 (tracker projection)
 - [x] 9 Nov 14:47 watch: c2 on gpu-01 (no usable GPU) struck the whole queue; cancelled, queue restored (381332), worker.sh fixed (exit 3 = no strike, lane stops; gpu-01 excluded, commit 9f31ffa), c2 resubmitted 381334
 - [ ] Ask Khaled: report gpu-01 (CSCC, "no usable GPU" 9 Nov 14:45) to HPC
 - [x] A4 dG-mask arm: chief decided 9 Nov (Khaled: no Prof. Shen ask). Filed bffeefb, job scripts 18721ee, smoke 381364 queues 15 runs on pass
@@ -122,5 +122,208 @@
 - [x] 10 Nov 23:23 watch: 14 advancing; labels 10-13 at 701-731, finish ~Thu 12 Nov
 - [x] 11 Nov 00:47 watch: all 14 advancing
 - [x] 12 Nov 13:25: CSCC c1/c2 preempted 11 Nov, ~28 h Priority-pending with labels 20 (ep 529) and 6 (ep 166); cancelled, both put at queue head (job 388911), fresh CSCC workers 388912/388913. Chat watches missed 11 Nov 02:47 - 12 Nov 13:24 (session down); Slurm watch caught a freeze of 379439 on 11 Nov 16:32 and requeued it
+- [x] 12 Nov 14:02: freed 2 long slots for Aleksandar (cancelled 368694/368717, labels 11/20 to queue head, job 389011); worker.sh skips extra-worker submit while docs/workers/no_extra exists. [ ] Remove no_extra when Aleksandar is done or Dana-H works
+- [x] 12 Nov 14:47 watch: 10 advancing; 11/20/6 wait at queue head for lanes from 12/13 (finishing)
+- [x] 12 Nov 16:47: extra worker 389172 (from requeued 381345) took a lent slot; cancelled, label 11 back to head; worker.sh guard: surplus extra exits at start while no_extra
+- [x] 12 Nov 18:47 watch: label 13 finished; 11 and 20 resumed; label 6 waits for a lane
+- [x] 12 Nov 20:47 watch: label 11 finished; label 6 resumed on 368722 (ep 173); all 10 lanes busy, queue head label 16
+- [x] 12 Nov 22:47 watch: no change, 10 advancing; /nfs-stor down to 3.6 TB free
+- [x] 13 Nov 00:47 watch: no change, 10 advancing; /nfs-stor 3.7 TB free, steady
+- [x] 13 Nov 02:47 watch: no change, 10 advancing; /nfs-stor 3.8 TB free
+- [x] 15 Nov 16:53: 3 long workers held after failed relaunch (labels 5/15 lost ~23 h, 8/27 ~26 h, 18/28 ~2 h); released; Slurm watch chain dead since 14 Nov 09:42, restarted 407084. Done since 13 Nov: 14, 20-25
+- [x] 15 Nov 17:55: 379358/379439/381345 held again (strike 2): cancelled; labels 15,5,18,28,8,27 to queue head (407209), fresh workers 407210-407212
+- [x] 15 Nov 18:00: pushfront 407209 ran; fresh long workers 407210-407212 ALSO launch-failed (strike 3, long partition). Asked Khaled: report to HPC + CSCC workers as stopgap
+- [x] A4.5 reorder applied (head 15 5 30 100 105 31). CSCC stopgap: 2-GPU c3 407422, c4 407423 wait for c1/c2 slots (cap 2 running, 4 submitted)
+- [x] 15 Nov 21:55: 407210-407212 launched after release; 15, 5, 100, 30, 31, 105 running
+- [x] 15 Nov 23:55 watch: label 15 finished; 101 started; label 5 at 998; 100 at epoch 7
+- [x] 16 Nov 01:56 watch: label 5 finished; 106 started; 101 in first dG epoch (recheck it shows epoch >= 1 at the 03:47 watch) 03:55: 101 at ep 8, OK
+- [x] 16 Nov 03:55 watch: no change, 12 lanes advancing
+- [x] 16 Nov 05:55 watch: no change, 12 lanes advancing
+- [x] 16 Nov 07:55 watch: no change, 12 lanes advancing
+- [x] 16 Nov 09:55 watch: no change, 12 lanes advancing
+- [ ] dG-mask runs (100-104) ~2.4x slower per actor-critic step: re-estimate A4 read date once label 100 has 20 epochs (est. ~10 days/run, read ~mid-Dec not early Dec)
+- [ ] Read full text of Liu 2026 AAAI "Knowledge Boundary" (ensemble-disagreement filter of imagined rollouts) and RAW-Dream (dual-noise verification) before any novelty wording; A4 claim must be narrowed to what they do not do (no extra network, same-noise shadow, step-level return gap, pixel diffusion). Also WAV 2026 for Khaled thesis gap (LITERATURE 15 Nov) [20 Nov: Liu full text read, see LITERATURE 20 Nov; RAW-Dream and WAV still open]
+- [x] 16 Nov: agent board done; final plan docs/plan_20261116/FINAL_PLAN.md (awaits Khaled go)
+- [x] FINAL_PLAN step 1: DEV re-score of live-form dG (independent noise), PLAN.md amendment first, by Tue 17 Nov. 16 Nov: Khaled go (work alone); A16n filed 12:05, job 410901 submitted; next: read joblogs/a16n_410901.out, write RESULT_a16n.md DONE 12:36: ON SPEC (dGi DEV -41.6% [-55.8, -28.7] vs WE), saver_atari/RESULT_a16n.md
+- [x] FINAL_PLAN step 2: A4.6+A4.7 amendment (15 v 15, cut 1 Dec) by Wed 18 Nov 23:59 . 16 Nov: draft in scratchpad a4_67_draft.md (labels: dG 110-119, Averaged 35-39 + 130-134 (40-44 are truncate), random 120-124; no pauses: CLAUDE.md forbids touching running runs); file after A16n decides the dG arm FILED 12:38 in PLAN_AGENT.md (A4.6'+A4.7); job_arms/job_saver_agent label lines; queue job 410971
+- [x] FINAL_PLAN step 6 (16 Nov): rivals logged in LITERATURE (Events Not Pixels, Self-Forcing++, BAgger verified by arXiv API; VaGraM, CAER abstract only)
+- [x] FINAL_PLAN step 5: Khaled downloads Liu et al. AAAI 2026 PDF by Fri 20 Nov (done 20 Nov 01:16, docs/Liu2026_AAAI_knowledge_boundary.pdf; read, notes in LITERATURE_20261104.md)
+- [ ] A4 dG noise not shared (toy test 408401): (1) full-code confirmation; (2) re-score A16 card 5 with independent shadow noise (what live runs compute), filed as PLAN.md amendment first; (3) decide whether 100-104 still test A4.1 or need a dated deviation note in PLAN_AGENT
+- [ ] job_watch.sh does not catch held workers (only frozen running ones); add a held-job check with release, once per job per 6 h
+- [ ] HPC mail 12 Nov: (a) Wiki read 12 Nov: "Dana" = this CIAI cluster (A100 40GB, Dana-A). Dana-H = 32 H200 (8x4) inside the Jebel web portal (jebel.mbzuai.ac.ae, MBZUAI SSO, jobs via portal Shell/Sbatch, no ssh), charged \$2.06/GPU-h to a PI project; PI must add the user to a project with credits. Jebel free tier per PI team: 12 A100 40GB, 8 running/8 submitted jobs, 3-day wall time, 4 TB (36 A100 active, 252 migrating, likely this cluster). ssh-copy-id route dropped. Khaled to sign in to Jebel and report which projects/partitions he sees; Khaled to ask in the jebel Slack whether the group has access + login host. If yes: dated PLAN_AGENT note (hardware by queue order, logged per run), then H200 workers. (b) Lustre /l rebuild 17 Nov: live runs are on /nfs-stor, no impact; port saver_atari/job_eval_then_worker.sh + job_eval.sh off /l before any CrazyClimber/Assault 5th run ends. (c) /nfs-stor 100% full (3.8 TB free of 670 TB, shared): a full disk would crash checkpoint writes; mention in the same Slack post
 - [x] 10 Nov 10:47: c2 381550 started label 6 at 09:23 (epoch 1 = 25k steps, ~3 h). Check epoch >= 2 by the 12:17 watch. 12:47: epoch 16, OK
 - [x] Slow lane 381345 (gpu-12): labels 14/25 at ~3 ep/h (10 Nov 00:47). 02:47: 3.5/4.5 ep/h. 04:47: 4.5/6.5 ep/h. 06:47: ~7 ep/h, recovered; no move needed. If still <4 ep/h at the 10 Nov midday watch, move one label to the next free lane
+- [x] FINAL_PLAN step 4 (T1/T2) 16 Nov: A16t done (RESULT_a16n.md): mask over-selects events 1.7x but events+lead-in 1.23x (<1.3 rule); holds ~55% of credit; T2 no direction. Dual-noise/raw-checkpoint shadow ablation still open (needs a NEW fresh block)
+- [x] Noise check v2 job 410930: crashed (Inductor gcc); with v1 that is two strikes: dropped (report-only), recorded in RESULT_a16n.md + RUNS.md
+- [ ] A4.7 date cut: on Tue 1 Dec 00:00 remove any A4 label (30-39, 100-134) not yet started from the queue (job, under lock); record "not started (date cut)"
+- [x] A4.7 read script: saver_atari/gate_a4.py (not gate_qbert.py), self-test PASS job 410974, commit afb6544. Run it once when every started A4 label is over
+- [ ] FINAL_PLAN step 7: capacity / ep-per-hour re-measure Fri 20 and Fri 27 Nov
+- [x] 16 Nov 13:56 watch: all 12 runs advancing, 0 NaN/error, no held jobs, watch chain alive
+- [x] 16 Nov 15:56 watch: all 12 runs advancing, 0 NaN/error, no held jobs, watch chain alive
+- [x] 17 Nov 20:02 watch: watch chain restarted (415048); label 16 requeued after A4 label 124; 378758 held (release denied) -> cancelled, 7+17 to queue head, fresh 2-GPU worker 415050
+- [x] Check 415050 starts and resumes labels 7 and 17 from their checkpoints (epochs 601, 592), and that labels 102/32/107 advance (17 Nov 21:56: yes, 7 at 613, 17 at 604)
+- [ ] Find why c1 388912 got no USR1 self-requeue on 17 Nov 09:04 (worked on 15 Nov) and why the watch chain stopped after 03:31 (submit a diagnostic job; no node access)
+- [x] Label 26 (epoch 678) waits for c2 388913 behind c3/c4 on CSCC (QOS 2 jobs); if c2 has not started by Thu 19 Nov 12:00, move 26 like label 16 (done 19 Nov 09:20: c2 started, 26 resumed)
+- [x] 17 Nov 21:56 watch: label 6 RUN OVER; A4 label 33 started; all runs advancing
+- [x] 17 Nov 23:56 watch: all runs advancing; RC restored (login-node reboots kill tmux; restart = kill the claude --remote-control PID)
+- [x] 18 Nov 01:56 watch: all runs advancing
+- [x] 18 Nov 03:56 watch: all runs advancing
+- [x] 18 Nov 05:56 watch: all runs advancing
+- [x] 18 Nov 07:56 watch: all runs advancing
+- [x] 18 Nov 09:56 watch: all runs advancing
+- [x] 18 Nov 11:56 watch: all runs advancing
+- [x] 18 Nov 13:56 watch: all runs advancing
+- [x] 18 Nov 17:00-21:00: long workers 368720, 368722, 407210-12 hit the 3-day limit; check each self-requeued and resumed its labels (c1 missed it 17 Nov) (done 19 Nov 01:57: all requeued and resumed)
+- [ ] Before the 5th CrazyClimber or Assault run ends: repoint saver_atari/job_eval_then_worker.sh (and job_eval.sh) from /l to /nfs-stor (P, -o log path, PY env, TORCH_HOME); /l is gone from 18 Nov 17:00
+- [x] 18 Nov 15:56 watch: all runs advancing
+- [x] 18 Nov 17:56 watch: all runs advancing
+- [x] 18 Nov 21:55 watch: 368720 (label 9) requeued+resumed 21:12; 407210-12 still PENDING (Priority), see next line
+- [x] 19 Nov 01:57: all 3 of 407210-12 restarted and resumed 100 101 105 106 30 31
+- [x] 19 Nov 03:57 watch: all 13 runs advancing
+- [x] 19 Nov 05:57 watch: all 13 runs advancing
+- [x] 19 Nov 07:57 watch: all 13 runs advancing
+- [x] 19 Nov 09:57: c3 407422 requeued 09:19; c2 started, label 26 resumed (26 move not needed)
+- [x] 19 Nov 11:57 watch: 12 runs advancing, c3 waits for c4 slot
+- [x] 19 Nov 13:57: c4 407423 requeued 12:20; c3+c4 PENDING (Priority), Slurm estimate start ~21:24
+- [x] 19 Nov 16:05: c3/c4 estimates slipped to Fri/Sat; labels 102 32 107 moved to queue head (pushfront 420452), c3/c4 released and will pop fresh labels
+- [x] 19 Nov 17:57 watch: 11 runs advancing, 102 32 107 at queue head
+- [x] 19 Nov 19:57 watch: 11 runs advancing, 102 32 107 at queue head
+- [x] 19 Nov 21:57 watch: 30 at 998, 102 32 107 still at queue head
+- [x] 20 Nov 00:20: 102 resumed (235->243), 32 taken by 407212_0 after 31 finished; label 30 nan = one logged loss value, weights finite (job 421787)
+- [x] 20 Nov 01:08: 32 resumed (502->515), 105 finished, 107 resumed (507->517)
+- [x] 20 Nov 01:57 watch: 106 finished, 103 started; next frees: 7 (984), 17 (971) take 108, 34
+- [x] 20 Nov: ARIS novelty-check on A4 dG mask done: PROCEED 6/10, docs/novelty/NOVELTY_REPORT_A4_20261120.md; add Filos 2022, TARL, MOBILE, Second Thoughts, M2AC, MACURA to LITERATURE when writing related work
+- [ ] Offline DEV control for the novelty risk (ARIS 20 Nov): noise-only mask dN = |G(WE, noise a) - G(WE, noise b)|, same 31% rule, vs dGs/dGi on the A16 DEV data; dated PLAN.md amendment first, report-only, no agent arm. Answers 'is dG just seed variance?'
+- [ ] Backups (PLANS_B_E.md, 16 Nov; never run): this week run B z-mask fresh offline block (~1 h, A16 code, fixed seed) and C soft-weights DEV screen; pick by offline numbers only; dated PLAN_AGENT amendment before any agent run; best of B/C may take idle lanes after 1 Dec as exploratory (FINAL_PLAN item 3). Reason: a failed A4 read in mid-Dec leaves no time for a new agent block before the 21 Dec stop
+- [x] Meeting script for Prof. Shen 20 Nov (humanized): docs/drafts/meeting_prof_20261120.md
+- [ ] Paper breadth (chief, 20 Nov): offline mask test (A16 form, dG card 5 at 31%) on Boxing fresh + Krull DEV/fresh, then CrazyClimber/Assault when reproduced; dated PLAN.md amendment first, report-only, ~1 h per game job. Turns the offline mask evidence from 1 game into 3-5
+- [ ] Paper metrics (chief, 20 Nov): add human-normalized score, IQM with bootstrap intervals and learning curves to gate_qbert.py output, by a dated script change committed BEFORE the A4 read (est 9-15 Dec); look up the IQM/normalization paper with paper-lookup, not memory
+- [ ] Second game for the A4 mask: only with extra GPUs (asked Prof. Shen 20 Nov); needs a dated PLAN_AGENT amendment before any run
+- [x] 20 Nov 03:57 watch: c4 took 108; 103 at epoch 0 for 2 h (log growing), recheck next watch; 7 (998), 17 (985) free lanes for 34, 104
+- [x] 20 Nov 05:57 watch: 7 over, 34 started, 103 moving (ep 9); 17 (999) frees a lane for 104
+- [x] 20 Nov 07:57 watch: 17 over, 104 started (first epoch running); queue head 109 110 35
+- [x] 20 Nov 09:57 watch: 12 runs advancing (104 past first epoch), queue head 109 110 35
+- [x] 20 Nov 11:57 watch: 12 runs advancing, nothing finished; queue head 109 110 35
+- [x] Meeting script: added the "inference-time vs agent training" paragraph (20 Nov, Khaled ok) (check/repair = world-model inference, weights unchanged; agent score needs agent training; mask also changes what the agent learns from) to docs/drafts/meeting_prof_20261120.md; waiting for Khaled "ok" (20 Nov)
+- [x] Krull offline mask test (A16k): SHOWN and REPLICATED 20 Nov 15:57 (job 423422): K2 -28.5% [-36.9, -20.6] vs WE, beats random and step; saver_atari/RESULT_a16k.md
+- [ ] Idea P (20 Nov, Khaled asked) [20 Nov 14:00: ceiling card + cost check written, docs/ceiling_card_ideaP_20261120.md, passes on paper pending novelty; novelty done: PARTLY COVERED 5/10, closest LucidWM 2609.37156 (learned doubt). LucidWM full text: doubt needs a training loss -> our no-retraining delta holds, 6/10 PROCEED. Next: dated PLAN.md amendment + pilot (no plan / plan / plan+dG / matched twin / random drop) on a free lane after 1 Dec]: pure inference-time agent = test-time planning with the trained DIAMOND world model + check (score K imagined action plans, drop/repair flagged rollouts, act). Uses finished reproduction checkpoints, no agent retraining. Before any build: ceiling card + cost check (denoiser calls per real step) + novelty check (paper-lookup); pilot on Qbert reproduced checkpoints only, exploratory, dated amendment first
+- [x] Knowledge graph (Khaled asked 20 Nov) [DONE 20 Nov 14:30: 505 nodes, 1012 edges, build 423385; hook + CLAUDE.md + kg/README.md + memory wired; grow it each chat per kg/README.md]: build with the graphify skill inside an sbatch job over docs/, saver_atari/PLAN*.md, RESULT*.md, saver_atari/RESULT*.md, CLAUDE.md only. EXCLUDE logs/, wandb/, runs/, joblogs/ (blinding: no score may enter the graph). Use it to answer "what did we decide, when, and who agreed"
+- [x] 20 Nov 13:42 watch: 12 runs advancing, nothing finished; queue head 109 110 35
+- [x] 20 Nov 13:55 watch: 12 runs advancing, nothing finished, no held jobs; queue head 109 110 35
+- [x] 20 Nov 15:55 watch: 12 runs advancing, nothing finished, no held jobs; queue head 109 110 35
+- [ ] Paper (Prof. Shen 20 Nov): ICML 2027 Overleaf draft built (paper/icml2027_draft_overleaf.zip); Khaled uploads to Overleaf and shares with the group; first Overleaf compile to check; ABSTRACT DEADLINE 14 Jan 2027 (new, from ICML 2027 CfP), paper 22 Jan
+- [x] 20 Nov 17:56 watch: 11 runs advancing, 108 paused at queue head (cscc freed 17:11); check 415050 self-requeue after ~20:05
+- [x] Paper 20 Nov evening: main.tex rebuilt on ICML example file; revision pass per paper/writing_course/WRITING_RULES.md; Fig 1 TikZ method diagram; Fig 2 offline skip-rate plot (pgfplots, values from joblogs/a16_read_381253.out and a16k_423422.out); Boxing table values filled. Khaled pastes full main.tex into Overleaf (no Git plan). [ ] Fig 1 upgrade with real imagined frames (optional, GPU job)
+- [ ] Novelty (20 Nov evening): LP-DreamerV3 already does step-level critic-loss masking (see LITERATURE 20 Nov evening); A4 claim = the label-free, no-trained-component dG signal in pixel diffusion, not the skip itself. Re-run novelty-check wording before the abstract deadline (14 Jan)
+- [x] 20 Nov 19:56 watch: 11 runs advancing; [x] 415050 self-requeued 19:55 but relaunch failed (held)
+- [x] 415050 released 21:57 (strike 1); held again by 23:55 (strike 2): cancelled, 34+104 pushed to queue head (424553), fresh worker 424554
+- [x] 424554 held at first launch (3rd failure; guess bad node gpu-62). Khaled go 01:35: cancelled, fresh worker 424759 excludes gpu-62
+- [x] 34 resumed on c2 388913 at 04:16 (155 -> 172 by 05:53)
+- [ ] 104 resumes from 59 (lane 368720 after 9 ends ~08:45, or 424759 est. 10:24)?
+- [ ] c2 388913 self-requeue at 2-day limit ~09:20 Sat: back running and 34 resumed past 193?
+- [ ] GPU cap (Khaled 23 Nov, replaces 11): our total stays at most 7 GPUs (shared login zhiqiang.shen: long 12 + cscc 4 for the whole group). Now long 7, cscc 0. No new GPU job above that; offline jobs wait for a lane.
+- [x] Paused 23 Nov for the cap: 34 104 38 113 resumed (34 finished 25 Nov 05:52)
+- [x] 25 Nov drain fix: 434838 started 26 Nov ~14:30 on gpu-21 (lanes 111, 110); failed_runs.txt empty
+- [ ] 407211 lane 0 idle since 25 Nov 05:52: check it pops a label after its 3-day requeue ~Fri 27 Nov 21:00
+- [ ] 1 Dec cut: A4 started 9/20 (30-49) and 15/35 (100-134) on 25 Nov; with 7 GPUs only a few more start; record the final started set on 1 Dec
+- [ ] gpu-62 guard now in job_watch.sh (21 Nov 01:45): check docs/WATCH.txt for "gpu-62 excluded" / "released held worker" / "held again" lines at each watch; requeues due 368722 ~Sat 19:00, 368720 ~Sat 21:10, 407210 ~Sun 00:00, 407211, 407212
+- [x] 22 Nov 01:58 watch: fixed 407210_1 CUDA OOM after Sat 20:00 requeue (103 110 35 111 36 + lost 112 back at queue head, job 427444); watch chain was dead since Sat 20:07, restarted (427445). If 407210_1 OOMs again on its next label: strike 2, exclude that node and record
+- [x] 22 Nov 03:57 watch: 11 runs advancing, OOM fix held, chain alive; queue head 103 110 35
+- [x] 27 Nov A4.8 filed + committed 58375f9 (job_a48_reorder.sh): rivals 50 40 51 41 ... 54 44 now right after Qbert 0-29 labels, ahead of CrazyClimber repro (reason: LP-DreamerV3 / LucidWM comparison, not score)
+- [ ] Check rivals 40-44 / 50-54 start in early Dec (after the 1 Dec A4 cut and the 7 remaining Qbert labels 16 18 28 8 27 19 29); blinded (RUN OVER only) until the A4.7.4 read
+- [ ] Paper (Khaled 27 Nov, "gap too small?"): make the finding a headline (errors sit at reward events; frame quality does not fix them; dG localises steps on 3 games) so the paper stands even if online gates are weak; add rival comparison section (truncate, LucidWM-form) when they finish
+- [x] (superseded 27 Nov: venue is ICML 2027 only, Khaled) Venue decision 15 Dec
+- [x] 27 Nov A4.9 decision tree frozen (docs/plan_20261127/DECISION_TREE.md, commit fbcd5d7) before the December read: outcomes O1-O5, explanation checks E1-E4
+- [ ] At the read (est. 9-15 Dec): run E1-E4 whatever the outcome; extend gate_qbert.py by a dated script change committed before the read
+- [ ] Before 15 Dec: verify ICML 2027 / TMLR / ICLR 2027 workshop calls (tavily_extract); find + verify "objective mismatch" paper (paper-lookup) before citing
+- [ ] Paper in two versions from one source ("method" O1-O3, "study" O4-O5); shared parts first
+- [ ] 15 Dec decision: pick the DECISION_TREE row, record in RUNS.md + TODO; then result-to-claim, then kill-argument on the draft
+- [x] 27 Nov A4.10 filed (commit 073f27b): Krull = second game for A4 (dG 100-104, Averaged 30-34, random mask 105-109; K5/K6 Holm, 5 v 5)
+- [ ] Krull smokes job 438705 (3 arms, 1 GPU) -> queue job 438706 adds 15 Krull labels after the last Qbert 0-29 label only if all pass; check joblogs/krull_smoke_438705.out and RUNS.md
+- [ ] 1-GPU workers 438699 (now, takes label 35 at queue head) and 438707 (after the smoke) start; GPUs in use <= 7
+- [ ] Watch Krull labels by epochs only (runs/krull_saver_seed*/checkpoints/info_for_import_script.json); blinded (RUN OVER only) until the K5/K6 read; add them to check.sh
+- [ ] Commit job_krull_smoke.sh (not in commit 073f27b); note: direct sbatch of job_arms.sh is refused by the submit filter since ~Nov (nvidia-smi line?), run smokes via a wrapper
+- [ ] Paper timeline (recheck rule): Krull done ~20-24 Dec if smokes pass by 28 Nov and lanes free 3-10 Dec; recheck at every watch that moves dates
+- [ ] Keep docs/plan_20261127/PUBLICATION_AUDIT.md current; re-run at every date/GPU change; verify ICML 2027 deadline when Tavily works (needs /mcp re-login)
+- [x] 27 Nov A4.11 filed (commit 9f4317f): queue head 114 39 121 36 112; cut rule (<= 4 Dec until dG+Averaged have 10 started); gate rules; DECISION_TREE O2/O3 withdrawn; Krull rules
+- [ ] 1 Dec 00:00 (or moved cut <= 4 Dec): job removes unstarted A4 Qbert labels, records started set (A4.11.2)
+- [ ] Before the read: gate_a4.py dated commit for A4.11.3 (R1); code_saver2 vs code/ equivalence smoke (R6); anonymous public deposit of amendment history (R9); offline event-probability card-5 numbers (R14)
+- [ ] Paper fixes R2-R5, R7-R13 (docs/plan_20261127/PUBLICATION_AUDIT.md "Still open")
+- [x] 27 Nov ICML 2027 dates verified (icml.cc): abstract 14 Jan 2027 AoE (final title + full author list), paper 22 Jan 2027 AoE; venue ICML only (Khaled)
+- [x] (superseded 28 Nov by ICML_STAGE_PLAN.md: draft 20 Dec) Backward plan to 14 Jan: offline fixes R2-R5/R10/R14 by ~10 Dec; related work + framing R7/R8 by ~18 Dec; Qbert read 9-15 Dec; Krull read ~24 Dec; full draft ~5 Jan; title + abstract frozen 13 Jan; submit by 21 Jan
+- [ ] Re-check ICML 2027 CFP in early Dec for the announced late-November process updates
+- [x] 27 Nov: +4 GPUs (group member idle): 2-GPU workers 438783, 438784; cap 11. A4.12 filed; reorder job 438790 runs after Krull queue job 438706
+- [ ] S1 (by ~10 Dec): 26-game offline analysis on DIAMOND's released models (HF eloialonso/diamond atari_100k/models/<Game>.pt): reward-event error share + single-model label-free signals (noise disagreement, h); check compute-node internet for hf download first
+- [ ] S2 (pilot ~4 Dec): Idea P decision-time planning pilot on Qbert, own dated amendment + ceiling card first; kill if no gain; 26 games only if pilot positive and GPUs allow
+- [ ] C2: per-run GPU-hours table (dG ~5 ep/h vs ~7) -> report ~1.4x wall-clock; C3 (by ~8 Dec): offline cheaper dG (1-step shadow, half batch)
+- [ ] S4 (only if lanes allow): third trained game, dG-only 5 runs vs DIAMOND's published 5 runs, after the R6 code-equivalence smoke
+- [ ] Paper done by 20 Dec (Khaled); runs already pre-registered may finish until 10 Jan (A4.12.3), tables filled by gate scripts only
+- [ ] research-method skill (Khaled 27 Nov): 4 research agents running (researcher thinking; ML venue reviewing; RL rigor/stats; multi-agent LLM research workflows) + course lectures + our lessons -> SKILL.md with phases, checklists and mandatory agent fan-outs (brainstorm/refute/hostile review/pre-mortem); build with skill-creator; test on this project (must rediscover game count, second-game timing, matched compute, run-count cut)
+- [ ] A4.13 G8 (dG minus 6 steps, equal 2.0x compute) filed 27 Nov; commit with the next commit job; add G7/G8 to gate script before the read
+- [ ] Novelty (from skill test 27 Nov, abstracts read via Tavily): TARL 2603.29501 and RAW-Dream 2605.12334 are close; read full method sections (paper-lookup), add to related work, sharpen the one-sentence difference; R5 ablation (noise-only vs weight-average vs single old checkpoint) now matters more
+- [x] (28 Nov: hash OK, same tree for Qbert and Krull arms, no Inductor cache) Implementation fidelity (skill test): hash code_saver2/src vs docs/code_saver2_sha256.txt; check for an Inductor cache inside code_saver2/src; probe one running dG checkpoint for mask statistics (149/480 masked) without reading scores
+- [ ] Paper honesty items (skill test): headline offline number for the live estimator dGi (-48.1% fresh) beside dGs (-50.9%); "same imagined trajectory" wording; "11 signals" vs 17 cells; no "at inference time"; MDE 12-22%
+- [x] research-method skill built (~/claude-khaled-rc/skills/research-method) and tested on the 16 Nov plan: rediscovered run-count trap, matched-compute claim, second game + timing, missing decision tree; 6 skill fixes applied
+- [ ] CATCH-UP (28 Nov schedule check: runs on track for 22 Jan, writing slightly behind for 20 Dec; main.tex unchanged since 20 Nov):
+- [ ]   now: write intro, method, related work (R7/R8, ~40 verified refs incl. TARL, RAW-Dream) by 8 Dec; both results versions pre-written before the read
+- [ ]   this week (before the read): R1 gate_a4.py A4.11 rules + selftest; R6 code-equivalence smoke; R9 public deposit; G7/G8 in gate script; IQM/human-normalised script
+- [ ]   CPU now: R2, R3, R10 on existing npz; first free lane after 1 Dec: one 1-GPU job for R4, R5, R14, S1 (26 games); S2 Idea P and C3 parked (no lane)
+- [ ]   paper: drop the CrazyClimber/Assault promise (main.tex ~l.291); breadth = S1
+- [x] 29 Nov A4.14 (commit a5a4826): Krull + More imagination right after 36/112, ahead of unstarted A4 Qbert labels; target Krull results by ~20 Dec (Khaled: 10 Jan too late)
+- [ ] 29 Nov deep-check plan P1-P12 in docs/plan_20261127/PUBLICATION_AUDIT.md (P1 reciprocal reviewer: ask Prof. Shen now; P4 draft claims; P5 ensemble/inverted/threshold offline baselines; P6 protocol+compute tables; P7 post-read analyses; P8 qualitative figure; P9 calibration; P10 labels; P11 anonymised code)
+
+## 29 Nov fresh audit round 2 (A4.16 filed 181c273; script fixes committing)
+- [x] 29 Nov: gate_a4.py takes arms from docs/a4_started_set.txt, no wait for SAVER 0-9, G4/G8 out; A4.20 read rules; synthetic + fake-run-tree selftests PASS (445146, 445153); commits c8e70eb, 34c9e4c
+- [ ] by 8 Dec: gate_krull.py (K5/K6, min 4/arm, Holm), G7/G8, new-games table script (HNS, IQM); selftests; commit before first Krull run ends
+- [ ] before 1 Dec 00:00: Khaled decides rivals 40-54 vs 21 Dec start limit (recommend: add to start-limit exceptions, amendment)
+- [ ] by 5 Dec: text pass main.tex l.418/422 (one game -> Krull + 4 games), l.130 Boxing wording; ICML_STAGE_PLAN 4 games; DECISION_TREE E1 (130-134 cut)
+- [ ] check 2 Dec: cut job 443505 RUNS line (expect 13 labels removed); queue job 443507 queued the new games after Krull/MI
+
+## 29 Nov chief decisions (Khaled: "you are the expert, do this")
+- Framing: keep Prof. Shen's self-verification framing (check runs at world-model inference, no retraining, no extra net); state plainly that the dG-mask score gain needs agent training. Source order for any text: RESULT files (claims) > meeting script/handoff + main.tex (framing) > PLAN_AGENT (details); conflicts are raised, never picked silently.
+- [x] Idea P YES (built 29 Nov, A4.19, queued; see handoff lines): exploratory pilot on 1 GPU (lane within cap 11), dated PLAN.md amendment + build this week, 20-episode smoke ~2-3 Dec, kill rule as ceiling card; arms no plan / plan / plan+dG / matched twin / random drop. Costs Krull/new games ~1 day.
+- [ ] main.tex l.132, l.394 (15/15/10, "detect 10-12%", 9-15 Dec read) -> 10/10/7, 13-22%, ~7-10 Dec; Khaled mirrors on Overleaf.
+- [ ] PUBLICATION_AUDIT: add source for Atari-10 80% (PMLR v202 aitchison23a abstract).
+- [ ] by 12 Dec (Stage 2): add the full baselines/controls table (as in the 29 Nov friend report, section 4.6, incl. A4.18 withdrawals) to main.tex experiments section
+
+## Handoff 29 Nov 16:30 (end of long chat)
+Done today: A4.16 (started set frozen), A4.17 (Averaged on 4 new games; rivals exempt), A4.18 (SAVER-h/Retry withdrawn; alarm moved); cut job 443505
+(1 Dec 00:00, dry-run OK); watch keeps 2 pending links; prof email sent (NOT v14 as first logged here; see docs/drafts/prof_sent_20261129_actual.md); main.tex audited and updated (Khaled pasted it);
+friend package (artifact EGwy1nMHv94yZPhopzRrPC); KG now includes main.tex, hook injects excerpts + live file search, regrows every 15 min.
+- [x] Idea P: A4.19 filed (36470af), pilot built + reviewed + CPU dry-run of 5 arms (445134, 445148; 2f49d08); IdeaP:0 at queue head 29 Nov 22:38, starts ~30 Nov 03:30 when label 35 ends
+- [ ] Idea P smoke read (once, when runs/ideap_seed0/.run_is_over): A4.19.4 kill rules (a) P vs N, (b) cost; then next amendment or kill
+- [x] gate_a4.py done 29 Nov (see audit round 2 line; c8e70eb, 34c9e4c)
+- [ ] by 8 Dec: gate_krull.py (K5/K6), G7/G8, new-games script (HNS, IQM, A4.17.2); selftests
+- [ ] 1 Dec: confirm cut job 443505 RUNS line (13 removed)
+- [ ] Stage 2-3 (1-15 Dec): 26-game analysis, fairer offline measures, ensemble comparison; paper items in docs/paper_pending.md
+
+## 1 Dec
+- [x] Storage outage 01:53-16:54 handled (storage_watch auto-recovery); queue order restored; refill_workers in the watch (use the group member idle GPUs, yield on his wait)
+- [x] Idea P smoke read: KILL (branch D closed)
+- [ ] Tight plan (docs/plan_20261201/TIGHT_PLAN.md): every result read the day it lands, paper updated the next day
+
+## 4 Dec (writing planned for 1-6 Dec had NOT started; dates moved, see TIGHT_PLAN.md "4 Dec correction")
+- [x] 5 Krull runs stopped 3 Dec 10:59 - 4 Dec 22:08 (yield_borrow.sh waited for sacct): requeued, fixed, tested (ab23592)
+- [x] Qbert+SAVER:80 has two strikes (empty start folder, cause found): A3.5 says ask Khaled, then restart from zero once [DONE 6 Dec 23:5x under Khaled's standing permission; old folder .aborted.1796586669; at queue head; third failure = listed drop]
+- [ ] before 7 Dec: check Qbert 110 (29 epochs left) and 111 (112 left) have a GPU; the G5/G6 read needs both
+- [ ] 7 Dec: G5/G6 read with gate_a4.py the day the last run ends; 8 Dec: result to Prof. Shen
+- [ ] by 14 Dec: full draft (related work ~40 refs, method, baselines table, docs/paper_pending.md)
+- [ ] by 16 Dec: gate_krull.py (K5/K6), G7/G8, new-games script, with selftests (was 5 and 8 Dec)
+- [ ] 8-18 Dec: 26-game analysis (promised to Prof. Shen for 1-15 Dec) [7 Dec: A19 filed 1ef05fb, 26 released models downloaded, CPU dry run passed; running on CPU (job_a19_cpu.sh), 2 games at a time (QOS max 3 jobs), done ~9 Dec; score job 462790 writes saver_atari/RESULT_a19_26games.md]
+- [ ] 6 Dec: 4 writers -> paper/sections_draft/*; 8-9 Dec: review, fill from RESULT_a4.md, merge into main.tex; 10 Dec full draft to Prof. Shen
+- [x] Khaled 6 Dec question: compare dG with cheap 1.0x flags on the stored A16 arrays (CPU job): largest |G| (not tested yet; audit R2), predicted reward-event probability pr/prfut (tested on Qbert and Boxing DEV only: pr -15.8% vs dG -44.1% at 31%, error share 0.419 vs 0.614, within-window AUROC 0.503) on the fresh blocks and Krull too; report-only, note in saver_atari/PLAN.md before running [DONE 6 Dec: A17, saver_atari/RESULT_cheapflags.md, commit 31deee6]
+
+## 6 Dec late (Khaled: "why didn't you do that test earlier?"; cheap audit items had sat since 27 Nov; new rule: cheap items within 48 h)
+- [x] A18 (PLAN.md 3646252, result 0aed604, saver_atari/RESULT_a18_audit.md): R2 ranking + lost-data charge, R3 run-level tests, R10 real-reward target, R11 dG-form rivals, P9 calibration, R5/P5 noise-only, critic-free, inverted, threshold transfer
+- [x] R6 code-equivalence check: EQUIVALENT (saver_atari/RESULT_r6_equivalence.md, commit 490ffd1, job 462568): with arms off, both code_saver2 builds (06 Nov, 09 Nov) and code_saver/ train bit-for-bit like code/ (3 CPU epochs Qbert, 0 of 377 values differ, full trainer state identical). Averaged 30-38 and 130-134 ran on the 06 Nov build, dG/random/Averaged 39 on the 09 Nov build; the Averaged arm is bit-identical on both, so G5/G6 are not confounded by code. Not covered: GPU/compiled path, GPU-type mix (R13). code_saver2_changes/ now committed.
+- [x] R9 pre-registration fingerprint docs/prereg_hashes_20261206.txt committed (de6ab7e) before the read; public posting optional (needs Khaled's account), not asked again
+- [ ] Paper 8 Dec merge (offline.tex): lead the offline section with ranking (AP 0.600 Qbert fresh / 0.539 Krull K2, chance 0.31), calibration, real-reward target (-59.3% / -24.4%); report the lost-data charge (dG +10.4% / -3.9% vs W; best charged skip -18.4% Qbert fresh / ~-24% Krull / -35% Boxing per A20 RESULT_a20_ceiling.md, replacing the top-e_k "oracle -0.6%"), so the kept-step drop is localisation, not shown benefit; add noise-only disagreement (-36.5% vs dG -50.9%) and 5/5 runs per block; add the A17 cheap-flags table
+- [ ] GPU audit items (<1 GPU-day each, A18 estimates): independent-run disagreement ~1 GPU-h, 3-5 checkpoint snapshot ensemble 1.5-2 GPU-h, one old checkpoint ~1 GPU-h, live estimator on Krull/Boxing ~0.5 GPU-h per block, full-episode target <1 GPU-h; first free lane after the read, plan note first (48 h rule)
+
+## 7 Dec afternoon (chief; Khaled: "go back to inference time ... brainstorm"; "I will not wait until 10 January")
+- [x] Floor paper: Qbert O5 result filled into paper/overleaf/main.tex (dc4f877, 42440ee), offline section reworked (fb2a422), discussion drafted (d80dec3), merged (511d275), fact check (~250 values match) + hostile review (weak reject, 2/5) applied as text fixes (326ad0e). Title and SAVER framing unchanged. Not compiled yet.
+- [x] A22 inference-time kill tests on stored arrays (saver_atari/RESULT_a22_inference.md, job 463942, exploratory): calibration, output ensemble, abstention all dead; not taken to 26 games.
+- [ ] A4.23 world model as judge of policies (PLAN_AGENT.md; ~5 GPU-h; kill lines in the amendment): job being built/run; result saver_atari/RESULT_a423_judge.md.
+- [ ] Free ceiling for checkpoint selection from the last-11 re-score (job 463626 -> saver_atari/RESULT_a4_last11.md): split-half best-of-11 minus final; under ~10% of the DIAMOND mean kills selection.
+- [ ] Paper next pass: LaTeX build in a job; page budget (3 table* + 1 figure in offline); related work (RAW-Dream, TARL verified); Qbert last-11 numbers; Boxing vs random / step-position values need a RESULT file (now dashes); add the papers read 7 Dec to docs/LITERATURE_20261104.md.
+- [ ] Decision 10 Dec on what is in hand (Khaled 7 Dec); later runs only add.
