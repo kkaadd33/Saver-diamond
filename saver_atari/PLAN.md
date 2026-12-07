@@ -469,3 +469,48 @@ the code path and timing only, and its numbers are not reported.
 Limits, stated in the result: one released checkpoint per game (no variance across trained models); the released models are not our
 reproduced runs; dN is not dG; offline proxy (critic-target error of the final agent), not agent score; the step cap shortens long-episode
 games. Output: saver_atari/RESULT_a19_26games.md.
+
+## Amendment A20 (filed 2026-12-07, commit time in docs/RUNS.md; chief under Khaled's delegation; written before any of these numbers exist) - charged ceiling of a 31% skip mask and a reward-share null for the learning-signal share, exploratory, report-only, nothing picked
+Why: RESULT_a18_audit.md reports the oracle skip mask (top 31% of e_k) under the A18 lost-data charge: Qbert fresh -0.6% [-9.9, +8.0],
+Qbert DEV +5.9%, Krull K1/K2 -14.4/-14.3%, Boxing fresh -23.9% (change vs no mask). A reviewer noted that this is not the best mask under
+the charged metric: per step the charged error is |V^WE_k - T_k| if skipped and e_k if kept, so at a fixed 31% skip rate the charged
+optimum skips the top 31% of g_k = e_k - |V^WE_k - T_k|, and with no fixed rate the optimum is mean(min(e_k, |V^WE_k - T_k|)). Separately,
+"the flagged steps carry about 55% of the learning signal" (A16t; paper/sections_draft/offline.tex) has no null: the dG mask over-selects
+true reward events (about 1.7x their base rate, A16t), and at an event the true reward alone makes |T_k - V_k| large. Nothing here changes a
+gate, label, arm, queue or rescue rule; nothing is picked; nothing here is a claim. No agent log, wandb or runs/ file is read.
+Data and machinery: the six A18 blocks (Qbert DEV, Qbert fresh, Boxing fresh, Krull K1, Krull K2, Qbert fresh with the live dGi form),
+built by a18_audit.py block() and tools() with a16_steploc.py load/retall/top, run unchanged from their committed source (sha256 fd198b74,
+82d52a77); V_real read from the same run*.npz. Unit as A16/A18: e_k = |G^WE_k - T_k|, T = lambda-return of the true sign rewards on V_real,
+gamma 0.985, lambda 0.95, H 15. Hierarchical bootstrap (runs, then episodes), 4000 draws, seed 20261108, 95% intervals; "minus" and
+"excess" = differences on the same draws, in points. Flags: A16 (rng 20261109) for dG, random and the top-e_k oracle; A17 (rng 20261206)
+for dGi; the charged-optimal 31% flags (per run, the same step count as every A16 flag) and their tie-breaks from rng 20261209.
+Sanity first (exit 2 before any A20 number is printed or written): the top-e_k oracle's charged change repeats A18 (+5.9 Qbert DEV, -0.6
+Qbert fresh, -23.9 Boxing fresh, -14.4 Krull K1, -14.3 Krull K2, -0.6 live block) to 0.1 point; the dG share of |T_k - V_real_k| over 0.31
+repeats A16t (1.78 Qbert DEV, 1.87 Qbert fresh; dGi 1.82 live block) to 0.01; T from r_true and V_real repeats the A16 T. By construction,
+per run the charged-optimal 31% total is at most the top-e_k oracle's, dG's and random's, and the unconstrained optimum at most that; a
+failure stops the run as a code error.
+(a) Per block, charged error over ALL steps, raw and change vs WE (no mask), as A18: the dG mask (dGi live) and the top-e_k oracle (both
+repeat A18), random 31%, the charged-optimal 31% mask, charged-optimal minus top-e_k oracle (points), and the unconstrained charged
+optimum mean(min(e_k, |V^WE_k - T_k|)) with the share of steps it skips (|V^WE_k - T_k| < e_k).
+(b) Per block, for the masks dG (dGi live), top-e_k oracle, charged-optimal 31% and random 31%: learning-signal share = share of the
+block's sum of |T_k - V_real_k| (the A16t and offline.tex definition) on the flagged steps; its null, the reward share = share of the sum of
+|r_true_k| (true sign rewards, so the share of event steps) on the same flagged steps; excess = learning-signal share minus reward share.
+The same three numbers for the imagined form |G^WE_k - V^WE_k| (the size of the agent's own target-minus-value in imagination, G^WE as in
+e_k), with the sampled imagined reward |r^WE_k| as its null. Reading (descriptive): an excess whose interval includes 0 means the share is
+what the mask's share of reward events gives; a positive excess means learning signal beyond the reward.
+Interpretation line, fixed now: if the charged-optimal 31% mask's point change on Qbert fresh is -15.0% or lower, "skip masks are capped on
+Qbert" is not supported on this proxy, and the result says so; above -15.0%, the result says that no 31% skip mask, even one built from
+the true target, lowers the charged error on Qbert fresh by 15% or more on this proxy. Either way an interval that includes 0 means not shown.
+(c) Later, as a separate job that starts only after the A19 score job (462790) succeeds: the same (a) and (b) quantities per game on the
+A19 26-game arrays (out/a19_<game>/run0-4.npz), with the released model A in place of WE (e_k and T as A19, charge |V^A_k - T_k|,
+learning signal |T_k - V_real_k| and |G^A_k - V^A_k|) and dN in place of dG (A19 has no dG: one released checkpoint per game, no weight
+average). dN, random and top-e_k oracle flags rebuilt exactly as a19_26games.py score (rng 20261109, its draw order); charged-optimal flags
+from rng 20261209; bootstrap over blocks then episodes. Sanity: mean e_k per game repeats RESULT_a19_26games.md to 4 decimals. Across
+games (descriptive): median of each charged change, the count of games whose charged-optimal 31% interval lies below 0 and above 0, and the
+median excess per mask. Limits stated there: no dG; blocks are collection seeds of one model, not training seeds; T is a window-truncated
+lambda-return on V_real (critic bootstrap at the window end); the released models are not our runs. A code-path check on the A19 dry-run
+arrays (out_smoke/a19dry_462695, Qbert, 64 windows per block) runs first; its numbers are not reported.
+Limits (all parts): offline proxy (critic-target error of a fixed final agent), not agent score; the charge assumes a skipped step leaves
+the critic at its own value and does not model the actor; the charged-optimal masks use the true target, so they are ceilings, not usable
+signals; every A18 block was read before (A16, A16k, A16n, A17, A18). Output: saver_atari/RESULT_a20_ceiling.md (a, b) and
+saver_atari/RESULT_a20_ceiling_a19.md (c); script saver_atari/a20_ceiling.py, job saver_atari/job_a20.sh.
