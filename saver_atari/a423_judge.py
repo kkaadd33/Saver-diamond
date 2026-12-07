@@ -17,7 +17,7 @@ ARMS = {'DIAMOND 3 steps (reproduced)': [900, 901, 902, 903, 904], 'dG mask': [*
         'Averaged': [*range(30, 40)], 'Random mask': [*range(105, 110), 120, 121]}   # 900 + seed = reproduced run, as eval_last11
 LABELS = [L for v in ARMS.values() for L in v]
 JUDGES, N, H, HS, B, NEP = range(5), 512, 50, 15, 256, 40
-if DRY: LABELS, JUDGES, N, H, B, NEP = [900, 100], [0], 8, 15, 8, 2
+if DRY: LABELS, JUDGES, N, H, B, NEP = [900, 100], [0], int(os.environ.get('DRYN', 8)), 15, int(os.environ.get('DRYN', 8)), 2
 L, GAMMA, LAM, RATE, SEED, DRAWS, NTRAIN = 4, 0.985, 0.95, 0.31, 20261207, 4000, 100
 TAG = 'exploratory, post hoc, report-only, does not change G5/G6'
 KEYS = ('rA', 'eA', 'rW', 'VoA', 'VoW', 'VjA', 'VjW')
@@ -155,6 +155,10 @@ def run():
             z, z2 = dict(np.load(pair(p, LABELS[0]))), one(LABELS[0]); dG = np.abs(lamret(z['rA'], z['VoA']) - lamret(z['rW'], z['VoW']))
             D = np.concatenate([np.abs(lamret(y['rA'], y['VoA']) - lamret(y['rW'], y['VoW'])).ravel() for y in (np.load(pair(p, Lb)) for Lb in LABELS)])
             print('DRY shapes', {k: z[k].shape for k in KEYS}); print('DRY repeat, max abs difference', max(float(np.abs(z[k] - z2[k]).max()) for k in KEYS))
+            s = np.load(BK / f'saver_atari/out/qbert_a15fresh/run{p}.npz')   # code check: the judge's own agent should imagine about its real reward rate
+            print(f'DRY reward-head check, mean 15-step sum: own agent acting {z["rA"].sum(1).mean():.3f} (windows with any step above 0.5: {float((z["rA"] > .5).any(1).mean()):.2f}); '
+                  f'stored A16 fresh block, real actions {(s["pp_A"] - s["pm_A"]).sum(1).mean():.3f}, real rewards {s["r_true"].sum(1).mean():.3f} '
+                  f'(windows with a reward {float((s["r_true"] != 0).any(1).mean()):.2f})')
             print(f'DRY d_G: share equal to 0 {float((dG == 0).mean()):.3f}, mean {dG.mean():.5f}, max {dG.max():.5f}; pooled share above the 69th percentile '
                   f'{float((D > np.quantile(D, 1 - RATE)).mean()):.3f}; finite {bool(np.isfinite(D).all())}; end prob in [{z["eA"].min():.4f}, {z["eA"].max():.4f}]')
     print('run done', flush=True)
