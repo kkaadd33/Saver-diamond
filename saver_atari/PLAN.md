@@ -514,3 +514,46 @@ Limits (all parts): offline proxy (critic-target error of a fixed final agent), 
 the critic at its own value and does not model the actor; the charged-optimal masks use the true target, so they are ceilings, not usable
 signals; every A18 block was read before (A16, A16k, A16n, A17, A18). Output: saver_atari/RESULT_a20_ceiling.md (a, b) and
 saver_atari/RESULT_a20_ceiling_a19.md (c); script saver_atari/a20_ceiling.py, job saver_atari/job_a20.sh.
+
+## Amendment A21 (filed 2026-12-07, commit time in docs/RUNS.md; chief under Khaled's delegation; written before any of these numbers exist) - SAVER's 31% skip when the agent imagines with plain DIAMOND (current weights A) and WE is only the check copy, exploratory, report-only, nothing picked
+Why: every offline dG result so far (A16, A16k, A16n, A17, A18, A20) scores the error of the WE rollout, and the live dG-mask arm
+(PLAN_AGENT.md A4.1) also imagines with WE. docs/plan_20261106/MASTER_PLAN.md line 99 (6 Nov): the base stays DIAMOND, the averaged model is
+a baseline, not the base. Untested so far: does skipping the dG-flagged 31% lower the error when the main rollout is A (the current
+denoiser, plain DIAMOND) and WE serves only as the second copy for the check? Nothing here changes a gate, label, arm, queue or rescue rule;
+nothing is picked; nothing here is a claim. No agent log, wandb or runs/ file is read.
+Data and machinery: the six A18 blocks (Qbert DEV, Qbert fresh, Boxing fresh, Krull K1, Krull K2, Qbert fresh with the live dGi form), built
+by a18_audit.py block() and tools() with a16_steploc.py load/retall/top/hboot_counts, run unchanged from their committed source (sha256
+fd198b74, 82d52a77); the A rollout arrays read from the same run*.npz. Nothing new is generated.
+Main rollout = A, the epoch-1000 current denoiser rolled out from the same context, actions and noise as WE (stored pp_A, pm_A, V_A).
+r^A_k = sampled sign reward of A's reward head with the shared draws u (-1 if u < p(-1), +1 if u > 1 - p(+1), else 0; as eval_a13.err and
+A19); G^A_k = lambda-return of r^A on V^A (a16_steploc.retall; gamma 0.985, lambda 0.95, H 15); e^A_k = |G^A_k - T_k|.
+T exactly as A16/A18: T_k = lambda-return of the true sign rewards r_true on V_real, where V_real is the agent's one critic (epoch 1000) run
+along the real frames (eval_a12.values). T uses neither V_A nor V_WE: A and WE differ only in the denoiser, both rollouts are valued by the
+same critic, and at k = 0 all three value arrays are that critic on the last real context frame. No WE quantity enters T, so no rebuilt T is
+needed; the result prints max |V^A_0 - V_real_0| as a check.
+Masks, 31% per 32-window batch as the live code (code_saver2/src/models/actor_critic.py loss_mask; A4.1): a batch = 32 consecutive windows
+of a run in stored order (the batches eval_a15.py rolled out); per batch the top round(0.31 x 480) = 149 steps are skipped. (i) dG =
+|G^A_k - G^WE_k| (expected reward p(+1) - p(-1), each rollout on its own critic values), the A18 dG values unchanged (the number is the same
+whichever copy is the main one); in the live block dGi = |G^A(independent noise) - G^WE| as A18. (ii) random: one uniform value per step.
+(iii) charged-optimal oracle as A20: per batch, the top 31% of g_k = e^A_k - |V^A_k - T_k| (uses the true target: a ceiling, not a signal).
+Random values and all tie-breaks from rng 20261210, drawn in a fixed order.
+Live block, two readings: (a) main A as stored, flags dGi (with A as main, the A part of dGi is the second-noise A rollout, not the main
+one); (b) main = Ai, the A16n second-noise A rollout (pp_Ai, pm_Ai, V_Ai; same windows, u and T), flags dGi: the live form with the roles
+swapped (main A under its own noise, WE copy under the other noise), the closest stored match to a DIAMOND-base live arm.
+Metrics per block and mask, raw value and % change vs no skip on A (mean e^A over all steps): plain kept-step error = mean e^A over kept
+steps (A16 card 5 on e^A); charged error = the A18 lost-data charge, mean over ALL steps of e^A_k on kept steps and |V^A_k - T_k| on skipped
+steps. Also dG (dGi) minus random on the charged change, in points on the same draws. Hierarchical bootstrap (runs, then episodes), 4000
+draws, seed 20261108, 95% intervals (a18_audit.py tools() unchanged).
+Sanity first (exit 2 before any A21 number is printed or written): (1) the only A-rollout error already printed: Qbert DEV step-0 mean e^A_0
+repeats out/qbert_a15dev/report_a15.json mean_E.A (RESULT_a15.md line 29, "A (plain DIAMOND) 0.624") to 1e-6; RESULT_a18_audit.md has no A
+row; (2) the WE per-target error per block repeats RESULT_a18_audit.md (0.6290, 0.6956, 0.8278, 2.4879, 2.4602, 0.6956) to 1e-4; (3) T from
+r_true and V_real repeats the A18 T to 1e-6; (4) every batch holds 32 windows of one run and every mask skips 149 steps per batch; by
+construction the charged-optimal total per batch is at most dG's and random's (a failure is a code error).
+Decision line, fixed now: if the charged dG-skip change on Qbert fresh (main A, shared-noise dG) has a 95% interval that does not lie below
+0, "SAVER skip on plain DIAMOND" is not supported offline on Qbert and no agent arm is built from this. If the interval lies below 0, the
+result says only that this offline proxy is consistent with it; any agent arm would still need its own PLAN_AGENT.md amendment, cost check
+and ceiling card. An interval that includes 0 means not shown.
+Limits: offline proxy (critic-target error of a fixed final agent), not agent score; the charge assumes a skipped step leaves the critic at
+its own value and does not model what the actor loses; one fixed critic, no training feedback; every block was read before (A16, A16k,
+A16n, A17, A18, A20): a re-score, not a new confirmation. Output: saver_atari/RESULT_a21_diamondbase.md; script
+saver_atari/a21_diamondbase.py, job saver_atari/job_a21.sh.
