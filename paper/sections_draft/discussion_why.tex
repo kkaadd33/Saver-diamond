@@ -1,0 +1,68 @@
+% discussion_why.tex -- Discussion section for outcome O5 (G5 and G6 not shown), drafted 7 Dec 2026.
+% Referred to by the O5 blocks of results_templates.tex (\cref{sec:discussion}). Overlaps O5-DISC: keep one of the two.
+% Everything here is exploratory / report-only. % of score = % of the reproduced DIAMOND Qbert mean 4367.7 (5 runs).
+% Sources (number -> file):
+%   G5, G6, random minus averaged, dG minus DIAMOND, arm SDs, per-run scores: saver_atari/RESULT_a4.md (job 462986)
+%   E1-E4: saver_atari/RESULT_a4_explain.md (job 463459)
+%   charged error, learning-signal share: saver_atari/RESULT_a20_ceiling.md (job 463509)
+%   plain DIAMOND as the imagining model: saver_atari/RESULT_a21_diamondbase.md (job 463527)
+%   bands, snapshot, restarts, episodes above 10000: logs/forensic_a4_463535.out, logs/forensic_a4_463544.out
+%   last-11 score: saver_atari/PLAN_AGENT.md A4.22 (Qbert numbers pending: saver_atari/RESULT_a4_last11.md)
+% Krull blocks: K2 (the deciding fresh block), as in \cref{fig:rates}. Qbert blocks: fresh.
+
+\section{Discussion}
+\label{sec:discussion}
+
+Offline, the $d_G$ skip lowered the critic-target error on Qbert by 50.9\% [$-66.3$, $-37.2$], yet neither pre-registered
+test showed a score gain (\cref{sec:agent}). The checks below, four of them fixed before the read, bear on this gap. All
+of them are exploratory and report-only, and none changes the verdict of the two tests. Score percentages are shares of the
+reproduced DIAMOND mean (4367.7 points).
+
+\textbf{The averaged copy carries most of the Qbert gain.} The averaged model alone scored 1660.2 points (+38.0\%) above
+reproduced DIAMOND, Welch 95\% interval [+13.9\%, +62.1\%], both at 1.0$\times$ denoiser calls. The DIAMOND runs were
+not trained in the same weeks as the averaged runs, so this comparison is not controlled. The $d_G$ skip, at 2.0$\times$,
+scored 1982.6 points (+45.4\%) above reproduced DIAMOND, with an interval of [$-462.1$, $+4427.2$] points that includes 0,
+and 322.3 points (+7.4\%) above the averaged model [$-50.7$\%, $+65.5$\%]. On these point estimates, the second copy that
+the check is built on accounts for most of what the full pipeline adds on Qbert, once it is used as the imagining model.
+
+\textbf{Dropping imagined data has a cost.} A random skip of the same size scored 1270.9 points ($-29.1$\%) below the
+averaged model, 95\% interval [$-57.6$\%, $-0.6$\%], at 1.0$\times$ for both (report-only, no multiplicity correction).
+The $d_G$ skip scored 1593.2 points (+36.5\%) above the random skip, [$-20.8$\%, $+93.8$\%], at 2.0$\times$ against
+1.0$\times$. This interval includes 0, so it is not shown that choosing the steps recovers the cost. Gains above 65.5\%
+over the averaged model and above 93.8\% over the random skip are unlikely at the 95\% level; smaller gains are not excluded.
+
+\textbf{On Qbert, $d_G$ does not select the steps that are worth skipping.} The offline metric of \cref{sec:offline} scores
+only the kept steps. We re-scored the same blocks with a charge for lost data: a skipped step leaves the critic at its own
+value, so it is charged the critic's own error. Under this charge, skipping has room on every game. The best 31\% mask,
+which uses the true target and is therefore a ceiling, changes the charged error by $-18.4$\% [$-26.3$, $-11.7$] on Qbert,
+$-24.4$\% [$-26.4$, $-22.4$] on Krull and $-35.0$\% [$-39.5$, $-29.1$] on Boxing. The $d_G$ mask reaches part of this room
+on Krull ($-3.9$\% [$-6.4$, $-1.2$]) and Boxing ($-9.2$\% [$-12.7$, $-6.0$]), whereas on Qbert it raises the charged error by
+10.4\% [$+1.0$, $+18.0$]. With plain DIAMOND as the imagining model, the Qbert change is $-1.0$\% [$-10.3$, $+8.9$], an interval that
+includes 0 (not shown). A possible reason is what $d_G$ flags on Qbert. The flagged steps hold 57.8\% [52.4, 65.4] of the learning signal
+(the gap between target and critic value) and 54.2\% of the true reward events. The excess of 3.6 points [$-1.0$, $+8.8$]
+includes 0, so the mask is not shown to find more than its share of reward events gives; with imagined targets the excess is
+5.0 points [$+1.3$, $+9.6$]. On Krull and Boxing the excess is 9.6 [$+4.9$, $+14.0$] and 12.7 [$+2.6$, $+31.9$] points. Reward
+events are rare on Qbert (9.6\% of steps, against 17.6\% on Boxing and 48.5\% on Krull), but across three games the offline
+reduction ($-50.9$\%, $-25.3$\% [$-54.6$, $-11.5$], $-28.5$\% [$-36.9$, $-20.6$]) does not fall steadily as this share rises, and
+we claim no trend. These re-scores use fixed epoch-1000 agents and blocks that were read before.
+
+\textbf{The registered score is a one-epoch snapshot.} After unblinding we parsed the logs of the 27 Qbert runs. Final
+scores fall into bands: in 15 of the 26 runs with episode counts, at least 90 of the 100 test episodes lie in one of the
+bands below 1000, 1000--6000, 6000--10000 and above 10000 points. A run can change band within ten epochs. One $d_G$ run
+scored 587.0 at the final test, although its evaluations between epochs 910 and 990 lay between 4394 and 4606. Episodes
+above 10000 points occur in 3 of the 10 $d_G$ runs (50, 3 and 97 of 100 episodes) and in none of the 10 averaged or 7
+random-skip runs. The $d_G$ arm therefore holds both the lowest and the highest run, and its standard deviation (3400.0
+points) is more than twice that of the averaged model (1419.0). Job restarts do not appear to explain this spread: drops of
+more than 1000 points between evaluations were no more frequent across a restart (9\%, 5\% and 0\% of gaps for the $d_G$,
+averaged and random-skip arms) than without one (11\%, 9\% and 5\%). For Krull and the further games we therefore
+registered a secondary score, the mean over the last 11 agent checkpoints with 100 test episodes each, before any of their
+scores was read; the deciding score is unchanged. Krull is running.
+\pending{Qbert last-11 scores per arm with the same Welch differences (exploratory, report-only; saver\_atari/RESULT\_a4\_last11.md).}
+
+\textbf{Implications for self-verification.} These observations suggest three points about where a check should act. First,
+a check that is built on a second copy of the model should be compared with imagining from that copy alone, which costs
+no extra denoiser calls and, on Qbert, accounts for most of the measured gain. Second, removing a flagged step also removes
+its learning target, so a repair may need to keep the step, for example with a lower weight, as \citet{wen2026lucidwm} do
+with a learned trust signal. Third, when the flagged steps are mostly reward events, as on Qbert, an offline metric should
+charge for the removed targets before an agent test is run. We state these points as implications of exploratory checks on
+one game, to be tested on Krull and the further games.
