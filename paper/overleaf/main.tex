@@ -76,15 +76,16 @@ scores every imagined step, the most suspicious steps are flagged, and a repair 
 skips the flagged step in the agent update; the world model's own training is unchanged. Our strongest check is the gap between the
 imagined returns of two copies of the same world model: its current weights and an average of its own recent checkpoints,
 each scored by the agent's critic, at 2.0$\times$ the denoiser calls.
-On fresh windows from the same five trained agents per game, skipping the 31\% of steps with the largest gap reduces the error of the critic's learning targets by
-50.9\% on Qbert, 28.5\% on Krull and 25.3\% on Boxing relative to the averaged model alone, and outperforms a random skip of
-the same size on all three games.
+On fresh windows of the same trained agents, the gap localises error: the steps kept after skipping the 31\% with the
+largest gap carry 50.9\% (Qbert), 28.5\% (Krull) and 25.3\% (Boxing) less critic-target error than under the averaged model,
+and 49.8\% and 28.9\% less than after an equal-size random skip (Qbert, Krull). Once skipped steps are charged for
+their lost targets, the skip is not shown to beat a random one on Qbert or the deciding Krull block,
+although the best possible skip would cut this error by 18.4\% (Qbert) to 35.0\% (Boxing).
 In a pre-registered, blinded test on Qbert with 10, 10 and 7 runs, a score gain from the skip was
 not shown over the averaged model ($+322.3$ points, 95\% interval [$-2215.1$, $+2859.7$]) or over a random skip of
-the same size ($+1593.2$ points, [$-910.3$, $+4096.8$]), at 2.0$\times$ the denoiser calls of either control; gains
-above 65.5\% and 93.8\% of the DIAMOND mean are unlikely. On Qbert, a large offline reduction in
-target error thus did not come with a score gain that this test could show, and we report exploratory checks, fixed before
-the read, of why. A second game, Krull, is still running.
+the same size ($+1593.2$ points, [$-910.3$, $+4096.8$]); gains
+above 65.5\% and 93.8\% of the DIAMOND mean are unlikely. Exploratory checks, four fixed before
+the read, examine why. Krull is still running.
 \end{abstract}
 
 \section{Introduction}
@@ -116,12 +117,14 @@ generates, adds no network and no loss, and leaves the world model's training un
 (2) A label-free step-level check, the two-copy return gap $d_G$ (\cref{sec:method}).
 (3) A reproduction of DIAMOND on three Atari 100k games whose results are consistent with the published ones under a
 pre-registered rule (\cref{sec:repro}).
-(4) Offline evidence on three games that skipping steps flagged by $d_G$ reduces critic-target error and outperforms random
-and step-position skips (\cref{sec:offline}).
+(4) Offline evidence on three games that $d_G$ localises critic-target error: the steps kept after a $d_G$ skip carry less
+error than under the averaged model and than after a random or step-position skip of the same size. When a skipped step is
+charged for its lost target, the skip is not shown to beat a random skip on Qbert or on the deciding Krull block, although
+the best possible skip would cut the charged error by 18.4\% (Qbert) to 35.0\% (Boxing) (\cref{sec:offline}).
 (5) A pre-registered, blinded agent-score test on Qbert in which a score gain from the $d_G$ skip was not shown, either over
 the averaged model or over a random skip of the same size, at 2.0$\times$ the denoiser calls of both controls; the 95\%
 intervals make gains above 65.5\% and 93.8\% of the DIAMOND mean unlikely (\cref{sec:agent}).
-(6) Exploratory checks, fixed before the read, of why the offline error reduction did not come with a shown score gain
+(6) Exploratory checks, four of them fixed before the read, of why the offline error reduction did not come with a shown score gain
 (\cref{sec:discussion}).
 
 \begin{figure}[t]
@@ -255,53 +258,298 @@ Krull & 8610.1 (897.9) & 8344.8 (846.6) & $-265.3$ [$-1538.7$, $+1008.1$] \\
 \section{Offline Evaluation: Does $d_G$ Localise Imagination Errors?}
 \label{sec:offline}
 
-This section tests whether the check identifies the imagined steps whose learning targets are wrong, before any agent is
-trained with it.
+Before any agent is trained with the check, we test on stored imagined rollouts whether $d_G$ finds the imagined steps whose
+learning targets are wrong, and what an offline measure can say about skipping them. On three games, $d_G$ ranks the worst
+steps above chance (average precision 0.539 to 0.600 against a chance level of 0.31). Once a skipped step is charged for its
+lost target, however, the $d_G$ skip lowers the error on Krull and Boxing and raises it on Qbert, although a better skip of
+the same size exists on every game.
+% AP 0.600 / 0.539 / 0.543: A18 l62, l123, l83. Charged: A18 l62 (+10.4), l123 (-3.9), l83 (-9.2). Better skip exists: A20 l30-33.
 
-\textbf{Metric.} For each imagined step $k$ we compare the imagined $\lambda$-return $G_k$ with the target $T_k$ computed
-from the real rewards and the critic's values on the real frames: $e_k = |G_k - T_k|$ (critic-target error, in sign-clipped
-reward points; lower is better). We report the change in mean $e_k$ over the unskipped steps relative to the averaged model
-$W$ with no skip, with 95\% intervals from a hierarchical bootstrap over runs and episodes (4000 draws).
+\textbf{Setup.} For each imagined step $k$ we compare the imagined $\lambda$-return $G_k$ of the averaged model $W$ (sampled
+rewards, the critic's values on the imagined frames) with a target $T_k$, the $\lambda$-return of the real rewards with the
+critic's values on the real frames. The critic-target error is $e_k = |G_k - T_k|$, in sign-clipped reward points; lower is
+better. $T_k$ still bootstraps from the critic, so $e_k$ measures how far imagination moves the learning target from the one
+the critic would receive from real frames. Each block holds 640 imagined windows of 15 steps from 40 episodes for each of the
+five reproduced epoch-1000 agents of a game. A flag marks the 31\% of an agent's steps with the largest signal. Changes are
+given in per cent of the error of $W$ with no skip (negative means less error), with 95\% hierarchical bootstrap intervals
+over agents and then episodes (4000 draws). An interval that includes 0 is reported as ``not shown''. The offline form of
+$d_G$ shares the diffusion noise between the two rollouts and fixes $W$ to the average of the epoch 950--1000 checkpoints.
+% Unit, gamma 0.985, lambda 0.95, H 15: A20 l7-8; A16 l5-6. Blocks: A16k l7; A17 l15; saver_atari/PLAN.md l342. Flags per run: A18 l8.
+% Bootstrap: A18 l9. Offline form: A16 l23-24; main.tex l195-196.
 
-\textbf{Protocol.} The check, rate and repair were selected once on a Qbert development block, among 11 label-free signals,
-4 rates (31, 10, 5 and 2\%) and 2 ways of acting on the flags (skipping the step, or ending the branch and restarting from a real context), 88 cells of which 17 were eligible; the selected combination reduced the error by 44.1\% on that block. It was then
-frozen, and every number in \cref{tab:offline} comes from fresh windows from the same five agents, never used for the selection. Each game uses its 5
-reproduced epoch-1000 agents and 640 imagined windows per run.
+The signal, the skip rate and the use of the flags were selected once, on a Qbert development block, from 11 label-free
+signals, 4 rates (2, 5, 10 and 31\%) and 2 uses of the flags (skipping the flagged step, or ending the imagined branch at the
+flag and restarting it from a real context). Of these 88 cells, 17 met the pre-registered eligibility rule, and the largest
+reduction, $d_G$ at 31\% with skipping, was $-44.1\%$ [$-59.2$, $-30.6$]. Picking the best of 88 cells on one block is
+optimistic, so the choice was committed before any fresh data existed. The numbers below come from fresh windows of the same
+five agents per game: one block for Qbert, one for Boxing and two for Krull (K2 decides, K1 replicates).
+\Cref{tab:offline,tab:charged,tab:flags} show Krull K2.
+% 11 signals, 88 cells: PLAN.md l314-318, l333. 17 eligible, -44.1 [-59.2, -30.6]: A16 l17, l21-22. Pick committed before fresh data: A16 l4.
+% K2 decides, K1 replicates: A16k l11, l22. Same agents: docs/plan_20261127/PUBLICATION_AUDIT.md l37 (R3).
 
-\begin{table}[t]
-\caption{Offline evaluation on fresh data: change in critic-target error when skipping the 31\% of steps with the largest
-$d_G$, relative to the averaged model, a random 31\% skip and a step-position 31\% skip (lower is better; 95\% bootstrap
-intervals). All one-sided tests reject at level 0.025 with Holm correction \citep{holm1979simple}.}
+\textbf{Ranking.} We label the 31\% of an agent's steps with the largest $e_k$ as the bad steps and score how $d_G$ ranks
+them by average precision (AP; chance is 0.31, a perfect ranking gives 1). The AP of $d_G$ is 0.600 [0.516, 0.669] on Qbert,
+0.539 [0.501, 0.577] on Krull and 0.543 [0.415, 0.672] on Boxing (\cref{tab:offline}); the step index, which uses only the
+depth of the step in the rollout, reaches 0.338, 0.320 and 0.329. Of the steps that $d_G$ flags, 56.4\%, 52.5\% and 53.2\%
+are bad steps. We also report the area under the receiver operating characteristic curve (AUROC; 0.5 is chance) inside a
+window, where the positives are the 3 of its 15 steps with the largest $e_k$, and inside a step index, where they are the
+10\% of an agent's windows with the largest $e_k$ at that index. Inside a window, $d_G$ reaches 0.707, 0.664 and 0.673, and
+all three intervals exclude 0.5. The step index alone, however, reaches 0.808, 0.739 and 0.731 there, so inside a window
+the depth of a step ranks the error higher than $d_G$ does. Inside a step index, where depth carries no information (0.500,
+0.508 and 0.494), $d_G$ reaches 0.772, 0.683 and 0.748. The two views together indicate that $d_G$ adds information beyond
+depth, and that the within-window value alone would overstate it.
+% AP dG: A18 l62 (Qbert fresh), l123 (Krull K2), l83 (Boxing). AP step index: A18 l73 (0.338 [0.319, 0.357]), l133 (0.320 [0.303, 0.337]),
+% l93 (0.329 [0.308, 0.351]). Precision at 31%: A18 l62 (0.564), l123 (0.525), l83 (0.532). AP definition: A18 l29-30.
+% Within-window AUROC dG: A17 l58 (0.707 [0.681, 0.729]), l127 (0.664 [0.647, 0.681]), l81 (0.673 [0.648, 0.697]); also A16 l44, A16k l18.
+% Within-window AUROC step index: A17 l60 (0.808 [0.795, 0.821]), l129 (0.739 [0.719, 0.759]), l83 (0.731 [0.695, 0.767]).
+% Within-step-index AUROC dG: A17 l58 (0.772), l127 (0.683), l81 (0.748); step index: A17 l60 (0.500), l129 (0.508), l83 (0.494).
+% AUROC labels: A17 l13-14.
+
+\textbf{Calibration and a target without the critic.} A larger $d_G$ goes with a larger error: the Spearman correlation
+between $d_G$ and $e_k$, averaged over the five agents, is 0.426 on Qbert, 0.534 on Krull and 0.419 on Boxing. The tenth of
+steps with the largest $d_G$ has a mean $e_k$ of 2.689 reward points on Qbert (3.87 times the block mean), 5.122 on Krull
+(2.08 times) and 1.691 on Boxing (2.04 times). On Krull and Boxing the mean error rises from each tenth to the next; on Qbert
+it stays between 0.252 and 0.444 over the lower seven tenths and rises only in the upper three. Because $e_k$ and $d_G$ both
+use the critic, we repeat the skip test on a target without it: the discounted sum of the true rewards over the rest of the
+window, compared with the same sum of the imagined rewards. On this real-reward error, skipping the flagged steps lowers the
+mean over the kept steps by 59.3\% [$-75.4$, $-40.8$] on Qbert, 24.4\% [$-33.6$, $-17.7$] on Krull and 23.8\% [$-55.4$,
+$-9.7$] on Boxing, and a random skip of the same size changes it by less than 1\% on each game. The check therefore also finds
+steps whose imagined rewards are wrong, and its ranking of $e_k$ is not explained by the shared critic alone.
+% Spearman mean of 5: A18 l164 (0.426), l167 (0.534), l165 (0.419); D10 and its ratio to the block mean on the same lines. Qbert D1-D7 range
+% 0.252-0.444 and non-monotone D1 > D2: A18 l164. Krull K2 and Boxing rise at every decile: A18 l167, l165.
+% Real-reward target definition (gamma 0.985, window-truncated): A18 l32-34, l212. Changes: A18 l62 and l76 (Qbert fresh), l123 and l136
+% (Krull K2), l83 and l96 (Boxing); K1 -24.3% [-28.9, -20.0]: A18 l116. Random on this target: A18 l72 (-0.8%), l132 (+0.7%), l92 (+0.3%).
+
+\begin{table*}[t]
+\caption{Ranking and kept-step results of the $d_G$ flag (31\% of steps) on fresh windows of the five reproduced epoch-1000
+agents of each game; Krull is block K2. Average precision (AP) is measured against the 31\% of steps with the largest
+critic-target error (chance 0.31); AUROC has chance 0.5. Errors are in sign-clipped reward points (lower is better); kept-step
+raw values for the skip are derived from the no-skip error and the change. Brackets: 95\% hierarchical bootstrap intervals.
+The kept-step rows do not charge for the skipped steps (\cref{tab:charged} does).}
 \label{tab:offline}
 \centering
 \small
-\resizebox{\columnwidth}{!}{%
 \begin{tabular}{lccc}
 \toprule
-Game & vs.\ averaged model & vs.\ random skip & vs.\ step-position skip \\
+ & Qbert & Krull & Boxing \\
 \midrule
-Qbert & $-50.9\%$ & $-49.8\%$ & $-48.2\%$ \\
- & [$-66.3$, $-37.2$] & [$-65.3$, $-36.0$] & [$-64.5$, $-33.7$] \\
-Krull & $-28.5\%$ & $-28.9\%$ & $-24.9\%$ \\
- & [$-36.9$, $-20.6$] & [$-37.0$, $-20.6$] & [$-33.5$, $-16.6$] \\
-Boxing & $-25.3\%$ & $-25.2\%$ & $-23.2\%$ \\
- & [$-54.6$, $-11.5$] & [$-54.3$, $-11.5$] & [$-53.0$, $-9.1$] \\
+\multicolumn{4}{l}{\textit{Ranking (higher is better)}} \\
+AP, $d_G$ & 0.600 [0.516, 0.669] & 0.539 [0.501, 0.577] & 0.543 [0.415, 0.672] \\
+AP, step index & 0.338 [0.319, 0.357] & 0.320 [0.303, 0.337] & 0.329 [0.308, 0.351] \\
+AUROC within window, $d_G$ & 0.707 [0.681, 0.729] & 0.664 [0.647, 0.681] & 0.673 [0.648, 0.697] \\
+AUROC within window, step index & 0.808 [0.795, 0.821] & 0.739 [0.719, 0.759] & 0.731 [0.695, 0.767] \\
+AUROC within step index, $d_G$ & 0.772 & 0.683 & 0.748 \\
+Spearman correlation of $d_G$ and $e_k$ & 0.426 & 0.534 & 0.419 \\
+Share of the error on the flagged 31\% & 66.1\% & 50.7\% & 48.5\% \\
+\midrule
+\multicolumn{4}{l}{\textit{Mean critic-target error on the kept steps (lower is better)}} \\
+Averaged model $W$, no skip & 0.6956 & 2.4602 & 0.8278 \\
+$d_G$ skip & 0.34 ($-50.9\%$ [$-66.3$, $-37.2$]) & 1.76 ($-28.5\%$ [$-36.9$, $-20.6$]) & 0.62 ($-25.3\%$ [$-54.6$, $-11.5$]) \\
+$d_G$ skip vs.\ random skip & $-49.8\%$ [$-65.3$, $-36.0$] & $-28.9\%$ [$-37.0$, $-20.6$] & $-25.2\%$ [$-54.3$, $-11.5$] \\
+$d_G$ skip vs.\ step-position skip & $-48.2\%$ [$-64.5$, $-33.7$] & $-24.9\%$ [$-33.5$, $-16.6$] & $-23.2\%$ [$-53.0$, $-9.1$] \\
+\midrule
+\multicolumn{4}{l}{\textit{Mean real-reward error on the kept steps, no critic in the target (lower is better)}} \\
+Averaged model $W$, no skip & 0.1347 & 0.7578 & 0.3582 \\
+$d_G$ skip, change & $-59.3\%$ [$-75.4$, $-40.8$] & $-24.4\%$ [$-33.6$, $-17.7$] & $-23.8\%$ [$-55.4$, $-9.7$] \\
 \bottomrule
-\end{tabular}}
-\end{table}
+\end{tabular}
+\end{table*}
+% Table sources. Ranking rows: as in the Ranking paragraph. Spearman: A18 l164, l167, l165. Error share: A17 l58 (0.661), l127 (0.507), l81 (0.485).
+% W no skip: A18 l58 (0.6956), l119 (2.4602), l79 (0.8278). dG skip change: A16 l40; A16k l14 (K2); A16 l46 / A18 l83 (Boxing).
+% Raw skip values derived: 0.6956 x (1 - 0.509) = 0.34; 2.4602 x (1 - 0.285) = 1.76; 0.8278 x (1 - 0.253) = 0.62.
+% vs random / vs step: A16 l41-42 (Qbert); A16k l15-16 (K2); joblogs/a16_read_381253.out l22 (Boxing).
+% Real-reward error e0 no skip: A18 l58 (0.1347), l119 (0.7578), l79 (0.3582); change: A18 l76, l136, l96.
 
-On Krull, a second fresh block gives a similar reduction ($-25.0\%$ [$-29.6$, $-20.6$] relative to the averaged model). The
-check ranks erroneous steps above chance: among windows at the same step index, the area under the receiver operating
-characteristic curve (AUROC) is 0.772 on Qbert and 0.683 on Krull, where 0.5 is chance.
-The flagged 31\% of steps hold 66.1, 50.7 and 48.5\% of the error on Qbert, Krull and Boxing (a random 31\% holds 31\%).
-Because skipping high-error steps lowers the error on the kept steps almost by construction, the evidence is this
-concentration and the margin over random skipping. The flagged steps also carry about 55\% of the learning signal, so
-skipping can cost learning. The live form of the signal (independent noise) gives $-48.1\%$ [$-62.3$, $-35.0$] on Qbert
-(untested on the other games). Errors sit at reward events: 19.4\% of Qbert steps hold 63.2\% of the return error, as
-reported in Events, Not Pixels; regenerating flagged frames gave no gain over the averaged model ($-0.2\%$).
-Averaged-model error, raw (reward points): Qbert 0.696, Krull 2.460, Boxing 0.828; all 5 runs improve in every game.
-\Cref{fig:rates} shows that the reduction grows with the skip rate on all three games, as expected by construction, and that
-every rate improves on the averaged model.
+\textbf{Error on the kept steps: localisation.} The flagged 31\% of steps hold 66.1\% of the critic-target error on Qbert,
+50.7\% on Krull and 48.5\% on Boxing, where a random 31\% holds about 31\%. Skipping them lowers the mean error on the kept
+steps by 50.9\% on Qbert (from 0.6956 to 0.34 reward points), by 28.5\% on Krull (2.4602 to 1.76) and by 25.3\% on Boxing
+(0.8278 to 0.62). We read this drop as localisation only. The kept-step metric rewards any skip of high-error steps by
+construction: when a fixed 31\% of steps is removed and those steps hold a share $s$ of the error, the mean over the kept
+steps changes by $(1-s)/0.69 - 1$, so the share of 66.1\% and the drop of 50.9\% are the same fact in two units, and the
+metric counts nothing for the 31\% of targets that the critic no longer receives. Against skips of the same size, the $d_G$
+skip leaves 49.8\%, 28.9\% and 25.2\% less error than a random skip and 48.2\%, 24.9\% and 23.2\% less than a step-position
+skip, which drops the steps furthest into the rollout. These three comparisons were pre-registered for Qbert and Krull, and
+one-sided tests at level 0.025 with Holm correction \citep{holm1979simple} reject all three on the Qbert block and on both
+Krull blocks (K1: $-25.0\%$ [$-29.6$, $-20.6$] against $W$); they also reject on Boxing, which was reported only. All five
+agents have a lower kept-step error in every block, which gives a one-sided sign test of $p = 0.031$, the smallest value five
+agents allow (paired $t$-test over agents, one-sided: $p = 0.0015$, 0.0017 and 0.0046). The Boxing mean rests mostly on two
+agents ($-82.4\%$ and $-65.8\%$; the other three $-25.3\%$, $-13.4\%$ and $-6.8\%$). Consistent with reports that
+imagined-return error in Atari 100k world models sits at reward events, $d_G$ flags reward events at 1.75 [1.58, 1.95] times
+their base rate on the fresh Qbert block.
+% TODO verify: add \citep{liu2026events} after "reward events" once the entry is in overleaf/refs.bib (see header).
+% Shares: A17 l58, l127, l81; random about 0.31: A17 l14. Changes and raw: see table sources. Identity (derived): (1 - 0.661)/0.69 - 1 = -50.9%.
+% vs random / step: A16 l41-42; A16k l15-16; joblogs/a16_read_381253.out l22. Step-position skip = largest k: saver_atari/a16_steploc.py l29-30.
+% Holm: A16 l2, l44 (Qbert fresh, H16a-c, PASS), l46 (Boxing, decides nothing); A16k l17, l22 (K1 and K2). K1: A16k l14.
+% 5 of 5 and sign test 0.0312, paired t one-sided 0.0015 / 0.0017 / 0.0046: A18 l194, l197, l195 (K1 l196). Boxing per agent: A18 l19.
+% Events in the flag 1.75 [1.58, 1.95]: A16n l35.
+
+\textbf{The lost-data charge.} A skipped step gives the critic no target, so the critic stays at its own value there. We
+therefore charge a skipped step the critic's own error $|V_k - T_k|$, where $V_k$ is the critic's value on the imagined
+frame, keep $e_k$ on the other steps, and average over all steps (\cref{tab:charged}). Under this charge the $d_G$ skip
+changes the error by $+10.4\%$ [$+1.0$, $+18.0$] on Qbert (0.6956 to 0.7676), $-3.9\%$ [$-6.4$, $-1.2$] on Krull (2.4602 to
+2.3641; K1 $-4.9\%$ [$-7.3$, $-2.6$]) and $-9.2\%$ [$-12.7$, $-6.0$] on Boxing (0.8278 to 0.7514). A random skip gives
+$+6.5\%$, $-2.1\%$ and $-3.1\%$. The charged error of the $d_G$ skip is lower than that of the random skip on Boxing (by 6.2
+points [3.2, 9.4]) and on Krull K1 (2.8 points [1.5, 4.3]); the difference is not shown on Krull K2 (1.8 points [$-0.1$,
+$+3.6$]) or on Qbert, where the random skip is 3.8 points lower [$-9.0$, $+2.2$]. Skipping the 31\% of steps with the largest
+$e_k$ is not the best charged skip, because a step with a wrong target can still be closer to the truth than the critic's own
+value: it gives $-0.6\%$ [$-9.9$, $+8.0$] on Qbert. The best possible charged skip of 31\% of the steps, which skips the steps
+where $e_k$ exceeds the critic's own error by the most, lowers the error by 18.4\% [$-26.3$, $-11.7$] on Qbert, 24.4\%
+[$-26.4$, $-22.4$] on Krull (K1 23.7\% [$-26.1$, $-21.3$]) and 35.0\% [$-39.5$, $-29.1$] on Boxing. This ceiling uses the
+true target and is not a usable signal. Skipping therefore has room on every game; $d_G$ takes part of that room on Krull and
+Boxing and none of it on Qbert.
+% Charge definition: A18 l31-32; A20 l8-10. dG charged: A18 l62, l123, l83; K1 A18 l103. Random charged: A18 l72, l132, l92.
+% Random minus dG (charged, points): A18 l92 (Boxing +6.2 [+3.2, +9.4]), l112 (K1 +2.8 [+1.5, +4.3]), l132 (K2 +1.8 [-0.1, +3.6]),
+% l72 (Qbert -3.8 [-9.0, +2.2]). Top-e_k: A18 l74; A20 l30. Charged-optimal: A20 l30 (Qbert fresh), l33 (K2), l32 (K1), l31 (Boxing);
+% definition A20 l10; "ceiling, not usable": A20 l66-67. This replaces the earlier "oracle -0.6%" reading (docs/paper_pending.md, 7 Dec item).
+
+\begin{table*}[t]
+\caption{Error over all steps under the lost-data charge (a skipped step is counted at the critic's own error), in
+sign-clipped reward points with the change against no skip on the same base (lower is better; 95\% hierarchical bootstrap
+intervals). Upper part: the agent imagines with the averaged model $W$. Lower part: the agent imagines with the current
+denoiser $A$, as plain DIAMOND does, and $W$ serves only as the second copy of the check. The top-$e_k$ and charged-optimal
+skips use the true target and are reference points, not usable signals. All rows skip 31\% of the steps. Krull is block K2.}
+\label{tab:charged}
+\centering
+\small
+\begin{tabular}{lccc}
+\toprule
+ & Qbert & Krull & Boxing \\
+\midrule
+\multicolumn{4}{l}{\textit{Averaged-model base ($W$ imagines)}} \\
+No skip & 0.6956 & 2.4602 & 0.8278 \\
+$d_G$ skip & 0.7676 ($+10.4\%$ [$+1.0$, $+18.0$]) & 2.3641 ($-3.9\%$ [$-6.4$, $-1.2$]) & 0.7514 ($-9.2\%$ [$-12.7$, $-6.0$]) \\
+Random skip & 0.7409 ($+6.5\%$ [$+3.0$, $+9.3$]) & 2.4084 ($-2.1\%$ [$-3.0$, $-1.1$]) & 0.8024 ($-3.1\%$ [$-6.5$, $+0.3$]) \\
+Top-$e_k$ skip & 0.6915 ($-0.6\%$ [$-9.9$, $+8.0$]) & 2.1094 ($-14.3\%$ [$-16.8$, $-11.7$]) & 0.6297 ($-23.9\%$ [$-30.0$, $-15.8$]) \\
+Charged-optimal skip & 0.5674 ($-18.4\%$ [$-26.3$, $-11.7$]) & 1.8606 ($-24.4\%$ [$-26.4$, $-22.4$]) & 0.5384 ($-35.0\%$ [$-39.5$, $-29.1$]) \\
+\midrule
+\multicolumn{4}{l}{\textit{Plain-DIAMOND base ($A$ imagines)}} \\
+No skip & 0.8224 & 2.6026 & 0.9263 \\
+$d_G$ skip, kept steps only (no charge) & 0.3522 ($-57.2\%$ [$-67.7$, $-49.1$]) & 1.7987 ($-30.9\%$ [$-37.6$, $-24.0$]) & 0.6264 ($-32.4\%$ [$-60.9$, $-18.1$]) \\
+$d_G$ skip & 0.8143 ($-1.0\%$ [$-10.3$, $+8.9$]) & 2.4044 ($-7.6\%$ [$-10.3$, $-4.5$]) & 0.7941 ($-14.3\%$ [$-21.8$, $-7.8$]) \\
+Random skip & 0.8394 ($+2.1\%$ [$-1.6$, $+5.9$]) & 2.5230 ($-3.1\%$ [$-4.1$, $-1.9$]) & 0.8819 ($-4.8\%$ [$-9.2$, $+0.1$]) \\
+Charged-optimal skip & 0.6607 ($-19.7\%$ [$-27.1$, $-11.9$]) & 1.9374 ($-25.6\%$ [$-28.0$, $-23.1$]) & 0.5954 ($-35.7\%$ [$-42.7$, $-29.4$]) \\
+\bottomrule
+\end{tabular}
+\end{table*}
+% Table sources. Upper part: A20 l30 (Qbert fresh), l33 (Krull K2), l31 (Boxing); the dG, random and top-e_k cells repeat A18 l62/l72/l74,
+% l123/l132/l134, l83/l92/l94. Lower part: A21 l38 (Qbert fresh, main A), l41 (Krull K2), l39 (Boxing).
+% Flags: per agent in the upper part (A18 l8), per batch of 480 steps, 149 skipped, in the lower part (A21 l10).
+
+\textbf{The same test on plain DIAMOND.} The numbers above use $W$ as the imagining model. We repeat the charged test with
+the current denoiser $A$ imagining, as in plain DIAMOND, and $W$ used only as the second copy of the check; here the flag is
+taken per batch (149 of 480 steps), as in training. The error of $A$ with no skip is 0.8224 on Qbert, 2.6026 on Krull and
+0.9263 on Boxing, higher than that of $W$ on each game (0.6956, 2.4602 and 0.8278). The charged $d_G$ skip changes it by
+$-1.0\%$ [$-10.3$, $+8.9$] on Qbert (not shown), by $-7.4\%$ [$-9.6$, $-5.3$] and $-7.6\%$ [$-10.3$, $-4.5$] on Krull K1 and
+K2, and by $-14.3\%$ [$-21.8$, $-7.8$] on Boxing. A random skip gives $+2.1\%$ [$-1.6$, $+5.9$], $-3.0\%$ and $-3.1\%$, and
+$-4.8\%$ [$-9.2$, $+0.1$]; the $d_G$ skip is below it by 4.5 points [2.7, 6.2] and 4.6 points [2.3, 6.6] on Krull K1 and K2
+and by 9.5 points [6.4, 14.9] on Boxing, and the difference is not shown on Qbert ($-3.1$ points [$-9.0$, $+3.5$]). The
+charged-optimal skip gives $-19.7\%$, $-25.6\%$ (K1 $-24.1\%$) and $-35.7\%$. The pre-registered reading of this test asked
+for an interval below 0 on Qbert, which the result does not meet. The pattern on the plain-DIAMOND base thus matches the
+averaged-model base: a charged gain on Krull and Boxing, none shown on Qbert, and a ceiling well below the $d_G$ skip on
+every game.
+% A21 l38-41: no skip 0.8224 / K1 2.6360 / K2 2.6026 / 0.9263; dG charged l38 (-1.0 [-10.3, +8.9]), l40 (K1 -7.4 [-9.6, -5.3]),
+% l41 (K2 -7.6 [-10.3, -4.5]), l39 (-14.3 [-21.8, -7.8]); random charged l38 (+2.1), l40 (-3.0 [-3.9, -2.0]), l41 (-3.1), l39 (-4.8);
+% dG minus random l40 (-4.5 [-6.2, -2.7]), l41 (-4.6 [-6.6, -2.3]), l39 (-9.5 [-14.9, -6.4]), l38 (-3.1 [-9.0, +3.5]);
+% charged-optimal l38 (-19.7), l41 (-25.6), l40 (-24.1), l39 (-35.7). Per batch 149 of 480: A21 l10. Decision line: A21 l45.
+
+\textbf{Other flags.} \Cref{tab:flags} applies the same 31\% skip with other label-free flags. Four flags cost no second
+rollout (1.0$\times$ the denoiser calls): the magnitude of the imagined return $|G^W_k|$, the reward model's probability of
+a non-zero reward, the same probability summed over the following steps, and the entropy of the reward head. The magnitude of
+the return lowers the kept-step error by 38.3\% [$-50.4$, $-24.5$] on Qbert, where its gap to $d_G$ is not shown (12.6
+points [$-0.1$, $+28.7$]), but it raises the error on Krull ($+24.7\%$) and Boxing ($+28.6\%$); the two reward-probability
+flags also raise it on Krull. The reward-head entropy lowers the error on all three games, by 13.5\%, 10.1\% and 10.7\%.
+Among the flags in \cref{tab:flags}, $d_G$ has the largest drop on each game, although on Boxing its version with the
+critic's values set to 0 is within 1.1 points ($-24.2\%$) and the gap was not tested; on Qbert and Krull that version loses
+about half of the drop ($-24.8\%$ and $-16.1\%$). To
+separate the weight average from diffusion noise, we also score the return gap between two rollouts of the same denoiser
+$A$ under independent noise. On Qbert, the only game with the stored second rollout, this noise-only disagreement lowers
+the kept-step error by 36.5\% [$-52.7$, $-20.0$] against 50.9\% for $d_G$, and reaches an AP of 0.494 [0.428, 0.563] against
+0.600. Noise alone thus gives roughly 0.7 of the kept-step drop of $d_G$ on Qbert; no paired interval for this difference
+was computed, and under the lost-data charge the two do not differ ($+0.8$ points [$-2.1$, $+4.7$]). Under the charge, every
+flag in \cref{tab:flags} raises the error on Qbert.
+% Flags and costs: A17 l54-60, l77-83, l123-129; A18 l62-73, l83-93, l123-133. absG Qbert -38.3 [-50.4, -24.5], minus dG +12.6
+% [-0.1, +28.7]: A17 l54; Krull K2 +24.7: A17 l123; Boxing +28.6: A17 l77. pr / prfut on Krull K2 +6.5 / +11.7: A17 l125-126.
+% h: A18 l71 (-13.5 [-32.1, -0.4]), l131 (-10.1 [-14.3, -6.2]), l91 (-10.7 [-17.8, -7.3]). dG0: A18 l63 (-24.8), l124 (-16.1), l84 (-24.2).
+% Noise-only dN = |G^A(noise 1) - G^A(noise 2)|: saver_atari/PLAN.md l457; A18 l64 (kept -36.5 [-52.7, -20.0], AP 0.494 [0.428, 0.563],
+% charged minus dG +0.8 [-2.1, +4.7]); Qbert DEV -40.8 vs -44.1: A18 l43, l41. dN arrays exist for Qbert only: A18 l6, l36, l57.
+% "roughly 0.7" derived: 36.5 / 50.9 = 0.72 (kept-step drop); AP above chance (0.494 - 0.31)/(0.600 - 0.31) = 0.63.
+% Charged on Qbert fresh, every flag of the table positive: A18 l62-73 (+4.0 step index to +11.1 noise-only).
+% Largest drop per game (derived by comparing rows): Qbert -50.9 vs next -38.3; Krull -28.5 vs next -16.1; Boxing -25.3 vs next -24.2.
+% NOTE for the merge: the brief asked for "dG is the only flag that lowers error on all three games". The files do not support that
+% sentence as written: reward-head entropy h and the zero-critic form of dG also lower the kept-step error on all three games (A18 l71,
+% l131, l91; l63, l124, l84), as does the step index (A18 l73, l133, l93). It holds only among the four A17 flags (absG, Gpos, pr, prfut).
+
+\begin{table*}[t]
+\caption{Kept-step critic-target error when the 31\% of steps with the largest value of each flag is skipped: change against
+the averaged model with no skip (lower is better; 95\% hierarchical bootstrap intervals; no lost-data charge). Cost is in
+denoiser calls relative to plain DIAMOND. The noise-only disagreement needs a second rollout that was stored for Qbert only.
+Krull is block K2.}
+\label{tab:flags}
+\centering
+\small
+\begin{tabular}{llccc}
+\toprule
+Flag & Cost & Qbert & Krull & Boxing \\
+\midrule
+$d_G$ & 2.0$\times$ & $-50.9\%$ [$-66.3$, $-37.2$] & $-28.5\%$ [$-36.9$, $-20.6$] & $-25.3\%$ [$-54.6$, $-11.5$] \\
+$d_G$, critic values set to 0 & 2.0$\times$ & $-24.8\%$ [$-41.8$, $-9.1$] & $-16.1\%$ [$-23.7$, $-7.8$] & $-24.2\%$ [$-52.7$, $-9.7$] \\
+Noise-only disagreement & 2.0$\times$ & $-36.5\%$ [$-52.7$, $-20.0$] & not computed & not computed \\
+Return magnitude $|G^W_k|$ & 1.0$\times$ & $-38.3\%$ [$-50.4$, $-24.5$] & $+24.7\%$ [$+20.6$, $+28.8$] & $+28.6\%$ [$+22.4$, $+36.5$] \\
+Reward probability & 1.0$\times$ & $-19.5\%$ [$-40.8$, $-4.6$] & $+6.5\%$ [$+2.4$, $+10.1$] & $-4.4\%$ [$-6.4$, $-3.0$] \\
+Reward probability, summed forward & 1.0$\times$ & $-23.9\%$ [$-43.6$, $-10.1$] & $+11.7\%$ [$+7.6$, $+15.5$] & $+17.9\%$ [$+12.9$, $+26.4$] \\
+Reward-head entropy & 1.0$\times$ & $-13.5\%$ [$-32.1$, $-0.4$] & $-10.1\%$ [$-14.3$, $-6.2$] & $-10.7\%$ [$-17.8$, $-7.3$] \\
+\midrule
+Step position & none & $-5.2\%$ [$-7.0$, $-3.2$] & $-4.8\%$ [$-5.7$, $-3.9$] & $-2.7\%$ [$-4.2$, $-1.7$] \\
+Random & none & $-2.1\%$ [$-4.6$, $+0.3$] & $+0.5\%$ [$-1.1$, $+2.0$] & $-0.2\%$ [$-1.4$, $+0.9$] \\
+\bottomrule
+\end{tabular}
+\end{table*}
+% Table sources (column "card 5 vs WE"): Qbert fresh A18 l62-73; Krull K2 A18 l123-133; Boxing A18 l83-93. The four 1.0x rows repeat
+% A17 l54-57, l123-126, l77-80. Costs: A18 signal labels (2.0x, 1.0x). The signed return G^W_k gives the same flags as |G^W_k| at 31%
+% (A17 l55, l124, l78) and is not listed.
+
+\textbf{Learning-signal share.} A skip can also remove informative targets. We measure a step's learning signal as
+$|T_k - V^{\mathrm{real}}_k|$, the gap between the real target and the critic's value on the real frame, and compare the share
+of it that falls on the flagged steps with a null: the share of the true reward events on the same steps. On Qbert the
+flagged steps hold 57.8\% [52.4, 65.4] of the learning signal and 54.2\% of the reward events; the excess of 3.6 points
+[$-1.0$, $+8.8$] is not shown, so on Qbert the share is what the flag's share of reward events gives. On Krull the flagged
+steps hold 48.7\% [44.8, 52.6] against 39.2\% (excess 9.6 points [4.9, 14.0]; K1 6.7 points [2.7, 10.7]), and on Boxing
+40.2\% [32.0, 58.2] against 27.4\% (excess 12.7 points [2.6, 31.9]). With the imagined form of the signal, $|G_k - V_k|$
+against the share of the imagined rewards, the Qbert excess is 5.0 points [1.3, 9.6] on the fresh block and 4.4 points
+[$-2.2$, $+10.5$] on the development block. In every case the flagged 31\% of steps hold more than 31\% of the learning
+signal, so the skip removes wrong targets and informative ones together; the offline numbers cannot say which effect
+decides the agent's score, and the agent tests in \cref{sec:agent} address that question.
+% Real form, share / null / excess: A20 l47 (Qbert fresh 0.578 [0.524, 0.654] / 0.542 / +3.6 [-1.0, +8.8]), l50 (Krull K2 0.487 [0.448, 0.526]
+% / 0.392 / +9.6 [+4.9, +14.0]), l49 (K1 +6.7 [+2.7, +10.7]), l48 (Boxing 0.402 [0.320, 0.582] / 0.274 / +12.7 [+2.6, +31.9]).
+% Imagined form: A20 l58 (Qbert fresh +5.0 [+1.3, +9.6]), l57 (Qbert DEV +4.4 [-2.2, +10.5]). Definitions: A20 l42, l53; reading rule A20 l40.
+
+\textbf{Skip rate and live form.} \Cref{fig:rates} varies the skip rate. The kept-step drop grows with the rate on all three
+games, as it must when more flagged steps are removed. In the agent runs the two rollouts draw independent noise and $W$ is
+recomputed from the run's latest checkpoints. Re-scoring the fresh Qbert block with this live form gives a kept-step change of
+$-48.1\%$ [$-62.3$, $-35.0$] against $-50.9\%$, an AP of 0.588 [0.506, 0.659] against 0.600, and a charged change of
+$+10.6\%$ [$+0.8$, $+18.2$] against $+10.4\%$; the live form was not scored on Krull or Boxing.
+% Rates: joblogs/a16_read_381253.out l9-15, l22-28; joblogs/a16k_423422.out l64-70; A16 l45; A16k l25. Live form: A16n l19; A18 l143.
+
+\textbf{Limits of the offline evidence.} Every measure in this section is an offline proxy computed with one fixed critic,
+that of the final epoch-1000 agent; it does not follow a critic that is still learning, and a lower critic-target error has
+not been shown to raise the agent's score. The lost-data charge assumes that a skipped step leaves the critic at its own
+value and does not model what the actor loses. The real-reward target is truncated at the end of the window, and the
+charged-optimal skip uses the true target. Each block has five agents, and the fresh blocks are new windows from the same
+five agents per game, so the bootstrap intervals describe these agents; with five agents the sign test cannot go below
+$p = 0.031$. The only pre-registered offline tests that passed are the three kept-step comparisons (against $W$, a random
+skip and a step-position skip, with Holm correction) on the fresh Qbert block and on Krull K2 and K1, and they concern the
+kept-step metric, which does not charge for skipped steps. All other numbers in this section (AP, calibration, the
+real-reward target, the lost-data charge, the plain-DIAMOND base, the other flags and the learning-signal share) are
+exploratory: they were computed after these blocks had been read for the kept-step tests, and they are re-scores of known
+data. Their analysis plans were filed before the numbers existed, and two of them carried a pre-set reading. The
+charged-optimal skip on Qbert ($-18.4\%$) passed its pre-set mark of $-15\%$, so a cap on what skipping can reach on Qbert
+is not supported; the charged $d_G$ skip on plain DIAMOND for Qbert did not meet its line. The noise-only comparison and the
+live form cover Qbert only.
+% Fixed final critic, proxy: A18 l210-213; A20 l65-69; A21 l48-52. Charge assumption, truncated target, ceiling: A18 l212; A20 l65-67.
+% Same agents: PUBLICATION_AUDIT.md l37 (R3). Sign-test floor: A18 l188-189. Pre-registered and passed: A16 l2-4, l44 (Qbert fresh H16a-c);
+% A16k l3, l17, l22 (K2 shown, K1 replicated). Boxing decides nothing: A16 l46. A17, A18, A20, A21 exploratory, plans filed first, blocks
+% read before: A17 l2-3, l166; A18 l2-3, l211; A20 l2-3, l68; A21 l2-3, l51-52. A21 decision line not met: A21 l45.
+% A20 pre-registered reading ("skip masks are capped on Qbert" not supported): A20 l36.
 
 \begin{figure}[t]
   \centering
@@ -309,7 +557,7 @@ every rate improves on the averaged model.
     \begin{axis}[
         width=\columnwidth, height=0.72\columnwidth,
         xlabel={Share of imagined steps skipped (\%)},
-        ylabel={Change in critic-target error (\%)},
+        ylabel={Change in kept-step error (\%)},
         xmin=0, xmax=34, ymin=-70, ymax=5,
         xtick={2,5,10,31},
         ytick={-60,-40,-20,0},
@@ -338,12 +586,16 @@ every rate improves on the averaged model.
       \draw[gray, dashed] (axis cs:0,0) -- (axis cs:34,0);
     \end{axis}
   \end{tikzpicture}
-  \caption{Offline evaluation on fresh data: change in critic-target error when skipping the given share of imagined steps
-  with the largest $d_G$, relative to the averaged model (dashed line at 0); lower is better. Bars are 95\% hierarchical
-  bootstrap intervals. Points are shifted slightly sideways for readability; the rates are 2, 5, 10 and 31\%. Krull uses
-  its deciding fresh block.}
+  \caption{Offline evaluation on fresh windows: change in mean critic-target error on the kept steps when the given share of
+  imagined steps with the largest $d_G$ is skipped, relative to the averaged model (dashed line at 0); lower is better. The
+  skipped steps are not charged, so the drop grows with the rate by construction. Bars are 95\% hierarchical bootstrap
+  intervals. Points are shifted slightly sideways for readability; the rates are 2, 5, 10 and 31\%. Krull is block K2.}
   \label{fig:rates}
 \end{figure}
+% Figure points and bars checked against the logs (bar = interval end minus point):
+% Qbert joblogs/a16_read_381253.out l9, l11, l13, l15: -50.9 [-66.3, -37.2], -31.8 [-48.1, -19.3], -23.0 [-38.0, -12.2], -12.6 [-23.8, -5.1].
+% Krull K2 joblogs/a16k_423422.out l64, l66, l68, l70: -28.5 [-36.9, -20.6], -12.0 [-15.4, -8.9], -7.6 [-10.0, -5.5], -4.7 [-7.1, -2.7].
+% Boxing joblogs/a16_read_381253.out l22, l24, l26, l28: -25.3 [-54.6, -11.5], -11.6 [-27.0, -4.5], -7.0 [-16.8, -2.4], -3.4 [-8.9, -1.1].
 \pending{per-run values in the appendix.}
 
 \section{Agent-Score Tests}
@@ -441,36 +693,67 @@ IQM across games.
 
 \section{Discussion}
 \label{sec:discussion}
+% Merged 7 Dec 2026 from sections_draft/discussion_why.tex (d80dec3) and the O5 text of 42440ee. Sources: saver_atari/RESULT_a4.md
+% (job 462986), RESULT_a4_explain.md (E1-E4, job 463459), RESULT_a20_ceiling.md, RESULT_a21_diamondbase.md.
+% Numbers already given in \cref{sec:offline} and \cref{sec:agent} are referenced here, not repeated.
 
-The reduction in critic-target error is largest on Qbert and smaller on Krull and Boxing. Qbert has both the largest gain
-and the best ranking (AUROC 0.772); Krull and Boxing do not follow this order, so three games do not show that the gain
-tracks localisation. Nor does the reduction follow the share of steps that carry a reward event: Qbert has the fewest such steps (9.6\%) and the
-largest reduction ($-50.9\%$), Boxing has 17.6\% and $-25.3\%$, and Krull has the most (48.5\%) with $-28.5\%$ (descriptive
-only). Krull is also the game on which our earlier flow-instability check performed worst, yet
-the $d_G$ check still outperforms a random skip there. The averaged model is a strong reference in its own right, so every
-reduction above is measured on top of an already improved imagination.
+Offline, the steps kept after the $d_G$ skip carried 50.9\% less critic-target error on Qbert, yet neither pre-registered
+test showed a score gain (\cref{tab:agent-qbert}). The checks below bear on this gap. Four of them were fixed before the
+read; all of them are exploratory and report-only, and none changes the verdict of the two tests. Score percentages are
+shares of the reproduced DIAMOND mean.
 
-Offline, the skip lowered the critic-target error on Qbert by 50.9\%, yet a score gain was not shown. Two exploratory checks
-fixed before the read bear on this gap. The two skip arms differ by $+1593.2$ points (2.0$\times$ against 1.0$\times$ denoiser
-calls), and random skipping differs from the
-averaged model by $-1270.9$ points ($-29.1\%$), Welch 95\% interval [$-2515.6$, $-26.3$] (report-only; both 1.0$\times$).
-This interval is unadjusted and its upper end is close to 0, so we read it as an indication, not a result, that removing 31\% of the learning targets has a cost.
-Weight averaging alone changed the score by $+1660.2$ points ($+38.0\%$) relative to reproduced DIAMOND, Welch
-95\% interval [$+607.9$, $+2712.6$] (exploratory; both 1.0$\times$), although offline it lowers the imagined-return error by 24.0\%
-[$-36.9$, $-10.2$] on Qbert development windows.
-Averaging alone raised the score, which suggests that lower imagination error can buy score on Qbert and points to the loss of learning targets as one reason the skip did not show a gain.
-Differences between the offline test and training may also explain the gap; we have not tested them. The offline error was
-measured with fixed epoch-1000 agents, whereas during training the critic changes and $d_G$ depends on it. The skip removes
-31\% of the targets in each batch, and the offline metric does not charge for
-this loss. With the observed spread between runs, the test resolves only large gains (the 95\% interval of the main comparison spans $-50.7\%$ to $+65.5\%$). The reproduced DIAMOND runs were trained in October and the three arms in November and December, so the comparison with DIAMOND is not interleaved. A lower model error need not give a higher score.
+\textbf{The averaged copy carries most of the Qbert gain.} The averaged model alone scored $+1660.2$ points ($+38.0\%$)
+above reproduced DIAMOND, Welch 95\% interval [$+607.9$, $+2712.6$], both at 1.0$\times$ the denoiser calls; offline it lowers
+the imagined-return error by 24.0\% [$-36.9$, $-10.2$] on Qbert development windows. The reproduced DIAMOND runs were trained
+in October and the three arms in November and December, so the comparison with DIAMOND is not interleaved. The further
+difference between the $d_G$ skip and the averaged model (G5) is small against this gain and its interval includes 0. On these point
+estimates, the second copy that the check is built on accounts for most of what the full pipeline adds on Qbert, once the
+agent imagines with it.
+
+\textbf{Dropping imagined data may have a cost.} A random skip of the same size scored $-1270.9$ points ($-29.1\%$) against
+the averaged model, Welch 95\% interval [$-2515.6$, $-26.3$] (report-only; both 1.0$\times$). This interval is unadjusted and
+its upper end is close to 0, so we read it as an indication, not a result, that removing 31\% of the learning targets has a
+cost. The interval of G6 includes 0, so it is not shown that choosing the skipped steps with $d_G$ recovers this cost.
+
+\textbf{On Qbert, $d_G$ is not shown to select the steps that are worth skipping.} Under the lost-data charge
+(\cref{tab:charged}), skipping has room on every game. The $d_G$ skip takes part of this room on Krull and Boxing, whereas on
+Qbert it raises the charged error when the averaged model imagines, and a change is not shown when plain DIAMOND does. A
+possible reason is what $d_G$ flags on Qbert: the flagged steps are not shown to hold more of the learning signal than their
+share of reward events gives, whereas on Krull and Boxing they do (\cref{sec:offline}). Reward events are rare on Qbert
+(9.6\% of steps, against 17.6\% on Boxing and 48.5\% on Krull), but across three games the kept-step reduction does not fall
+steadily as this share rises, and it does not follow the order of the ranking scores either (\cref{tab:offline}); we claim
+no trend. Differences between the offline test and training may also contribute, and we have not tested them: the offline
+error was measured with fixed epoch-1000 agents, whereas during training the critic changes and $d_G$ depends on it. A lower
+model error need not give a higher score.
 \pending{cite the objective-mismatch paper only after paper-lookup verification (DECISION\_TREE.md section 3); otherwise delete the previous sentence.}
+
+\textbf{The test resolves only large gains, and the registered score is a one-epoch snapshot.} With the observed spread
+between runs, the test resolves only large gains (the 95\% interval of the main comparison spans $-50.7\%$ to $+65.5\%$).
+The $d_G$ arm has the largest spread and holds both the lowest and the highest run (\cref{tab:agent-qbert}). After
+unblinding we parsed the run logs. Test episodes above 10000 points occur in three $d_G$ runs (50, 3 and 97 of 100 episodes)
+and in no averaged or random-skip run, and the $d_G$ run that scored 587.0 at the final test had reached 4606 in an
+evaluation during its last 90 epochs. A final score can therefore depend on the epoch at which it is taken. For Krull and
+the further games we registered a secondary score, the mean over the last 11 agent checkpoints with 100 test episodes each,
+before any of their scores was read; the deciding score is unchanged.
+% Log-only numbers (no RESULT file yet): episodes above 10000 and the 587.0 / 4606 run are from logs/forensic_a4_463544.out l1, l2, l4, l5;
+% 587.0 is also saver_atari/RESULT_a4.md l30. The draft's band count (15 of 26 runs) and restart rates were left out: TODO verify
+% in a result file before they return. Last-11 score: saver_atari/PLAN_AGENT.md A4.22.
+\pending{Qbert last-11 scores per arm with the same Welch differences (exploratory, report-only; saver\_atari/RESULT\_a4\_last11.md).}
+
+\textbf{Implications for self-verification.} These observations suggest three points about where a check should act. First,
+a check built on a second copy of the model should be compared with imagining from that copy alone, which costs no extra
+denoiser calls. Second, removing a flagged step also removes its learning target, so a repair may need to keep the step, for
+example with a lower weight, as \citet{wen2026lucidwm} do with a learned trust signal. Third, when the flagged steps are
+mostly reward events, as on Qbert, an offline metric should charge for the removed targets before an agent test is run. These
+points come from exploratory checks on one game and remain to be tested on Krull and the further games.
 
 \section{Conclusion}
 \label{sec:conclusion}
 
 Averaging a diffusion world model's own recent checkpoints gives it a second copy, and the return gap between the two copies,
-scored by the agent's critic, locates imagined steps with wrong learning targets on three Atari games without labels or extra
-networks. On Qbert, leaving these steps out of the actor-critic update did not give a score gain that a pre-registered test of
+scored by the agent's critic, ranks imagined steps with wrong learning targets above chance on three Atari games without
+labels or extra networks. Once a skipped step is charged for its lost target, skipping these steps lowers the offline error
+on Krull and Boxing and raises it on Qbert. On Qbert, leaving these steps out of the actor-critic update did not give a score gain that a pre-registered test of
 10, 10 and 7 runs could show, at twice the denoiser calls. This result suggests that an offline
 reduction in imagination error is not enough evidence for a score gain, and that a repair should be judged in the agent with
 the learning targets it removes counted as a cost. Next, we will test repairs that keep the flagged steps with a lower weight,
@@ -479,7 +762,9 @@ as \citet{wen2026lucidwm} do with a learned trust signal, and checks computed du
 \section{Limitations}
 Agent tests: Qbert (pre-registered), Krull as replication, and four rule-chosen games with three runs per arm; offline tests use three games. Critic-target error is an offline proxy measured with fixed
 epoch-1000 agents, and a lower target error has not yet been shown to raise agent score. The skip repair removes 31\% of
-the learning targets in each batch, and the offline metric does not charge for this loss of data. The check doubles the
+the learning targets in each batch, and the kept-step metric does not charge for this loss of data; under the lost-data
+charge of \cref{tab:charged} the skip raises the offline error on Qbert and is not shown to beat a random skip on Qbert or on
+Krull block K2. The check doubles the
 denoiser calls in imagination (2.0x) while the averaged and random-mask controls use 1.0x; equal-compute comparisons (6-step DIAMOND, More imagination) are reported separately.
 Fresh blocks reuse the same agents; the live signal differs slightly from the offline one; the reproduction ran on the
 official code and the arms on our code; there is no 2$\times$ averaged control; we test DIAMOND only. Known gaps: SAVER run 0
