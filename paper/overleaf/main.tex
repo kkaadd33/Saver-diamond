@@ -1,0 +1,513 @@
+
+\documentclass{article}
+
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{booktabs} % for professional tables
+
+\usepackage{hyperref}
+
+\newcommand{\theHalgorithm}{\arabic{algorithm}}
+
+\usepackage{icml2027}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{amsthm}
+
+\usepackage[capitalize,noabbrev]{cleveref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\definecolor{okBlue}{RGB}{0,114,178}
+\definecolor{okOrange}{RGB}{230,159,0}
+\definecolor{okGreen}{RGB}{0,158,115}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{assumption}[theorem]{Assumption}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\usepackage[textsize=tiny]{todonotes}
+
+\newcommand{\pending}[1]{\todo[inline,color=yellow!30]{PENDING: #1}}
+
+\icmltitlerunning{Self-Verifying Diffusion World Models}
+
+\begin{document}
+
+\twocolumn[
+  \icmltitle{Self-Verifying Diffusion World Models:\\
+    Label-Free Checking and Repair of Imagined Rollouts for Model-Based RL}
+
+  \icmlsetsymbol{equal}{*}
+
+  \begin{icmlauthorlist}
+    \icmlauthor{Firstname1 Lastname1}{yyy}
+    \icmlauthor{Firstname2 Lastname2}{yyy}
+  \end{icmlauthorlist}
+
+  \icmlaffiliation{yyy}{Department of XXX, University of YYY, Location, Country}
+
+  \icmlcorrespondingauthor{Firstname1 Lastname1}{first1.last1@xxx.edu}
+
+  \icmlkeywords{World Models, Diffusion, Model-Based Reinforcement Learning, Atari 100k}
+
+  \vskip 0.3in
+]
+
+\printAffiliationsAndNotice{}
+
+\begin{abstract}
+Model-based reinforcement learning (RL) agents such as DIAMOND learn their policy inside a learned world model, so errors in
+the imagined trajectories become errors in what the agent learns. Existing remedies estimate the reliability of imagined
+rollouts with ensembles of extra trained models or with a trust signal learned through an extra loss. We ask whether a pixel
+diffusion world model can flag its own unreliable imagined steps without either. While the world model generates, a label-free check
+scores every imagined step, the most suspicious steps are flagged, and a repair either regenerates the flagged frame or
+skips the flagged step in the agent update; the world model's own training is unchanged. Our strongest check is the gap between the
+imagined returns of two copies of the same world model: its current weights and an average of its own recent checkpoints,
+each scored by the agent's critic, at 2.0$\times$ the denoiser calls.
+On fresh windows from the same five trained agents per game, skipping the 31\% of steps with the largest gap reduces the error of the critic's learning targets by
+50.9\% on Qbert, 28.5\% on Krull and 25.3\% on Boxing relative to the averaged model alone, and outperforms a random skip of
+the same size on all three games.
+In a pre-registered, blinded test on Qbert with 10, 10 and 7 runs, a score gain from the skip was
+not shown over the averaged model ($+322.3$ points, 95\% interval [$-2215.1$, $+2859.7$]) or over a random skip of
+the same size ($+1593.2$ points, [$-910.3$, $+4096.8$]), at 2.0$\times$ the denoiser calls of either control; gains
+above 65.5\% and 93.8\% of the DIAMOND mean are unlikely. On Qbert, a large offline reduction in
+target error thus did not come with a score gain that this test could show, and we report exploratory checks, fixed before
+the read, of why. A second game, Krull, is still running.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+World models let an agent learn by imagining the consequences of its actions instead of acting in the real environment.
+DIAMOND \citep{alonso2024diamond} (DIffusion As a Model Of eNvironment Dreams) pushes this idea to pixels: a diffusion model
+generates each next frame, a separate reward and termination model scores it, and an actor-critic learns entirely from the
+imagined returns. The
+quality of the agent is therefore bounded by the quality of the imagination. When an imagined frame or reward is wrong, the
+critic learns a wrong target and the actor follows it.
+
+The standard remedy in model-based RL is to estimate where the model is unreliable and to limit its use there.
+\citet{pan2020m2ac} use an ensemble of dynamics models, \citet{liu2026knowledge} an ensemble of lightweight predictors
+trained alongside the world model, \citet{ikram2026lpdreamer} a learned latent linear prior, and \citet{wen2026lucidwm} a
+trust signal learned with an additional training loss. These add trained components or a training loss.
+\pending{add RAW-Dream (filters whole rollouts by dual-noise verification) and TARL (weights transitions by agreement with a lagged network) with verified citations.}
+The gap we address is a check that needs no labels, no extra network and no extra loss, inside a pixel diffusion world model.
+
+We study this as self-verification: two copies of the world model, scored by the agent's critic, flag unreliable imagined
+steps while the agent learns, and a repair acts on them (\cref{fig:method}). We test two repairs, regenerating the flagged frame and skipping the flagged step in
+the agent update, and several label-free checks. The check that localises errors best compares the imagined returns of two
+copies of the same world model, its current weights and an average of its recent checkpoints, at twice the denoiser cost of
+plain DIAMOND.
+
+\textbf{Contributions.}
+(1) A self-verification framework for diffusion world models (check, flag, repair) that runs while the world model
+generates, adds no network and no loss, and leaves the world model's training unchanged (\cref{sec:method}).
+(2) A label-free step-level check, the two-copy return gap $d_G$ (\cref{sec:method}).
+(3) A reproduction of DIAMOND on three Atari 100k games whose results are consistent with the published ones under a
+pre-registered rule (\cref{sec:repro}).
+(4) Offline evidence on three games that skipping steps flagged by $d_G$ reduces critic-target error and outperforms random
+and step-position skips (\cref{sec:offline}).
+(5) A pre-registered, blinded agent-score test on Qbert in which a score gain from the $d_G$ skip was not shown, either over
+the averaged model or over a random skip of the same size, at 2.0$\times$ the denoiser calls of both controls; the 95\%
+intervals make gains above 65.5\% and 93.8\% of the DIAMOND mean unlikely (\cref{sec:agent}).
+(6) Exploratory checks, fixed before the read, of why the offline error reduction did not come with a shown score gain
+(\cref{sec:discussion}).
+
+\begin{figure}[t]
+  \centering
+  \resizebox{\columnwidth}{!}{%
+  \begin{tikzpicture}[
+      node distance=0.5cm and 0.6cm,
+      box/.style={draw, rounded corners, align=center, font=\small, text width=2.7cm, minimum height=1.2cm, inner sep=3pt},
+      chk/.style={box, fill=yellow!20},
+      arr/.style={-{Stealth}, thick}]
+    \node[box] (ctx) {Real context\\frames};
+    \node[box, right=of ctx] (wm) {World model imagines\\the next step\\(current $A$ and\\averaged $W$)};
+    \node[chk, right=of wm] (chk) {\textbf{Check}\\$d_G(k)=|G^A_k-G^W_k|$};
+    \node[chk, below=of chk] (flag) {\textbf{Flag}\\top 31\% of steps};
+    \node[chk, left=of flag] (rep) {\textbf{Repair}\\regenerate the frame\\or skip the step};
+    \node[box, left=of rep] (ac) {Actor-critic\\update};
+    \draw[arr] (ctx) -- (wm);
+    \draw[arr] (wm) -- (chk);
+    \draw[arr] (chk) -- (flag);
+    \draw[arr] (flag) -- (rep);
+    \draw[arr] (rep) -- (ac);
+  \end{tikzpicture}}
+  \caption{Self-verification inside a diffusion world model. While the world model imagines, a label-free check scores
+  every imagined step (shaded), the most suspicious steps are flagged, and a repair regenerates the flagged frame or skips
+  the step in the agent update. $d_G$ drives the skip repair, flow instability drives regeneration; the agent learns from the
+  averaged copy's rollout. The world model's own training is unchanged.}
+  \label{fig:method}
+\end{figure}
+
+\section{Related Work}
+\label{sec:related}
+
+\textbf{Model uncertainty in model-based RL.} One line of work trains several dynamics models and uses their uncertainty.
+M2AC \citep{pan2020m2ac} keeps only the fraction of model transitions with the lowest ensemble disagreement, STEVE
+\citep{buckman2018steve} weights value-target horizons by inverse ensemble variance, and in offline RL MOPO
+\citep{yu2020mopo} penalises the reward by the largest predicted standard deviation in an ensemble, while MOReL
+\citep{kidambi2020morel} halts when ensemble members disagree. Our skip repair has the same form as the masks of M2AC and
+LP-DreamerV3 \citep{ikram2026lpdreamer}; the difference is the signal, which needs one world model and a weight average of
+its own checkpoints instead of an ensemble or an extra trained component. The second copy makes this a two-member snapshot
+ensemble of one run.
+
+\textbf{Checks on world-model imagination.} \citet{hansen2026hallucination} predict hallucination in a latent diffusion
+world model from flow instability, that is, how much the denoiser's clean-target prediction moves between denoising
+substeps; we adapt this check to pixel frames and use it in our regeneration repair and as a baseline signal.
+\citet{liu2026knowledge} drop whole imagined rollouts flagged by ensemble disagreement, and LP-DreamerV3
+\citep{ikram2026lpdreamer} zeroes the critic loss on individual imagined transitions that violate a learned latent linear
+prior. Both work in latent DreamerV3 models and add trained components (an ensemble, or a linear map with an extra
+consistency loss), whereas our check uses a pixel diffusion world model and adds neither.
+
+\textbf{Acting on trust.} LucidWM \citep{wen2026lucidwm} weights imagined futures by a trust signal learned with an extra
+training loss. Our check requires no extra loss, no ensemble and no retraining.
+\pending{full related-work pass, every reference checked against the paper itself before submission.}
+\pending{cite Events, Not Pixels (arXiv 2610.29435), EAWM, IDM, MOBILE, Density-Guided Bootstrap, Horizon Imagination, Aitchison et al.\ 2023; read OpenReview wd4fELg84I.}
+
+\section{Method}
+\label{sec:method}
+
+\textbf{Self-verification: check, flag, repair.} While the world model generates an imagined trajectory, a check scores
+every imagined step without labels, the highest-scoring steps are flagged, and a repair acts on them. Check and repair run at
+world-model inference; they add no training, and the world model's own training is unchanged. We study two repairs: regenerating the flagged frame and
+skipping the flagged step in the agent update. Scope: the agent uses the world model only while it learns, so the check runs
+during agent training, not when the agent plays the real game.
+
+\textbf{Setting.} The DIAMOND denoiser follows EDM \citep{karras2022edm}. DIAMOND imagines $H=15$ steps from 4 real context frames, with 3 Euler denoising steps per frame. The
+actor-critic learns from $\lambda$-returns $G_k$ computed from the imagined rewards and its own critic.
+
+\textbf{Check: two copies of one world model.} Let $A$ be the current denoiser and $W$ the averaged model, a
+recency-weighted average of the model's own recent checkpoints (weights $0.8^{\text{age}/5}$ over epochs; no new training), in the spirit of iterate and weight
+averaging \citep{polyak1992averaging,izmailov2018swa,moralesbrotons2024ema}.
+The agent imagines with $W$; a shadow rollout with $A$ uses the same context and actions with independent diffusion noise
+and its own reward-model and critic states. $G^A_k$ and $G^W_k$ are the $\lambda$-returns of each rollout's expected reward
+$p(+1)-p(-1)$ and the critic's values, so $d_G$ depends on the critic. The check is $d_G(k) = |G^A_k - G^W_k|$.
+
+\textbf{Repair by skipping.} In each batch of $32 \times 15 = 480$ imagined steps, the 31\% of steps with the largest
+$d_G$ (149 steps) are dropped from the actor and critic losses (\cref{alg:dg}). The 31\% rate was picked on the Qbert
+development block among 2, 5, 10 and 31\% and equals the regeneration budget (10 of 32); no other rate runs online. The skip
+repair costs two denoiser passes per imagined frame (2.0$\times$ plain DIAMOND) and adds no trained network.
+$W$ is recomputed at each actor-critic phase from the current weights and every kept checkpoint (up to 12). The offline tests
+used a fixed epoch-950--1000 average and shared noise.
+
+\begin{algorithm}[tb]
+  \caption{Self-verified imagination with the $d_G$ check and the skip repair (one agent update)}
+  \label{alg:dg}
+  \begin{algorithmic}
+    \STATE {\bfseries Input:} real context frames, actor-critic, current denoiser $A$, averaged model $W$, $H=15$, $\rho=0.31$
+    \STATE Imagine a batch of 32 trajectories of $H$ steps with the world model
+    \STATE Compute the imagined $\lambda$-returns $G^A_k$ and $G^W_k$ for every step $k$
+    \STATE Check: $d_G(k) = |G^A_k - G^W_k|$
+    \STATE Flag: the $\lceil \rho \cdot 32H \rceil$ steps with the largest $d_G$
+    \STATE Repair: drop the flagged steps from the actor and critic losses
+    \STATE Update the actor-critic on the remaining steps
+  \end{algorithmic}
+\end{algorithm}
+
+\textbf{Repair by regeneration (SAVER).} The check is an adaptation to pixel frames of the flow instability of
+\citet{hansen2026hallucination}. The 10 of
+32 imagined frames with the highest score are regenerated with an average of three denoisers, at about 1.94$\times$ the
+denoiser calls of plain DIAMOND.
+\pending{expand or rename SAVER (name decision pending).}
+
+\section{Reproducing DIAMOND}
+\label{sec:repro}
+
+Our plain-DIAMOND references are our own runs, so we first verified that they match the published
+ones. We ran the official DIAMOND code on the Atari 100k benchmark \citep{kaiser2020simple} with the published
+hyperparameters and 5 runs per game (the official code draws an unlogged seed per run), the same number as the
+original paper, and scored each run by the mean return over 100 test episodes. The rule was fixed before any score was seen:
+our 5-run mean must lie inside the range of the published runs, and the Welch \citep{welch1947generalization} 95\% interval
+of the difference must include
+0. All three games meet the rule (\cref{tab:repro}). With 5 runs per side this rules out only differences above about 15\%.
+
+\begin{table}[t]
+\caption{DIAMOND reproduction on Atari 100k: game score, mean and standard deviation over 5 runs, 100 test episodes each.}
+\label{tab:repro}
+\centering
+\small
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccc}
+\toprule
+Game & Published & Ours & Ours$-$published, Welch 95\% \\
+\midrule
+Boxing & 86.9 (11.6) & 93.9 (4.9) & $+7.0$ [$-7.2$, $+21.2$] \\
+Qbert & 4499.3 (427.2) & 4367.7 (376.3) & $-131.6$ [$-720.4$, $+457.2$] \\
+Krull & 8610.1 (897.9) & 8344.8 (846.6) & $-265.3$ [$-1538.7$, $+1008.1$] \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\pending{CrazyClimber and Assault are queued last and may not finish before submission.}
+
+\section{Offline Evaluation: Does $d_G$ Localise Imagination Errors?}
+\label{sec:offline}
+
+This section tests whether the check identifies the imagined steps whose learning targets are wrong, before any agent is
+trained with it.
+
+\textbf{Metric.} For each imagined step $k$ we compare the imagined $\lambda$-return $G_k$ with the target $T_k$ computed
+from the real rewards and the critic's values on the real frames: $e_k = |G_k - T_k|$ (critic-target error, in sign-clipped
+reward points; lower is better). We report the change in mean $e_k$ over the unskipped steps relative to the averaged model
+$W$ with no skip, with 95\% intervals from a hierarchical bootstrap over runs and episodes (4000 draws).
+
+\textbf{Protocol.} The check, rate and repair were selected once on a Qbert development block, among 11 label-free signals,
+4 rates (31, 10, 5 and 2\%) and 2 ways of acting on the flags (skipping the step, or ending the branch and restarting from a real context), 88 cells of which 17 were eligible; the selected combination reduced the error by 44.1\% on that block. It was then
+frozen, and every number in \cref{tab:offline} comes from fresh windows from the same five agents, never used for the selection. Each game uses its 5
+reproduced epoch-1000 agents and 640 imagined windows per run.
+
+\begin{table}[t]
+\caption{Offline evaluation on fresh data: change in critic-target error when skipping the 31\% of steps with the largest
+$d_G$, relative to the averaged model, a random 31\% skip and a step-position 31\% skip (lower is better; 95\% bootstrap
+intervals). All one-sided tests reject at level 0.025 with Holm correction \citep{holm1979simple}.}
+\label{tab:offline}
+\centering
+\small
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccc}
+\toprule
+Game & vs.\ averaged model & vs.\ random skip & vs.\ step-position skip \\
+\midrule
+Qbert & $-50.9\%$ & $-49.8\%$ & $-48.2\%$ \\
+ & [$-66.3$, $-37.2$] & [$-65.3$, $-36.0$] & [$-64.5$, $-33.7$] \\
+Krull & $-28.5\%$ & $-28.9\%$ & $-24.9\%$ \\
+ & [$-36.9$, $-20.6$] & [$-37.0$, $-20.6$] & [$-33.5$, $-16.6$] \\
+Boxing & $-25.3\%$ & $-25.2\%$ & $-23.2\%$ \\
+ & [$-54.6$, $-11.5$] & [$-54.3$, $-11.5$] & [$-53.0$, $-9.1$] \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+On Krull, a second fresh block gives a similar reduction ($-25.0\%$ [$-29.6$, $-20.6$] relative to the averaged model). The
+check ranks erroneous steps above chance: among windows at the same step index, the area under the receiver operating
+characteristic curve (AUROC) is 0.772 on Qbert and 0.683 on Krull, where 0.5 is chance.
+The flagged 31\% of steps hold 66.1, 50.7 and 48.5\% of the error on Qbert, Krull and Boxing (a random 31\% holds 31\%).
+Because skipping high-error steps lowers the error on the kept steps almost by construction, the evidence is this
+concentration and the margin over random skipping. The flagged steps also carry about 55\% of the learning signal, so
+skipping can cost learning. The live form of the signal (independent noise) gives $-48.1\%$ [$-62.3$, $-35.0$] on Qbert
+(untested on the other games). Errors sit at reward events: 19.4\% of Qbert steps hold 63.2\% of the return error, as
+reported in Events, Not Pixels; regenerating flagged frames gave no gain over the averaged model ($-0.2\%$).
+Averaged-model error, raw (reward points): Qbert 0.696, Krull 2.460, Boxing 0.828; all 5 runs improve in every game.
+\Cref{fig:rates} shows that the reduction grows with the skip rate on all three games, as expected by construction, and that
+every rate improves on the averaged model.
+
+\begin{figure}[t]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+        width=\columnwidth, height=0.72\columnwidth,
+        xlabel={Share of imagined steps skipped (\%)},
+        ylabel={Change in critic-target error (\%)},
+        xmin=0, xmax=34, ymin=-70, ymax=5,
+        xtick={2,5,10,31},
+        ytick={-60,-40,-20,0},
+        legend pos=south west, legend style={font=\footnotesize, draw=none, fill=none},
+        tick label style={font=\footnotesize}, label style={font=\small},
+        error bars/y dir=both, error bars/y explicit,
+        every axis plot/.append style={thick, mark size=2pt}]
+      \addplot[color=okBlue, mark=*] coordinates {
+        (2,-12.6) += (0,7.5) -= (0,11.2)
+        (5,-23.0) += (0,10.8) -= (0,15.0)
+        (10,-31.8) += (0,12.5) -= (0,16.3)
+        (31,-50.9) += (0,13.7) -= (0,15.4)};
+      \addlegendentry{Qbert}
+      \addplot[color=okOrange, mark=square*] coordinates {
+        (2.6,-4.7) += (0,2.0) -= (0,2.4)
+        (5.6,-7.6) += (0,2.1) -= (0,2.4)
+        (10.6,-12.0) += (0,3.1) -= (0,3.4)
+        (31.6,-28.5) += (0,7.9) -= (0,8.4)};
+      \addlegendentry{Krull}
+      \addplot[color=okGreen, mark=triangle*] coordinates {
+        (1.4,-3.4) += (0,2.3) -= (0,5.5)
+        (4.4,-7.0) += (0,4.6) -= (0,9.8)
+        (9.4,-11.6) += (0,7.1) -= (0,15.4)
+        (30.4,-25.3) += (0,13.8) -= (0,29.3)};
+      \addlegendentry{Boxing}
+      \draw[gray, dashed] (axis cs:0,0) -- (axis cs:34,0);
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Offline evaluation on fresh data: change in critic-target error when skipping the given share of imagined steps
+  with the largest $d_G$, relative to the averaged model (dashed line at 0); lower is better. Bars are 95\% hierarchical
+  bootstrap intervals. Points are shifted slightly sideways for readability; the rates are 2, 5, 10 and 31\%. Krull uses
+  its deciding fresh block.}
+  \label{fig:rates}
+\end{figure}
+\pending{per-run values in the appendix.}
+
+\section{Agent-Score Tests}
+\label{sec:agent}
+
+All agent tests are pre-registered and blinded; the deciding tests are $d_G$ skip vs.\ the averaged model (G5) and vs.\ random
+skip (G6), one-sided Welch at 0.025 with Holm correction; reproduced DIAMOND is a reference. We run the main test on Qbert
+because it leaves room for improvement (the published mean is 0.33 human-normalised \citep{mnih2015dqn}), whereas Boxing is
+close to its
+100-point ceiling.
+
+\textbf{Regeneration repair (SAVER), first test.} SAVER scored 4902.9 (SD 660.3) against 4367.7 (SD 376.3) for DIAMOND over
+5 runs each, a difference of $+535.2$ ($+12.3\%$) with Welch 95\% interval [$-285.4$, $+1355.8$]. The interval includes 0,
+so a gain is not shown. G1 not shown, so the SAVER comparisons are report-only; this design was written after SAVER run 0's
+score was known. Two SAVER variants (reward-model flag; Retry) were withdrawn before starting.
+\pending{SAVER vs.\ random flags and vs.\ DIAMOND with 6 Euler steps (equal compute), 10 runs per arm; read about 3--5 Jan 2027 (report-only).}
+
+\textbf{Skip repair with $d_G$.} The arms are the $d_G$ skip (2.0$\times$ denoiser calls), the averaged model without
+skipping (1.0$\times$) and a random skip of the same size (1.0$\times$). The test set is every run that started before a cut
+date fixed in advance: 10, 10 and 7 runs, of which 10, 10 and 7 ended with a final score. Each run is
+scored by its mean return over 100 test episodes, and every difference is also given as a percentage of the reproduced DIAMOND
+mean (4367.7 points). At 10 v 10 the test has 80\% power for a gain of about 13--22\% of that mean; the 7-run random
+skip needs a gain of about 1.67 standard deviations.
+
+Neither deciding test passed (\cref{tab:agent-qbert}). The $d_G$ skip scored 6350.2 points, against 6027.9 for
+the averaged model and 4757.0 for the random skip. The difference from the averaged model is $+322.3$ points
+($+7.4\%$), Welch 95\% interval [$-2215.1$, $+2859.7$] (G5); the difference from the random skip is
+$+1593.2$ points ($+36.5\%$), 95\% interval [$-910.3$, $+4096.8$] (G6). Neither gain is shown on Qbert,
+at 2.0$\times$ the denoiser calls of both controls. The intervals still allow gains of up to 65.5\% over the
+averaged model and 93.8\% over the random skip, as shares of the DIAMOND mean; larger gains are unlikely at the
+95\% level. Krull (K5, K6; 5 runs per arm) was pre-registered as the replication of a Qbert pass; it now gives a second
+estimate of each difference and cannot support a method claim on its own.
+\pending{K5/K6 read, about 18 Dec.}
+
+\begin{table*}[t]
+\caption{Pre-registered, blinded agent-score test on Qbert, read once. Scale: Qbert game score points; each run is scored by
+its mean return over 100 test episodes, and (\%) is relative to the reproduced DIAMOND mean of 4367.7 points. Top:
+mean and standard deviation (SD) over runs; ``runs'' gives the runs started before the cut date fixed in advance and, after
+the slash, the runs that ended with a final score. Bottom: G5 and G6 are one-sided Welch tests \citep{welch1947generalization}
+with Holm correction \citep{holm1979simple}. The test with the smaller $p$ passes step~1 if $p \le 0.0125$ and its 97.5\%
+interval excludes 0; the other test then passes step~2 if $p \le 0.025$ and its 95\% interval excludes 0. An interval that
+includes 0 means that a gain is not shown. The exact permutation $p$, the difference adjusted for each run's number of resumes
+from checkpoint, and the last two rows are report-only. The $d_G$ skip uses 2.0$\times$ the denoiser calls of plain DIAMOND;
+every other arm uses 1.0$\times$.}
+\label{tab:agent-qbert}
+\centering
+\small
+\begin{tabular}{lcccc}
+\toprule
+Arm & Denoiser calls & Runs & Mean & SD \\
+\midrule
+DIAMOND, reproduced (reference) & 1.0$\times$ & 5 / 5 & 4367.7 & 376.3 \\
+Averaged model & 1.0$\times$ & 10 / 10 & 6027.9 & 1419.0 \\
+Random skip (31\%) & 1.0$\times$ & 7 / 7 & 4757.0 & 988.6 \\
+$d_G$ skip (31\%) & 2.0$\times$ & 10 / 10 & 6350.2 & 3400.0 \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.6em}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccc}
+\toprule
+Comparison & Difference, points (\%) & Welch 95\% & Welch 97.5\% & One-sided $p$ & Permutation $p$ & Resume-adjusted [95\%] & Decision \\
+\midrule
+G5: $d_G$ skip $-$ averaged model & $+322.3$ ($+7.4$\%)
+  & [$-2215.1$ ($-50.7$\%), $+2859.7$ ($+65.5$\%)]
+  & [$-2658.8$ ($-60.9$\%), $+3303.4$ ($+75.6$\%)]
+  & 0.3934 & 0.3958 & $+1185.2$ [$-1474.9$, $+3845.3$] & Not shown \\
+G6: $d_G$ skip $-$ random skip & $+1593.2$ ($+36.5$\%)
+  & [$-910.3$ ($-20.8$\%), $+4096.8$ ($+93.8$\%)]
+  & [$-1355.7$ ($-31.0$\%), $+4542.2$ ($+104.0$\%)]
+  & 0.0945 & 0.1247 & $+3303.9$ [$-261.5$, $+6869.2$] & Not shown \\
+\midrule
+$d_G$ skip $-$ DIAMOND & $+1982.6$ ($+45.4$\%) & [$-462.1$, $+4427.2$] & -- & -- & -- & -- & report-only \\
+Random skip $-$ averaged model & $-1270.9$ ($-29.1$\%) & [$-2515.6$, $-26.3$] & -- & -- & -- & -- & report-only \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+The report-only checks in \cref{tab:agent-qbert} give an exact permutation one-sided $p$ of 0.3958 for G5 and
+0.1247 for G6, and differences adjusted for each run's number of resumes from checkpoint of $+1185.2$
+[$-1474.9$, $+3845.3$] and $+3303.9$ [$-261.5$, $+6869.2$] points.
+Both checks lead to the same decisions as the Welch tests.
+Against reproduced DIAMOND (1.0$\times$), the $d_G$ skip (2.0$\times$) differs by $+1982.6$ points ($+45.4\%$), Welch 95\%
+interval [$-462.1$, $+4427.2$] (report-only).
+\pending{human-normalised score, interquartile mean and learning curves for the three Qbert arms (gate\_a4.py does not print them).}
+
+Krull: 5 runs per arm (K5, K6), the pre-registered replication, chosen after its offline pass. Report-only: DIAMOND with 6
+denoising steps (2.0$\times$), DIAMOND with more imagination (1.9$\times$), the rivals (compared with SAVER), a DIAMOND drift
+check, and Amidar, BattleZone, Frostbite and KungFuMaster (Atari-10 $\cap$ Atari 100k) with 3 $d_G$ and 3 averaged runs each,
+IQM across games.
+\pending{baselines table: arm, runs, compute, role; inference-time pilot killed by its pre-set rule (planning lowered Qbert score by 49\%; exploratory, report in the appendix).}
+
+\section{Discussion}
+\label{sec:discussion}
+
+The reduction in critic-target error is largest on Qbert and smaller on Krull and Boxing. Qbert has both the largest gain
+and the best ranking (AUROC 0.772); Krull and Boxing do not follow this order, so three games do not show that the gain
+tracks localisation. Nor does the reduction follow the share of steps that carry a reward event: Qbert has the fewest such steps (9.6\%) and the
+largest reduction ($-50.9\%$), Boxing has 17.6\% and $-25.3\%$, and Krull has the most (48.5\%) with $-28.5\%$ (descriptive
+only). Krull is also the game on which our earlier flow-instability check performed worst, yet
+the $d_G$ check still outperforms a random skip there. The averaged model is a strong reference in its own right, so every
+reduction above is measured on top of an already improved imagination.
+
+Offline, the skip lowered the critic-target error on Qbert by 50.9\%, yet a score gain was not shown. Two exploratory checks
+fixed before the read bear on this gap. The two skip arms differ by $+1593.2$ points (2.0$\times$ against 1.0$\times$ denoiser
+calls), and random skipping differs from the
+averaged model by $-1270.9$ points ($-29.1\%$), Welch 95\% interval [$-2515.6$, $-26.3$] (report-only; both 1.0$\times$).
+Random skipping lowered the score, which suggests that removing 31\% of the learning targets offsets the gain from cleaner ones.
+Weight averaging alone changed the score by $+1660.2$ points ($+38.0\%$) relative to reproduced DIAMOND, Welch
+95\% interval [$+607.9$, $+2712.6$] (exploratory; both 1.0$\times$), although offline it lowers the imagined-return error by 24.0\%
+[$-36.9$, $-10.2$] on Qbert development windows.
+Averaging alone raised the score, which suggests that lower imagination error can buy score on Qbert and points to the loss of learning targets as one reason the skip did not show a gain.
+Differences between the offline test and training may also explain the gap; we have not tested them. The offline error was
+measured with fixed epoch-1000 agents, whereas during training the critic changes and $d_G$ depends on it. The skip removes
+31\% of the targets in each batch, and the offline metric does not charge for
+this loss. The test itself detects only gains of about 13--22\% at 10 v 10. A lower model error need not give a higher score.
+\pending{cite the objective-mismatch paper only after paper-lookup verification (DECISION\_TREE.md section 3); otherwise delete the previous sentence.}
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+Averaging a diffusion world model's own recent checkpoints gives it a second copy, and the return gap between the two copies,
+scored by the agent's critic, locates imagined steps with wrong learning targets on three Atari games without labels or extra
+networks. On Qbert, leaving these steps out of the actor-critic update did not give a score gain that a pre-registered test of
+10, 10 and 7 runs could show, at twice the denoiser calls. This result suggests that an offline
+reduction in imagination error is not enough evidence for a score gain, and that a repair should be judged in the agent with
+the learning targets it removes counted as a cost. Next, we will test repairs that keep the flagged steps with a lower weight,
+as \citet{wen2026lucidwm} do with a learned trust signal, and checks computed during training instead of with fixed agents.
+
+\section{Limitations}
+Agent tests: Qbert (pre-registered), Krull as replication, and four rule-chosen games with three runs per arm; offline tests use three games. Critic-target error is an offline proxy measured with fixed
+epoch-1000 agents, and a lower target error has not yet been shown to raise agent score. The skip repair removes 31\% of
+the learning targets in each batch, and the offline metric does not charge for this loss of data. The check doubles the
+denoiser calls in imagination (2.0x) while the averaged and random-mask controls use 1.0x; equal-compute comparisons (6-step DIAMOND, More imagination) are reported separately.
+Fresh blocks reuse the same agents; the live signal differs slightly from the offline one; the reproduction ran on the
+official code and the arms on our code; there is no 2$\times$ averaged control; we test DIAMOND only. Known gaps: SAVER run 0
+was known before its design; Krull was chosen after its offline pass; one blinding gap (label 30); an AI agent filed the
+amendments.
+\pending{Krull replication (read about 18 Dec) and the four rule-chosen games (about 30 Dec).}
+
+\section*{Software and Data}
+Code and run records will be released with the camera-ready version; for review they will be provided as anonymous
+supplementary material.
+
+\section*{AI Disclosure Statement}
+We used AI assistants (large language models) to write and review experiment code, to run and monitor cluster jobs, to
+search and summarise related work, and to draft parts of the text. An AI agent, under the authors' delegation, filed the
+pre-registrations, wrote and ran code and analyses, and drafted text; the authors checked each. Every reported number was
+checked against the logged run outputs, and the authors take full responsibility for the content of the paper.
+\pending{authors confirm or edit the AI Use Statement.}
+
+\section*{Impact Statement}
+This paper presents work whose goal is to advance the field of Machine Learning. There are many potential societal
+consequences of our work, none which we feel must be specifically highlighted here.
+
+\bibliography{refs}
+\bibliographystyle{icml2027}
+
+\newpage
+\appendix
+\onecolumn
+\section{Additional Results}
+\pending{per-run tables, all skip rates (31\%, 10\%, 5\%, 2\%), the restart variant, the development-block selection, the SAVER offline results, every killed or withdrawn variant, and the amendment history with hashes.}
+
+\end{document}
+
