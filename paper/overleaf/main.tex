@@ -365,8 +365,10 @@ score was known. Two SAVER variants (reward-model flag; Retry) were withdrawn be
 skipping (1.0$\times$) and a random skip of the same size (1.0$\times$). The test set is every run that started before a cut
 date fixed in advance: 10, 10 and 7 runs, of which 10, 10 and 7 ended with a final score. Each run is
 scored by its mean return over 100 test episodes, and every difference is also given as a percentage of the reproduced DIAMOND
-mean (4367.7 points). At 10 v 10 the test has 80\% power for a gain of about 13--22\% of that mean; the 7-run random
-skip needs a gain of about 1.67 standard deviations.
+mean (4367.7 points). The design assumed a between-run standard deviation of 400--500 points, under which 10 v 10 has 80\% power for a gain of
+about 13--22\% of that mean. The observed standard deviations were larger (3400.0 for the $d_G$ skip, 1419.0 for the averaged
+model, 988.6 for the random skip), so the realised test resolves only much larger gains: the 95\% interval of the main comparison
+spans $-50.7\%$ to $+65.5\%$.
 
 Neither deciding test passed (\cref{tab:agent-qbert}). The $d_G$ skip scored 6350.2 points, against 6027.9 for
 the averaged model and 4757.0 for the random skip. The difference from the averaged model is $+322.3$ points
@@ -452,7 +454,7 @@ Offline, the skip lowered the critic-target error on Qbert by 50.9\%, yet a scor
 fixed before the read bear on this gap. The two skip arms differ by $+1593.2$ points (2.0$\times$ against 1.0$\times$ denoiser
 calls), and random skipping differs from the
 averaged model by $-1270.9$ points ($-29.1\%$), Welch 95\% interval [$-2515.6$, $-26.3$] (report-only; both 1.0$\times$).
-Random skipping lowered the score, which suggests that removing 31\% of the learning targets offsets the gain from cleaner ones.
+This interval is unadjusted and its upper end is close to 0, so we read it as an indication, not a result, that removing 31\% of the learning targets has a cost.
 Weight averaging alone changed the score by $+1660.2$ points ($+38.0\%$) relative to reproduced DIAMOND, Welch
 95\% interval [$+607.9$, $+2712.6$] (exploratory; both 1.0$\times$), although offline it lowers the imagined-return error by 24.0\%
 [$-36.9$, $-10.2$] on Qbert development windows.
@@ -460,7 +462,7 @@ Averaging alone raised the score, which suggests that lower imagination error ca
 Differences between the offline test and training may also explain the gap; we have not tested them. The offline error was
 measured with fixed epoch-1000 agents, whereas during training the critic changes and $d_G$ depends on it. The skip removes
 31\% of the targets in each batch, and the offline metric does not charge for
-this loss. The test itself detects only gains of about 13--22\% at 10 v 10. A lower model error need not give a higher score.
+this loss. With the observed spread between runs, the test resolves only large gains (the 95\% interval of the main comparison spans $-50.7\%$ to $+65.5\%$). The reproduced DIAMOND runs were trained in October and the three arms in November and December, so the comparison with DIAMOND is not interleaved. A lower model error need not give a higher score.
 \pending{cite the objective-mismatch paper only after paper-lookup verification (DECISION\_TREE.md section 3); otherwise delete the previous sentence.}
 
 \section{Conclusion}
