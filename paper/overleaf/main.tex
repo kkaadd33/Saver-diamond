@@ -756,7 +756,15 @@ before any of their scores was read; the deciding score is unchanged.
 % Log-only numbers (no RESULT file yet): episodes above 10000 and the 587.0 / 4606 run are from logs/forensic_a4_463544.out l1, l2, l4, l5;
 % 587.0 is also saver_atari/RESULT_a4.md l30. The draft's band count (15 of 26 runs) and restart rates were left out: TODO verify
 % in a result file before they return. Last-11 score: saver_atari/PLAN_AGENT.md A4.22.
-\pending{Qbert last-11 scores per arm with the same Welch differences (exploratory, report-only; saver\_atari/RESULT\_a4\_last11.md).}
+On Qbert we computed the same score after unblinding (exploratory, post hoc; it changes no registered verdict). The
+means over the last 11 checkpoints are 6756.6 ($d_G$ skip, 10 runs, SD 2820.7), 5819.3 (averaged, 10 runs, SD 1250.1),
+4792.1 (random skip, 7 runs, SD 783.7) and 4471.0 (reproduced DIAMOND, 5 runs, SD 573.3). With the same Welch test, and
+percentages of the DIAMOND value 4471.0, the differences are: $d_G$ skip minus averaged $+937.3$ ($+21.0\%$), 95\%
+interval $[-1180.8, +3055.4]$; $d_G$ skip minus random skip $+1964.5$ ($+43.9\%$), $[-106.6, +4035.6]$; $d_G$ skip minus
+DIAMOND $+2285.5$ ($+51.1\%$), $[+228.1, +4343.0]$. Both registered comparisons still include zero under this score.
+The comparison with DIAMOND excludes zero, but it was chosen after the read, the $d_G$ arm uses 2.0$\times$ the denoiser
+calls, and the DIAMOND runs date from October.
+% Source: saver_atari/RESULT_a4_last11.md l15-19 and arm means (job 463626, commit f471851); PLAN_AGENT.md A4.22.
 
 \textbf{Implications for self-verification.} These observations suggest three points about where a check should act. First,
 a check built on a second copy of the model should be compared with imagining from that copy alone, which costs no extra
