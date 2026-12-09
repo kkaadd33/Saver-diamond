@@ -331,3 +331,10 @@ friend package (artifact EGwy1nMHv94yZPhopzRrPC); KG now includes main.tex, hook
 - [x] 7 Dec A4.24 selection ceiling (saver_atari/RESULT_a424_ceiling.md, job 463988): oracle best-of-11 minus final +696.5 (+15.9%) [+356.1, +1061.2]; rollback oracle +74.9, not shown.
 - [x] 7 Dec last-11 re-score (saver_atari/RESULT_a4_last11.md, job 463626; exploratory): dG 6756.6, Averaged 5819.3, random 4792.1, DIAMOND 4471.0; dG minus DIAMOND +2285.5 [+228.1, +4343.0]; G5/G6 analogues still include 0. To add to main.tex (\pending Qbert last-11).
 - [x] 8 Dec: Qbert last-11 numbers filled into main.tex (exploratory paragraph, source RESULT_a4_last11.md). Still open for the paper: LaTeX build job, result message to Prof. Shen (promised for 8 Dec in the 7 Dec Teams text), 14 pending items.
+## 9 Dec (chief; Khaled: "run the timeline through multiple agents"; 5 agents: estimator, challenger, framing, hostile reviewer, judge)
+- [x] A4.25 + A4.26 filed, queue reordered (Krull four, Amidar, started Qbert controls). Expected: Krull 27 Dec (latest 3 Jan), Amidar 6 Jan (latest 10 Jan); BattleZone/Frostbite/KungFuMaster incomplete at the cut on 4-5 GPUs.
+- [ ] by 11 Dec: draft with listed-gaps page; by 16 Dec (latest 18): complete compiled draft (14 pending items, related-work pass 2-3 days, LaTeX build job).
+- [ ] by 14 Dec: saver_atari/gate_krull.py and the new-games read script, with selftests (A4.17.2, A4.26.5); neither exists yet.
+- [ ] Title/framing decision (Khaled's question 9 Dec): framing agent + hostile reviewer both say "Repair" and "Self-Verifying" overreach; best-ranked option keeps self-verification as the subject as a study; ICML 2027 allows title/abstract edits until 22 Jan. Khaled decides; final wording after the Krull read.
+- [ ] Ask Prof. Shen: reciprocal reviewer, OpenReview/DBLP accounts for all authors by 8 Jan (audit P1), still not asked.
+- [ ] Message to Prof. Shen docs/drafts/prof_teams_20261209.md (checked by 2 + 3 agents): not sent yet as of 9 Dec 21:30; he has had no update since 29 Nov.
