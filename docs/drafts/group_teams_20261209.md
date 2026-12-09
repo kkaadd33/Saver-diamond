@@ -15,6 +15,8 @@ Some terms. Quick tests (offline) take models that are already trained and measu
 
 The method: the world model imagines the same future twice, once with its current weights and once with an average of its recent weights. The agent then leaves out of its learning the 31% of steps where the two disagree most (the flagged steps). We train no extra network, but imagination costs twice the compute.
 
+As in our original idea, the check runs while the world model imagines, with no labels and no trained extra network. The agent only uses imagination while it learns, so the check runs during agent training, not when the trained agent plays. Both the signal and the fix changed. The first version scored each imagined frame from the model's own denoising steps and regenerated the flagged frames. The current version, planned on 9 November and running since 15 November, compares two copies of the model and has the agent skip the flagged steps.
+
 2. Results
 
 Quick tests (offline): the check picks out bad steps.
