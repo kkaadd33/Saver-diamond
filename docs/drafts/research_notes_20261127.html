@@ -1,0 +1,400 @@
+<title>Self-Verifying World Model Notes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gochi+Hand&family=Patrick+Hand&family=Caveat:wght@500;700&display=swap">
+<style>
+/* Layout: a ruled notebook. One "page" per step of the course's research cycle (Design-1 p8), main notes left, margin doodles right. */
+:root {
+  --paper: #fbfcff; --rule: #dce6f3; --margin: #f0a7b6; --ink: #25314b; --ink-soft: #6b7690;
+  --hl-blue: #bfe4f8; --hl-green: #cdeec4; --hl-yellow: #fff0a3; --hl-pink: #fbd0dc; --hl-purple: #ddd2f8;
+  --red: #cf3f58; --green: #2c8a57; --blue: #2b62b5; --card: #ffffff; --shadow: #c9d3e4;
+  --f-title: "Gochi Hand", "Comic Sans MS", cursive; --f-body: "Patrick Hand", "Comic Sans MS", cursive; --f-note: "Caveat", "Comic Sans MS", cursive;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #1b2030; --rule: #2a3247; --margin: #7a3a4a; --ink: #e8ecf6; --ink-soft: #a3adc4;
+  --hl-blue: #1f4d68; --hl-green: #255238; --hl-yellow: #5a4f17; --hl-pink: #5e2a3a; --hl-purple: #3d3466;
+  --red: #ff7d93; --green: #6fd39c; --blue: #8ab4ff; --card: #222839; --shadow: #0f131d; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --paper: #1b2030; --rule: #2a3247; --margin: #7a3a4a; --ink: #e8ecf6; --ink-soft: #a3adc4;
+  --hl-blue: #1f4d68; --hl-green: #255238; --hl-yellow: #5a4f17; --hl-pink: #5e2a3a; --hl-purple: #3d3466;
+  --red: #ff7d93; --green: #6fd39c; --blue: #8ab4ff; --card: #222839; --shadow: #0f131d; color-scheme: dark }
+
+body { background: var(--paper); color: var(--ink); font-family: var(--f-body); font-size: 18px; line-height: 1.5; }
+.sheet { max-width: 1120px; margin: 0 auto; padding-block: 28px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background-image: repeating-linear-gradient(to bottom, transparent 0 31px, var(--rule) 31px 32px); }
+h1, h2, h3 { font-family: var(--f-title); font-weight: 400; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); line-height: 1.1; }
+h2 { font-size: clamp(1.7rem, 4vw, 2.3rem); line-height: 1.15; display: inline; }
+h3 { font-size: 1.35rem; margin-top: 6px; }
+p { margin: 6px 0; max-width: 68ch; }
+.note { font-family: var(--f-note); font-size: 1.25rem; color: var(--ink-soft); }
+.hl { padding: 0 4px; background: linear-gradient(transparent 38%, var(--c, var(--hl-yellow)) 38%, var(--c, var(--hl-yellow)) 92%, transparent 92%); }
+.hl-blue { --c: var(--hl-blue); } .hl-green { --c: var(--hl-green); } .hl-pink { --c: var(--hl-pink); } .hl-purple { --c: var(--hl-purple); } .hl-yellow { --c: var(--hl-yellow); }
+.red { color: var(--red); } .green { color: var(--green); } .blue { color: var(--blue); }
+.num { font-variant-numeric: tabular-nums; }
+
+/* header */
+.top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 24px; align-items: end; border-bottom: 3px solid var(--ink); padding-bottom: 10px; }
+.top .who { font-family: var(--f-note); font-size: 1.3rem; text-align: right; color: var(--ink-soft); }
+.oneline { margin-top: 14px; font-size: 1.3rem; max-width: 80ch; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 12px; font-size: 1rem; color: var(--ink-soft); }
+
+/* a step = notebook page */
+.step { margin-top: 44px; padding-top: 10px; border-top: 2px dashed var(--ink-soft); }
+.step-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 10px; }
+.step-no { font-family: var(--f-title); font-size: 1.1rem; border: 2px solid var(--ink); border-radius: 50% 46% 52% 48%; width: 46px; height: 46px; display: grid; place-items: center; flex: none; }
+.course { font-family: var(--f-note); font-size: 1.15rem; color: var(--ink-soft); }
+.cols { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 18px 30px; }
+.cols > * { min-width: 0; }
+.margin { border-left: 2px solid var(--margin); padding-left: 18px; display: flex; flex-direction: column; gap: 16px; }
+
+/* devices */
+ul.b { list-style: none; padding: 0; margin: 6px 0; }
+ul.b li { position: relative; padding-left: 26px; margin: 3px 0; }
+ul.b li::before { position: absolute; left: 2px; top: 0; font-weight: 700; }
+ul.dot li::before { content: "•"; } ul.arr li::before { content: "→"; color: var(--blue); }
+ul.ok li::before { content: "✓"; color: var(--green); } ul.no li::before { content: "✗"; color: var(--red); }
+ul.q li::before { content: "?"; color: var(--blue); } ul.star li::before { content: "✱"; color: var(--red); }
+li.ok::before { content: "✓" !important; color: var(--green) !important; } li.no::before { content: "✗" !important; color: var(--red) !important; }
+li.q::before { content: "?" !important; color: var(--blue) !important; } li.wait::before { content: "⏳" !important; }
+
+.box { border: 2px solid var(--ink); border-radius: 8px 16px 10px 14px / 14px 8px 16px 10px; padding: 12px 16px; background: var(--card); box-shadow: 4px 4px 0 var(--shadow); }
+.box > h3:first-child, .cloud > h3:first-child { margin-top: 0; }
+.tilt-l { transform: rotate(-0.6deg); } .tilt-r { transform: rotate(0.5deg); }
+.cloud { border: 2px solid var(--ink); border-radius: 46% 54% 42% 58% / 56% 44% 56% 44%; padding: 20px 24px; background: var(--card); text-align: center; font-size: 1rem; }
+.cloud b { font-family: var(--f-title); font-weight: 400; font-size: 1.2rem; display: block; }
+.tag { display: inline-block; font-size: .95rem; border: 1.5px solid currentColor; border-radius: 999px; padding: 0 9px; margin: 2px 2px 2px 0; }
+.big { font-family: var(--f-title); font-size: 1.6rem; line-height: 1.2; }
+.arrowline { font-family: var(--f-note); font-size: 1.3rem; color: var(--blue); margin: 6px 0; }
+
+/* tables */
+.tbl { overflow-x: auto; margin: 8px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 1rem; font-variant-numeric: tabular-nums; }
+th { font-family: var(--f-title); font-weight: 400; font-size: 1.1rem; text-align: left; border-bottom: 2px solid var(--ink); padding: 4px 8px; }
+td { border-bottom: 1px dashed var(--ink-soft); padding: 4px 8px; vertical-align: top; }
+
+/* timeline */
+.tl { list-style: none; margin: 8px 0; padding: 0; border-left: 3px solid var(--ink); }
+.tl li { position: relative; padding: 4px 0 12px 22px; }
+.tl li::before { content: ""; position: absolute; left: -9px; top: 10px; width: 13px; height: 13px; border: 2.5px solid var(--ink); border-radius: 50%; background: var(--paper); }
+.tl li.ok::before { background: var(--green); } .tl li.no::before { background: var(--red); } .tl li.wait::before { background: var(--hl-yellow); }
+.tl .d { font-family: var(--f-title); font-size: 1.1rem; }
+
+/* flow (check -> flag -> repair) */
+.flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; }
+.flow .n { border: 2px solid var(--ink); border-radius: 12px 6px 14px 8px; padding: 6px 12px; background: var(--card); font-family: var(--f-title); font-size: 1.15rem; }
+.flow .a { font-size: 1.4rem; color: var(--blue); }
+
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+.grid2 > * { min-width: 0; }
+footer { margin-top: 48px; font-size: 1rem; color: var(--ink-soft); border-top: 2px solid var(--ink); padding-top: 10px; }
+
+@media (max-width: 760px) { .cols { grid-template-columns: minmax(0, 1fr); } .margin { border-left: none; border-top: 2px solid var(--margin); padding-left: 0; padding-top: 14px; } .top { grid-template-columns: minmax(0, 1fr); } .top .who { text-align: left; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="sheet">
+
+<header class="top">
+  <div>
+    <div class="note">RES 799 · research notes · Khaled</div>
+    <h1>Self-Verifying <span class="hl hl-blue">Diffusion World Models</span></h1>
+  </div>
+  <div class="who">status: 27 Nov 2026<br>runs 50 finished · results 9-15 Dec</div>
+</header>
+
+<p class="oneline"><b>In one line:</b> an AI agent learns Atari by practising inside a <span class="hl hl-yellow">world model's imagination</span>. The imagination is sometimes wrong. We test whether the world model can <span class="hl hl-green">check its own imagined steps</span> (no labels, no extra trained network) and <span class="hl hl-pink">repair or skip</span> the bad ones, so the agent ends up scoring higher at the same compute.</p>
+
+<div class="legend">
+  <span><b class="green">✓</b> worked / passed</span><span><b class="red">✗</b> failed / killed by our own rule</span><span><b class="blue">?</b> open</span><span>⏳ running, read in Dec</span><span>☁ = a definition</span><span>▭ = a result box</span>
+</div>
+<p class="note">Organised by the course's research cycle (Research Design 1, p8): problem → framing → hypothesis → design → analysis → claim and critique → iteration. Ethics and the coherence check (p17) close the notes.</p>
+
+<!-- 1 -->
+<section class="step">
+  <div class="step-head"><span class="step-no">1</span><h2><span class="hl hl-yellow">Problem → question</span></h2><span class="course">"Define the research problem" (Design-1 p1, p8)</span></div>
+  <div class="cols">
+    <div>
+      <h3>The setting</h3>
+      <ul class="b dot">
+        <li><b>Atari 100k</b>: the agent gets only 100,000 real game steps (about 2 hours of play), so it must learn mostly in imagination.</li>
+        <li><b>DIAMOND</b> (Alonso et al., NeurIPS 2024): the world model is a <span class="hl hl-blue">pixel diffusion model</span>. It draws the next frame from the last 4 frames, using 3 denoising steps per frame.</li>
+        <li>The agent (actor-critic) dreams 15 steps ahead and learns from those dreamed frames and rewards.</li>
+      </ul>
+      <h3>The problem</h3>
+      <ul class="b star">
+        <li>Some imagined steps are wrong: a blurry enemy, a reward that never happens in the real game.</li>
+        <li>The agent then <b>learns from mistakes it cannot see</b>. Nothing in DIAMOND checks the dream.</li>
+      </ul>
+      <div class="box tilt-l" style="margin-top:12px">
+        <h3>Research question</h3>
+        <p class="big">Can a diffusion world model check its own imagination, without labels or an extra trained network, and fix or skip the bad parts so the agent scores higher at equal compute?</p>
+        <p class="note">Type (Design-1 p9): evaluative. It asks whether a method works, measured by game score.</p>
+      </div>
+      <h3 style="margin-top:14px">Our framework: 3 layers</h3>
+      <div class="flow"><span class="n">1 · CHECK</span><span class="a">→</span><span class="n">2 · FLAG</span><span class="a">→</span><span class="n">3 · REPAIR</span><span class="a">→</span><span class="n">agent learns</span></div>
+      <p>Check = a score per imagined step or frame. Flag = mark the worst ones. Repair = regenerate, cut, reweight or skip them. The framework stayed fixed; what fills each layer changed as evidence came in (step 7).</p>
+    </div>
+    <aside class="margin">
+      <div class="cloud"><b>Agent</b>the AI program (a neural network, the actor-critic) that picks each action. It controls the game character (Q*bert) the way a player holds the joystick. The game itself is the "environment".</div>
+      <div class="cloud"><b>World model</b>a learned simulator of the game: given recent frames and an action, it predicts the next frame and reward.</div>
+      <div class="cloud"><b>Imagination</b>rollouts the agent runs inside the world model instead of the real game.</div>
+      <div class="cloud"><b>Label-free</b>no ground-truth frame is needed to compute the check, so it works while the agent trains.</div>
+      <p class="note">Prof. Shen's first priority (Oct): reproduce DIAMOND before building on it.</p>
+    </aside>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="step">
+  <div class="step-head"><span class="step-no">2</span><h2><span class="hl hl-blue">Framing &amp; prior knowledge</span></h2><span class="course">"Conduct a literature review" · Lit Review deck p4-5</span></div>
+  <div class="cols">
+    <div>
+      <p>Kind of review: <b>narrative / scoping</b> (no systematic protocol). It is kept in <code>docs/LITERATURE_20261104.md</code>, and every citation is checked against the paper page before it goes in.</p>
+      <div class="tbl"><table>
+        <tr><th>Paper</th><th>What it does</th><th>What it leaves for us</th></tr>
+        <tr><td>Hansen &amp; Wang 2026</td><td>Flow-instability check on a latent world model</td><td>No repair, no agent training. <b class="red">Our first check is theirs</b>, adapted to pixels, and we cite it</td></tr>
+        <tr><td>LucidWM 2026</td><td>Trust weights inside the imagined return; plans with them</td><td>Needs a training loss; no diffusion, no Atari</td></tr>
+        <tr><td>Density-Guided Bootstrap (Oct 2026)</td><td>Gates imagined returns in DreamerV3</td><td>Two extra trained networks; truncates, never regenerates</td></tr>
+        <tr><td>M2AC (2020), MOPO, MOReL</td><td>Use model predictions only when uncertainty allows</td><td>Ensembles / trained parts; latent models</td></tr>
+        <tr><td>LP-DreamerV3</td><td>Skips single steps in the critic loss</td><td>Same <i>form</i> as our dG skip, so our novelty is the <b>signal</b>, not the skipping</td></tr>
+        <tr><td>Events, Not Pixels (Oct 2026)</td><td>Return error sits at reward events</td><td>A warning we confirmed ourselves (step 7)</td></tr>
+        <tr><td>EDELINE, EASimulus</td><td>Already beat DIAMOND on Atari 100k</td><td>We do not claim "new best"; our bar is <b>our own reproduced DIAMOND</b></td></tr>
+      </table></div>
+      <div class="box tilt-r">
+        <h3>The gap</h3>
+        <p>Nobody found so far spends extra compute to <b>check and repair imagined frames inside a pixel diffusion world model while the agent learns</b>, with no extra trained network, judged by game score at matched compute. <span class="note">The gap is narrow, and several close papers appeared in the last 6 weeks, so the risk of being scooped is real.</span></p>
+      </div>
+    </div>
+    <aside class="margin">
+      <div class="cloud"><b>Why review?</b>"avoid duplication · help define your contribution · provide evidence to differentiate" (Lit deck p4)</div>
+      <p class="note">Lesson: novelty claims must name the exact difference. "We skip steps" is not new; "two copies of the same model disagreeing, with nothing trained" is.</p>
+    </aside>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="step">
+  <div class="step-head"><span class="step-no">3</span><h2><span class="hl hl-green">Hypotheses &amp; variables</span></h2><span class="course">"a testable expectation derived from reasoning" (Design-1 p9) · "Define variables" (p1)</span></div>
+  <div class="cols">
+    <div>
+      <h3>Gates (each one is a hypothesis, written before any score existed)</h3>
+      <div class="tbl"><table>
+        <tr><th>Gate</th><th>Expectation</th><th>Compared against</th></tr>
+        <tr><td>G1</td><td>SAVER scores higher</td><td>our 5 reproduced DIAMOND runs</td></tr>
+        <tr><td>G2</td><td>SAVER beats more compute spent naively</td><td>DIAMOND with 6 denoising steps (about 2x compute)</td></tr>
+        <tr><td>G3</td><td>The <i>check</i> matters, not only the regeneration</td><td>same repair on <b>random</b> flags</td></tr>
+        <tr><td>G4</td><td>SAVER beats a cheap weight average</td><td>Averaged model (1.0x compute), an estimate only</td></tr>
+        <tr><td>G5</td><td>dG skip beats the averaged model</td><td>Averaged model</td></tr>
+        <tr><td>G6</td><td>dG skip beats random skipping</td><td>random mask, same 31% rate</td></tr>
+      </table></div>
+      <p>"SAVER works on Qbert" needs <b>G1 + G2 + G3 all passing</b>.</p>
+    </div>
+    <aside class="margin">
+      <div class="box">
+        <h3>Variables (my mapping)</h3>
+        <ul class="b arr">
+          <li><b>Independent:</b> the arm (which check, flag and repair is used)</li>
+          <li><b>Dependent:</b> <span class="hl hl-yellow">final_return_mean</span>, raw game points averaged over 100 real test episodes</li>
+          <li><b>Controlled:</b> same code commit, same 100k steps, same seeds scheme, compute matched or stated (SAVER 1.94x, dG 2.0x, averaged 1.0x)</li>
+        </ul>
+        <p class="note">The course's own definitions are in Lecture 2, which was not uploaded.</p>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="step">
+  <div class="step-head"><span class="step-no">4</span><h2><span class="hl hl-purple">Design &amp; evidence generation</span></h2><span class="course">"Choose appropriate methods" · "what will we actually do?" (Design-1 p17)</span></div>
+  <div class="grid2">
+    <div class="box tilt-l">
+      <h3>Step 0 · reproduce the baseline <b class="green">✓</b></h3>
+      <p class="note">"Replication can test whether an existing claim is robust" (Design-1 p6)</p>
+      <div class="tbl"><table>
+        <tr><th>Game</th><th>Paper (5 runs)</th><th>Ours (5 runs)</th><th>Ours − paper, 95% CI</th></tr>
+        <tr><td>Qbert</td><td>4499.3</td><td>4367.7</td><td>−131.6 [−720.4, +457.2]</td></tr>
+        <tr><td>Krull</td><td>8610.1</td><td>8344.8</td><td>−265.3 [−1538.7, +1008.1]</td></tr>
+      </table></div>
+      <p>Both <b>REPRODUCED</b> by a rule fixed before any score was seen (28 and 30 Oct). Game points, mean over 100 test episodes per run.</p>
+    </div>
+    <div class="box tilt-r">
+      <h3>Two test benches</h3>
+      <ul class="b arr">
+        <li><b>Offline</b> (fast, hours): freeze trained models, generate imagined rollouts on <i>held-out</i> real episodes, measure error against the true future. Cheap screen for ideas.</li>
+        <li><b>Online</b> (slow, about 4-6 days per run): train the full agent with the method, read its game score. This is the real test.</li>
+      </ul>
+      <p class="note">Offline error is a proxy. Only the online score supports the claim.</p>
+    </div>
+    <div class="box">
+      <h3>Online design (Qbert)</h3>
+      <ul class="b dot">
+        <li>SAVER 10 runs · random flags 10 · 6 steps 10 · reproduced DIAMOND 5</li>
+        <li>Rivals 5 each: averaged model, truncate, LucidWM-style weighting, SAVER with check h, retry, more imagination, a baseline alarm</li>
+        <li>A4 (dG skip test): dG skip 15 · averaged 15 · random skip 10</li>
+        <li>Runs go through a fixed queue on the cluster, at most 7 GPUs (shared login)</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3>Rules that keep it honest</h3>
+      <ul class="b ok">
+        <li><b>Pre-registration:</b> every arm, test and threshold written in an append-only plan <i>before</i> its runs report</li>
+        <li><b>Blinding:</b> scores of running gate labels are never opened; progress is read from epochs and file times only</li>
+        <li><b>Tune on DEV data only</b>, then one fresh block decides</li>
+        <li>No extra seeds after looking; never pick a method by its score</li>
+        <li>Every number traces to a run record (seed, config, commit, checkpoint, command)</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="step">
+  <div class="step-head"><span class="step-no">5</span><h2><span class="hl hl-pink">Analysis &amp; interpretation</span></h2><span class="course">"what evidence could justify an answer?" (Design-1 p17)</span></div>
+  <div class="cols">
+    <div>
+      <ul class="b arr">
+        <li><b>Welch 95% interval</b> of the score difference (unequal spread between arms). Reported as raw points and (%).</li>
+        <li><b>Hierarchical bootstrap</b> for offline numbers: resample runs, then episodes, 4000 draws. Runs are the real unit, not windows.</li>
+        <li><b>Holm correction</b> when two gates share one claim (G5 and G6), one-sided α 0.025.</li>
+        <li><b>Check quality:</b> AUROC, quoted for the event window (steps with a reward), not just the headline number.</li>
+        <li><b>MDE</b> (smallest effect a test can see) stated up front: 5 v 5 runs only detects about ±15%; A4 was widened to 15 v 15 for about 10-12%.</li>
+      </ul>
+    </div>
+    <aside class="margin">
+      <div class="cloud"><b>"Not shown"</b>the 95% interval includes 0. It means the data cannot tell, not that there is no effect.</div>
+      <div class="cloud"><b>"Killed"</b>an idea failed the rule written before its data existed, so it stops. No second try with new settings.</div>
+    </aside>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="step">
+  <div class="step-head"><span class="step-no">6</span><h2><span class="hl hl-yellow">What we tried &amp; what happened</span></h2><span class="course">evidence, in date order</span></div>
+  <div class="cols">
+    <div>
+      <ol class="tl">
+        <li class="ok"><span class="d">19-30 Oct · reproduce DIAMOND</span><br>Qbert and Krull reproduced (step 4).</li>
+        <li class="ok"><span class="d">25 Oct · SAVER offline on Boxing</span><br>Check = flow instability per frame; flag the worst 30%; regenerate with the run's own 3 recent checkpoints. Picture error (LPIPS, 0 = identical) fell <b>−3.1%</b> vs DIAMOND, <b>−2.4%</b> vs random repair, <b>−4.1%</b> vs 6-step DIAMOND. All 3 tests passed.</li>
+        <li class="ok"><span class="d">26-27 Oct · selection repair, weight average</span><br>Keeping the best of 3 checkpoint rollouts passed. A plain <span class="hl hl-blue">weight average (WE)</span> of recent checkpoints, at 1.0x compute, did nearly as well. <b>WE becomes the bar</b> every repair must beat.</li>
+        <li class="no"><span class="d">27-29 Oct · judge picker, more denoising steps</span><br>Both killed on DEV data.</li>
+        <li class="no"><span class="d">4 Nov · A9 stronger check, earlier repair</span><br>Motion-normalised check failed; frame repair killed (FR10 vs WE +1.2%).</li>
+        <li class="ok"><span class="d">5 Nov · A10 check aimed at the imagined reward</span><br>Check passed (AUROC 0.937); its repair made things worse. A11 (repair the reward) and A12 (cut the return at flagged steps) also failed.</li>
+        <li class="wait"><span class="d">6 Nov · master plan, 30-run Qbert agent design</span><br>Gates G1-G4 fixed; online runs start.</li>
+        <li class="no"><span class="d">8 Nov · A15: three new repairs</span><br>All three made the error worse than WE. Root-cause review: <b>errors sit at reward events, not in how pixels look</b>.</li>
+        <li class="ok"><span class="d">9-16 Nov · A16: can any label-free signal find the bad <i>step</i>?</span><br><b>dG</b> (return gap between the current model and its averaged copy) found them best. Skipping the top 31% cut the agent's target error <b>−44.1%</b> on DEV and <b>−50.9%</b> on fresh data vs WE.</li>
+        <li class="no"><span class="d">G1 read (SAVER labels 0-4, the one allowed early look)</span><br>SAVER 4902.9 vs reproduced 4367.7: <b>+535.2 (+12.3%)</b>, 95% [−285.4, +1355.8]. <b>Not shown.</b></li>
+        <li class="ok"><span class="d">20 Nov · A16k: same frozen dG skip on Krull</span><br><b>−28.5%</b> [−36.9, −20.6] vs WE, replicated on a second block (−25.0%).</li>
+        <li class="wait"><span class="d">now · online runs</span><br>50 runs finished. SAVER 9/10, random flags 7/10, 6 steps 7/10, A4 16 of 55 (24 started). Unstarted A4 runs are cut on 1 Dec. Every gate is read once, 9-15 Dec.</li>
+      </ol>
+    </div>
+    <aside class="margin">
+      <div class="box">
+        <h3>Offline scoreboard</h3>
+        <ul class="b">
+          <li class="ok">SAVER frame repair vs DIAMOND (Boxing)</li>
+          <li class="ok">Weight average WE (cheap bar)</li>
+          <li class="no">every repair vs WE (A8, A9, A11, A12, A15)</li>
+          <li class="ok">dG step skip vs WE: Qbert, Krull; Boxing DEV −27.6%</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>Online scoreboard</h3>
+        <ul class="b">
+          <li class="q">G1 SAVER vs DIAMOND: +12.3%, not shown</li>
+          <li class="wait">G2, G3, G4 · SAVER</li>
+          <li class="wait">G5, G6 · dG skip</li>
+        </ul>
+      </div>
+      <div class="cloud"><b>LPIPS</b>a picture-difference score. 0 = same image; lower is better.</div>
+    </aside>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="step">
+  <div class="step-head"><span class="step-no">7</span><h2><span class="hl hl-green">Iteration: what the evidence changed</span></h2><span class="course">"later evidence can change earlier beliefs" (Design-1 p8)</span></div>
+  <div class="tbl"><table>
+    <tr><th>Layer</th><th>Started with (Oct)</th><th>Now (Nov)</th><th>Why it changed</th></tr>
+    <tr><td><b>Check</b></td><td>flow instability per <i>frame</i> (Hansen &amp; Wang, adapted)</td><td><b>dG</b>: two rollouts, current vs averaged weights; the return gap per <i>step</i></td><td>Error sits at reward events; frame checks find bad windows, not bad steps (A14, A16)</td></tr>
+    <tr><td><b>Flag</b></td><td>worst 10 of 32 frames (30%)</td><td>worst 31% of imagined steps</td><td>Chosen on DEV in A16, then frozen</td></tr>
+    <tr><td><b>Repair</b></td><td><b>regenerate</b> the flagged frames (1.94x)</td><td><b>skip</b> flagged steps in the agent's learning (2.0x)</td><td>No regeneration beat the cheap weight average; skipping did, offline</td></tr>
+    <tr><td><b>Bar</b></td><td>plain DIAMOND</td><td>DIAMOND <i>and</i> the weight-averaged model</td><td>The average is cheap and strong, so beating DIAMOND alone is not enough</td></tr>
+  </table></div>
+  <div class="grid2" style="margin-top:12px">
+    <div class="box tilt-l">
+      <h3>Next idea on paper · Idea P <b class="blue">?</b></h3>
+      <p>Use the check at <b>decision time</b>: before each real move, imagine a few futures, drop the ones the check distrusts, pick the best first action. No retraining.</p>
+      <p class="note">Novelty only partial (LucidWM plans with trust in another model type). Small pilot after 1 Dec, inside the 7-GPU cap.</p>
+    </div>
+    <div class="box tilt-r">
+      <h3>What the paper becomes</h3>
+      <ul class="b arr">
+        <li>A4 passes → main method = dG check + skip</li>
+        <li>SAVER G2/G3 pass → regeneration stays a main result</li>
+        <li>Nothing passes online → an offline paper ("label-free checks find where imagination goes wrong"); Prof. Shen said offline results are publishable</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 8 -->
+<section class="step">
+  <div class="step-head"><span class="step-no">8</span><h2><span class="hl hl-pink">Claim, critique, limits</span></h2><span class="course">"Are conclusions proportional to the evidence?" (Design-1 p17) · "Treat limitations as part of rigor" (p19)</span></div>
+  <div class="grid2">
+    <div class="box">
+      <h3>We can say now</h3>
+      <ul class="b ok">
+        <li>DIAMOND reproduced on Qbert and Krull</li>
+        <li>A label-free check finds bad imagined steps offline, on 3 games, with fresh-data replication</li>
+        <li>Frame regeneration does not beat a cheap weight average offline</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3>We cannot say (yet)</h3>
+      <ul class="b no">
+        <li>That any method raises agent score (G1 not shown; the rest are blinded until Dec)</li>
+        <li>That the check is new (it is prior art); "new best on Atari 100k"</li>
+        <li>That it is a test-time method (it runs only while the agent trains)</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3>Limits to state in full</h3>
+      <ul class="b star">
+        <li>Mainly one game (Qbert) for agent score; a second game only if Qbert passes</li>
+        <li>Offline error is a proxy, measured on fully trained models</li>
+        <li>Skipping 31% of targets throws data away, which the offline unit does not charge for</li>
+        <li>The 1 Dec cut and the 7-GPU cap mean fewer A4 runs, so less power</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 9 -->
+<section class="step">
+  <div class="step-head"><span class="step-no">9</span><h2><span class="hl hl-blue">Ethics</span></h2><span class="course">four principles (AI Research Ethics p11)</span></div>
+  <div class="tbl"><table>
+    <tr><th>Principle</th><th>What we do</th></tr>
+    <tr><td>Choose responsibly</td><td>Games only, no human subjects or personal data. Compute is shared with the group: our runs are capped at 7 GPUs on the shared login.</td></tr>
+    <tr><td>Conduct responsibly</td><td>Official DIAMOND code kept frozen; our changes live in a separate copy. Every run is logged and resumable.</td></tr>
+    <tr><td>Claim responsibly</td><td>Pre-registration, blinding, "not shown" when the interval includes 0, failed ideas reported, prior art credited (Hansen &amp; Wang, LP-DreamerV3).</td></tr>
+    <tr><td>Disseminate responsibly</td><td>Code and run records to be released; AI-use statement in the paper, as ICML 2027 requires; no citation written from memory.</td></tr>
+  </table></div>
+</section>
+
+<!-- 10 -->
+<section class="step">
+  <div class="step-head"><span class="step-no">10</span><h2><span class="hl hl-yellow">Coherence check</span></h2><span class="course">"Is a research study coherent?" (Design-1 p17)</span></div>
+  <div class="grid2">
+    <div class="box tilt-l"><h3>Research question</h3><p>Can the world model's own label-free check, plus a repair, raise agent score at equal compute?</p></div>
+    <div class="box"><h3>Assumptions</h3><p>Imagined errors hurt learning; a disagreement between two versions of the same model marks where the imagination is unreliable.</p></div>
+    <div class="box tilt-r"><h3>Evidence that would answer it</h3><p>Game score over many independent training runs, against equal-compute and random controls.</p></div>
+    <div class="box"><h3>Strategy → methods</h3><p>Offline screen on held-out data, then pre-registered online runs with blinded, single reads.</p></div>
+    <div class="box tilt-l"><h3>Claims</h3><p>Bounded to what passes: offline localisation is shown; agent-score claims wait for December.</p></div>
+    <div class="box tilt-r"><h3>What's next</h3><ul class="b arr"><li>1 Dec: record which A4 runs started</li><li>9-15 Dec: read every gate once</li><li>fill the paper's yellow boxes, pick the title by outcome</li></ul></div>
+  </div>
+</section>
+
+<footer>Sources: PLAN.md, saver_atari/PLAN.md, saver_atari/PLAN_AGENT.md, docs/plan_20261106/MASTER_PLAN.md, RESULT_qbert.md, RESULT_krull.md, saver_atari/RESULT_boxing*.md, RESULT_a9-a16k.md, RESULT_g1.md, docs/RUNS.md (27 Nov). Course: Research Design 1 (Guizani), Literature Review, AI Research Ethics, RES 799 syllabus. Blinded scores are not shown anywhere on this page.</footer>
+</div>

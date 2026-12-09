@@ -1,0 +1,98 @@
+<title>Plan Update for Prof. Shen</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: one email-width column; a copy bar on top; the message uses inline styles so it pastes cleanly into Gmail, Outlook or Teams. */
+:root { --bg: #f5f6f8; --paper: #ffffff; --ink: #1d2433; --muted: #5d6677; --line: #d5dae3; --accent: #2457c5; --ok: #1f7a4d; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #161a22; --accent: #7aa2ff; --ok: #5fd39a; color-scheme: dark } }
+:root[data-theme="dark"] { --bg: #161a22; --accent: #7aa2ff; --ok: #5fd39a; color-scheme: dark }
+body { background: var(--bg); color: var(--ink); font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+.wrap { max-width: 760px; margin: 0 auto; padding-block: 24px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 14px; }
+.bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; color: #5d6677; font-size: 14px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bar { color: #b9c2d3; } }
+:root[data-theme="dark"] .bar { color: #b9c2d3; }
+button { font: 600 15px -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #fff; background: var(--accent); border: 0; border-radius: 8px; padding: 10px 16px; cursor: pointer; }
+button:focus-visible { outline: 3px solid var(--ok); outline-offset: 2px; }
+#status { color: var(--ok); font-weight: 600; }
+.mail { background: #ffffff; color: #1d2433; border: 1px solid #d5dae3; border-radius: 10px; padding: 28px clamp(16px, 4vw, 36px); min-width: 0; }
+.tablebox { overflow-x: auto; }
+</style>
+
+<div class="wrap">
+  <div class="bar">
+    <button id="copy" type="button">Copy message (with table)</button>
+    <button id="copytext" type="button">Copy as plain text</button>
+    <span id="status" role="status"></span>
+    <span>Subject line suggestion: Updated timeline for the ICML 2027 plan</span>
+  </div>
+
+  <div class="mail" id="mail">
+<div style="font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.55; color: #1d2433;">
+<p style="margin: 0 0 12px;">Hi Prof. Shen,</p>
+<p style="margin: 0 0 12px;">A short update to the plan I sent on 29 November. The main change is that the dates are tighter.</p>
+
+<p style="margin: 0 0 10px;"><strong>Faster turnaround.</strong> We now read each result on the day its last training run ends and update the paper the next day. The analysis scripts are written and tested in advance, and the parts of the paper that do not depend on results are written now.</p>
+<p style="margin: 0 0 10px;"><strong>Earlier draft.</strong> The last Qbert runs should end around 7 December. I will send you the full draft around 8 December instead of 20 December, with the Krull and extra-game results marked as pending, so you have more time for comments.</p>
+<p style="margin: 0 0 10px;"><strong>Cluster outage.</strong> On 1 December the compute nodes lost access to our storage for about 15 hours, so all runs paused. No run was lost: they restart from their last checkpoints as GPUs free up, so the last Qbert run ends about a day later than I wrote.</p>
+<p style="margin: 0 0 10px;"><strong>Inference-time pilot.</strong> The pilot did not work. Planning with the world model while playing lowered the Qbert score by 49% (2183 vs 4313 points without planning, averaged over 20 plays of Qbert), and planning with our check lowered it by 41%; the check did not clearly help. We stopped it under the rule we set in advance and will report it as a negative result in the appendix. The training-time method is not affected.</p>
+<p style="margin: 0 0 10px;"><strong>GPUs.</strong> We share the GPUs within the group, and since 1 December we have 7 because a group member is using his share; we take more automatically when they free up. With 11 GPUs, Krull ends around 16 December and the four extra games around 30 December; with 7, Krull ends around 22 to 23 December and the extra games would not finish before our 10 January cut-off, and the paper would have our method's training-run scores on Qbert and Krull only, not six games. I will confirm on 8 December which runs fit.</p>
+
+<p style="margin: 18px 0 8px; font-weight: bold;">Updated timeline</p>
+<div class="tablebox">
+<table border="1" cellpadding="6" cellspacing="0" style="border-collapse: collapse; width: 100%; font-family: Arial, Helvetica, sans-serif; font-size: 13px; color: #1d2433;">
+  <thead>
+    <tr>
+      <th style="border: 1px solid #9aa3b2; background: #e9edf4; padding: 6px 8px; text-align: left; white-space: nowrap;">Date</th>
+      <th style="border: 1px solid #9aa3b2; background: #e9edf4; padding: 6px 8px; text-align: left;">What</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top; white-space: nowrap;">1 to 6 Dec</td><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top;">Write the parts of the paper that do not need results; finish and test the analysis scripts for Krull and the extra games</td></tr>
+    <tr><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top; white-space: nowrap;">1 to 15 Dec</td><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top;">The 26-game analysis of where imagination errors occur, and the other quick tests, on leftover GPUs; marked pending in the 8 Dec draft if not done</td></tr>
+    <tr><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top; white-space: nowrap;">about 7 Dec</td><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top;">Last Qbert runs end; one read of the Qbert results the same day</td></tr>
+    <tr><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top; white-space: nowrap;">about 8 Dec</td><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top;">Paper version chosen; full draft sent to you</td></tr>
+    <tr><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top; white-space: nowrap;">16 to 23 Dec</td><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top;">Krull results (date depends on GPUs); added to the draft the next day</td></tr>
+    <tr><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top; white-space: nowrap;">late Dec to 10 Jan</td><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top;">Extra games, rival methods and remaining comparisons, each added the day after it ends; 10 Jan is the last date for any result</td></tr>
+    <tr><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top; white-space: nowrap;">11 to 13 Jan</td><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top;">All numbers in the paper; internal critical review and fixes; final title, abstract and author list</td></tr>
+    <tr><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top; white-space: nowrap;">14 Jan</td><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top;">Abstract registration</td></tr>
+    <tr><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top; white-space: nowrap;">15 to 22 Jan</td><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top;">Final polishing with your comments; submission by 22 Jan</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p style="margin: 14px 0 12px;">Best,<br>Khaled</p>
+</div>
+  </div>
+</div>
+
+<script>
+{
+  const mail = document.getElementById('mail');
+  const status = document.getElementById('status');
+  function plainText() {
+    const c = mail.cloneNode(true);
+    c.querySelectorAll('table').forEach(t => {
+      const lines = [...t.querySelectorAll('tbody tr')].map(r => { const d = [...r.cells].map(x => x.textContent.trim()); return d[0] + ': ' + d[1]; });
+      const p = document.createElement('p'); p.textContent = lines.join('\n'); p.style.whiteSpace = 'pre-line';
+      t.closest('.tablebox').replaceWith(p);
+    });
+    c.style.position = 'absolute'; c.style.left = '-9999px'; c.style.width = '700px';
+    document.body.appendChild(c); const s = c.innerText; c.remove(); return s;
+  }
+  document.getElementById('copytext').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(plainText()); status.textContent = 'Plain text copied'; }
+    catch (e) { status.textContent = 'Copy blocked: select the text below and press Ctrl+C'; }
+  });
+  document.getElementById('copy').addEventListener('click', async () => {
+    try {
+      if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+        await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([mail.innerHTML], { type: 'text/html' }), 'text/plain': new Blob([plainText()], { type: 'text/plain' }) })]);
+      } else { await navigator.clipboard.writeText(plainText()); }
+      status.textContent = 'Copied';
+    } catch (e) {
+      const r = document.createRange(); r.selectNodeContents(mail);
+      const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+      status.textContent = 'Selected: press Ctrl+C (or Cmd+C)';
+    }
+  });
+}
+</script>

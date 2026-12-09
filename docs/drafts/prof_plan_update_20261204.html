@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan Update for Prof. Shen</title>
+<style>
+/* One email-width column, copy buttons on top. The message uses inline styles so it pastes cleanly into Teams, Outlook or Gmail. */
+:root { color-scheme: light dark; --bg: light-dark(#f5f6f8, #161a22); --muted: light-dark(#5d6677, #b9c2d3); --accent: light-dark(#2457c5, #3d6fe0); --ok: light-dark(#1f7a4d, #5fd39a); }
+:root[data-theme="light"] { color-scheme: light } :root[data-theme="dark"] { color-scheme: dark }
+* { box-sizing: border-box; min-width: 0 }
+body { margin: 0; background: var(--bg); font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+.wrap { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; display: grid; gap: 14px; }
+.bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; color: var(--muted); font-size: 14px; }
+button { font: 600 15px -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #fff; background: var(--accent); border: 0; border-radius: 8px; padding: 12px 16px; cursor: pointer; }
+button:focus-visible { outline: 3px solid var(--ok); outline-offset: 2px; }
+#status { color: var(--ok); font-weight: 600; }
+.mail { background: #fff; color: #1d2433; border: 1px solid #d5dae3; border-radius: 10px; padding: 28px clamp(16px, 4vw, 36px); }
+.tablebox { overflow-x: auto; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar">
+    <button id="copy" type="button">Copy message (with table)</button>
+    <button id="copytext" type="button">Copy as plain text</button>
+    <span id="status" role="status"></span>
+  </div>
+  <div class="mail" id="mail">
+<div style="font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.55; color: #1d2433;">
+<p style="margin: 0 0 12px;">Hi Prof. Shen,</p>
+<p style="margin: 0 0 12px;">Here is the updated plan for ICML 2027. The main result comes on 7 or 8 December, and I aim to send you the full draft on 14 December instead of 20 December.</p>
+
+<p style="margin: 18px 0 6px; font-weight: bold;">1. Progress so far</p>
+<p style="margin: 0 0 10px;">The main test on Qbert is almost finished. 23 of its 27 training runs are done. The last one should end on 7 December, as long as two runs that are waiting for a GPU start this weekend. The runs on Krull, our second game, are under way.</p>
+<p style="margin: 0 0 10px;">The method has not changed. The world model imagines the same future twice, once with its current weights and once with an average of its recent weights, and flags the steps where the two disagree. The agent leaves those steps out of its learning. No extra network is trained.</p>
+
+<p style="margin: 18px 0 6px; font-weight: bold;">2. Results so far</p>
+<p style="margin: 0 0 10px;">In the quick tests on already trained models, leaving out the flagged steps cuts the error in the value targets the agent learns from by about 50% on Qbert, 28% on Krull and 25% on Boxing. Leaving out the same number of random steps gives almost no reduction, so the check does find the bad steps. The training runs now test whether this raises the game score.</p>
+<p style="margin: 0 0 10px;">The Qbert test compares 10 runs of our method with 10 runs that only average the model's weights and 7 runs that skip random steps. On 20 November I mentioned 15, 15 and 10. We gave the free GPUs to Krull, so 13 planned runs missed a start date we had fixed in advance.</p>
+<p style="margin: 0 0 10px;">In a small test of 20 Qbert episodes, we also let the trained agent plan with the world model while it plays. The score fell by 41% with our check and by 32% with the same compute and no check, so we stopped that idea.</p>
+
+<p style="margin: 18px 0 8px; font-weight: bold;">3. Stage-wise plan</p>
+<div class="tablebox">
+<table border="1" cellpadding="6" cellspacing="0" style="border-collapse: collapse; width: 100%; font-family: Arial, Helvetica, sans-serif; font-size: 13px; color: #1d2433;">
+  <thead><tr>
+    <th style="border: 1px solid #9aa3b2; background: #e9edf4; padding: 6px 8px; text-align: left;">Stage</th>
+    <th style="border: 1px solid #9aa3b2; background: #e9edf4; padding: 6px 8px; text-align: left; white-space: nowrap;">Dates</th>
+    <th style="border: 1px solid #9aa3b2; background: #e9edf4; padding: 6px 8px; text-align: left;">Deliverable</th>
+  </tr></thead>
+  <tbody>
+    <tr><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top;">1. Qbert result</td><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top; white-space: nowrap;">7 to 8 Dec</td><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top;">Final scores computed on the day the last run ends; the result and what it means sent to you the next day</td></tr>
+    <tr><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top;">2. Full draft</td><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top; white-space: nowrap;">now to 14 Dec</td><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top;">Full paper draft with the Qbert result; Krull and the extra games marked as pending. 20 Dec at the latest</td></tr>
+    <tr><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top;">3. 26-game analysis</td><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top; white-space: nowrap;">8 to 18 Dec</td><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top;">Where imagination errors occur across all 26 Atari 100k games, using DIAMOND's released models (planned for 1 to 15 Dec, not started yet)</td></tr>
+    <tr><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top;">4. Krull and same-compute DIAMOND</td><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top; white-space: nowrap;">17 to 22 Dec</td><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top;">Krull scores (5 runs per method) and Qbert scores of DIAMOND given about the same compute as our method, added to the draft the day after they end. A few days later than planned, after cluster problems and a scheduling mistake on our side (fixed)</td></tr>
+    <tr><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top;">5. Four extra games</td><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top; white-space: nowrap;">31 Dec to 10 Jan</td><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top;">Amidar, BattleZone, Frostbite and KungFuMaster, three runs per method. The date depends on free GPUs; runs not finished by 10 Jan are left out</td></tr>
+    <tr><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top;">6. Submission</td><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top; white-space: nowrap;">11 to 22 Jan</td><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top;">Your comments included (by 5 Jan if possible); title, abstract and full author list by 14 Jan (authors cannot be added later); final paper by 22 Jan</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p style="margin: 18px 0 6px; font-weight: bold;">4. Decision point on 8 December</p>
+<p style="margin: 0 0 10px;">If our method scores higher than both the weight averaging and the random skipping on Qbert, in the statistical test we fixed in advance, the paper leads with the method and its game scores. If not, it leads with the analysis of where imagination errors come from: three games in the first draft, and all 26 once that analysis is done.</p>
+
+<p style="margin: 18px 0 6px; font-weight: bold;">5. One question for you</p>
+<p style="margin: 0 0 12px;">As I wrote last time, ICML asks each submission to name one author who reviews for the conference between 24 February and 16 March, and missed reviews can lead to desk rejection. That author needs an earlier main-track paper at a venue such as ICML, NeurIPS or ICLR, and is named when we register the abstract on 14 January. Would you be willing to take this role for our paper?</p>
+<p style="margin: 0;">Best,<br>Khaled</p>
+</div>
+  </div>
+</div>
+<script>
+{
+  const mail = document.getElementById('mail'), status = document.getElementById('status');
+  const plainText = () => {
+    const c = mail.cloneNode(true);
+    c.querySelectorAll('table').forEach(t => {
+      const p = document.createElement('p'); p.style.whiteSpace = 'pre-line';
+      p.textContent = [...t.querySelectorAll('tbody tr')].map(r => { const d = [...r.cells].map(x => x.textContent.trim()); return d[0] + ' (' + d[1] + '): ' + d[2]; }).join('\n');
+      t.closest('.tablebox').replaceWith(p);
+    });
+    c.style.cssText = 'position:absolute;left:-9999px;width:700px';
+    document.body.appendChild(c); const s = c.innerText; c.remove(); return s;
+  };
+  document.getElementById('copytext').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(plainText()); status.textContent = 'Plain text copied'; }
+    catch (e) { status.textContent = 'Copy blocked: select the text and press Ctrl+C'; }
+  });
+  document.getElementById('copy').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([mail.innerHTML], { type: 'text/html' }), 'text/plain': new Blob([plainText()], { type: 'text/plain' }) })]);
+      status.textContent = 'Copied';
+    } catch (e) {
+      const r = document.createRange(); r.selectNodeContents(mail);
+      const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+      status.textContent = 'Selected: press Ctrl+C (or Cmd+C)';
+    }
+  });
+}
+</script>
+</body>
+</html>

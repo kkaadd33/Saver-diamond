@@ -38,7 +38,7 @@ We have had some issues with the GPU cluster, so each date below is a range.
 - 14 Jan: title, abstract and full author list (authors cannot be added later). 22 Jan: final paper. Prof. Shen, your comments on the 16 December draft by 5 Jan would help most.
 
 4. The paper
-Without a clear score gain, the paper leads with the error analysis. It offers a check that needs no labels, shows where imagination goes wrong across the 26 games, and tests in a way fixed in advance whether skipping those steps raises the score. Krull decides how strongly we word the method.
+The paper leads with what the results support: a check that needs no labels and finds unreliable imagined steps, shown in tests fixed in advance on three games and across the 26 Atari games. It then reports the game-score test on Qbert, where our method scored highest but its lead over the two controls is not statistically clear. Krull decides how strongly we word the method.
 
 I suggest a title that fits this: "Can Diffusion World Models Verify Their Own Imagination? A Label-Free Check and a Pre-Registered Test on Atari 100k". ICML allows title changes until 22 January.
 

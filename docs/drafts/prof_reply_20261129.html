@@ -1,0 +1,117 @@
+<title>Reply to Prof. Shen</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: one email-width column; a copy bar on top; the message itself uses inline styles so it pastes cleanly into Gmail or Outlook. */
+:root { --bg: #f5f6f8; --paper: #ffffff; --ink: #1d2433; --muted: #5d6677; --line: #d5dae3; --accent: #2457c5; --ok: #1f7a4d;
+  --f-body: Georgia, "Times New Roman", serif; --f-ui: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #161a22; --paper: #ffffff; --ink: #1d2433; --muted: #5d6677; --line: #d5dae3; --accent: #7aa2ff; --ok: #5fd39a; color-scheme: dark } }
+:root[data-theme="dark"] { --bg: #161a22; --paper: #ffffff; --ink: #1d2433; --muted: #5d6677; --line: #d5dae3; --accent: #7aa2ff; --ok: #5fd39a; color-scheme: dark }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-ui); }
+.wrap { max-width: 760px; margin: 0 auto; padding-block: 24px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 14px; }
+.bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; color: var(--muted); font-size: 14px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bar { color: #b9c2d3; } }
+:root[data-theme="dark"] .bar { color: #b9c2d3; }
+button { font: 600 15px var(--f-ui); color: #fff; background: var(--accent); border: 0; border-radius: 8px; padding: 10px 16px; cursor: pointer; }
+button:focus-visible { outline: 3px solid var(--ok); outline-offset: 2px; }
+#status { color: var(--ok); font-weight: 600; }
+.mail { background: var(--paper); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 28px clamp(16px, 4vw, 36px); min-width: 0; }
+.tablebox { overflow-x: auto; }
+</style>
+
+<div class="wrap">
+  <div class="bar">
+    <button id="copy" type="button">Copy message (with table)</button>
+    <button id="copytext" type="button">Copy as plain text</button>
+    <span id="status" role="status"></span>
+    <span>Teams: click the Format icon (pen with A) to open the large compose box, then paste. If the table does not appear as a table, use "Copy as plain text": each stage becomes one line.</span>
+  </div>
+
+  <div class="mail" id="mail">
+<div style="font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.55; color: #1d2433;">
+<p style="margin: 0 0 12px;">Hi Prof. Shen,</p>
+<p style="margin: 0 0 12px;">Thank you, that works for me. Here is an update and the stage-wise plan for ICML 2027.</p>
+
+<p style="margin: 18px 0 6px; font-weight: bold;">1. Progress so far</p>
+<p style="margin: 0 0 10px;">We reproduced DIAMOND on three games (Boxing, Qbert and Krull), and on all three our mean falls inside the paper's reported range.</p>
+<p style="margin: 0 0 10px;">The method is the one I described on 20 Nov. The check runs only while the world model imagines, and the world model is never retrained or changed. The world model imagines each future twice, once with an average of its recent weights and once with its current weights, and the agent does not learn from the 31% of steps where the two disagree most. Nothing extra is trained. Because the agent uses imagination only while it learns, measuring the game score still needs training runs.</p>
+<p style="margin: 0 0 10px;">A first draft of the paper is on Overleaf in the ICML template, with every section, two figures and two tables; places waiting for the final results are marked.</p>
+
+<p style="margin: 18px 0 6px; font-weight: bold;">2. Results so far</p>
+<p style="margin: 0 0 10px;">We use two kinds of tests. Quick tests on models that are already trained take a few hours per game and measure how much the method cuts the error in the imagined data the agent learns from. Training runs train new agents from scratch, take about a week each, and give the final game score.</p>
+<p style="margin: 0 0 10px;">In the quick tests, the error in what the agent learns from drops by about 50% on Qbert, 28% on Krull and 25% on Boxing on the steps the method keeps; the training runs test whether this raises the game score. On Qbert and Krull, the error dropped in all five of our reproduced DIAMOND models, the result held on new data and on a second Krull test, and the method did better than skipping the same number of steps at random. A first version, which redrew the flagged frames, scored 12% above DIAMOND on Qbert, but the gain was not shown (95% interval −285 to +1356 points); the quick tests then pointed us to the current version.</p>
+<p style="margin: 0 0 10px;">The Qbert test now has 10 runs each for our method (skipping the flagged steps) and for the averaged model, and 7 for skipping random steps, instead of the 15, 15 and 10 I mentioned on 20 Nov. The 1 Dec cut was fixed in advance; on 29 Nov we moved the free GPUs to the Krull runs, before anyone saw a score. With 10 runs each, the test has an 80% chance to detect a gain of about 13 to 22% over the averaged model; the 7-run random-skip comparison needs a somewhat larger gain. Ten of these runs are still going, and the last should end around 6 Dec. Twenty more runs are queued behind them: Krull, and versions of DIAMOND given about the same extra computing budget as our method (our method uses about twice the world-model compute). To widen the results, we are adding four more games: Amidar, BattleZone, Frostbite and KungFuMaster. Each gets three runs of our method and three runs of a baseline that only averages the model's recent weights, so we can see whether any gain comes from the check or from the averaging alone. With three runs each, these games support the result but cannot prove it; the method test stays on Qbert, with Krull as the repeat. We chose these four by a published rule. Atari-10 (Aitchison et al., ICML 2023) is a 10-game subset whose scores explain about 80% of the variation across all 57 Atari games, and these four are the ones in the Atari 100k benchmark besides Qbert. The paper will then have training-run scores on six games. The training-run comparisons with rival methods and the SAVER comparisons finish around 3 to 5 Jan; the CrazyClimber and Assault reproductions are queued after them and may not finish before submission. Runs now continue past the 21 Dec stop I mentioned: the last ones start by 3 Jan, and any run not finished by 10 Jan is dropped, as planned. We wrote down each training-run design and its analysis in advance, and nobody looks at the scores before the planned analysis date, so no choice can be tuned to them.</p>
+
+<p style="margin: 18px 0 8px; font-weight: bold;">3. Stage-wise plan</p>
+<div class="tablebox">
+<table border="1" cellpadding="6" cellspacing="0" style="border-collapse: collapse; width: 100%; font-family: Arial, Helvetica, sans-serif; font-size: 13px; color: #1d2433;">
+  <thead>
+    <tr>
+      <th style="border: 1px solid #9aa3b2; background: #e9edf4; padding: 6px 8px; text-align: left;">Stage</th>
+      <th style="border: 1px solid #9aa3b2; background: #e9edf4; padding: 6px 8px; text-align: left; white-space: nowrap;">Dates</th>
+      <th style="border: 1px solid #9aa3b2; background: #e9edf4; padding: 6px 8px; text-align: left;">Deliverable</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top;">1. Launch runs</td><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top; white-space: nowrap;">now to 10 Dec</td><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top;">Set of 27 Qbert training runs fixed, as planned in advance; Krull and the same-budget DIAMOND runs start between 29 Nov and 10 Dec as GPUs free up</td></tr>
+    <tr><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top;">2. Paper revision</td><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top; white-space: nowrap;">now to 12 Dec</td><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top;">Build on the Overleaf draft: sharper title and story, related work expanded to about 40 references, method and experiments sections completed</td></tr>
+    <tr><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top;">3. Strengthen the evidence</td><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top; white-space: nowrap;">1 to 15 Dec</td><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top;">A quick analysis on all 26 Atari 100k games, using DIAMOND's released models, of where imagination errors occur; error measures that also count the steps the method leaves out; a comparison with an ensemble of independently trained models; examples of the steps the check flags; an offline comparison with the closest recent methods; and a small exploratory pilot of pure inference-time use, in which the five DIAMOND Qbert agents we reproduced plan with the frozen world model while they play and the check removes unreliable plans, with no retraining (it may not show a gain)</td></tr>
+    <tr><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top;">4. Qbert results</td><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top; white-space: nowrap;">7 to 10 Dec</td><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top;">One read of the Qbert training results, following the analysis plan written in advance</td></tr>
+    <tr><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top;">5. Full draft</td><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top; white-space: nowrap;">13 to 20 Dec</td><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top;">Full draft with the Qbert and Krull results (Krull runs finish around 15 to 18 Dec; if any slip, the draft marks them as pending), sent to you on 20 Dec</td></tr>
+    <tr><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top;">6. Extra games and feedback</td><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top; white-space: nowrap;">20 Dec to 7 Jan</td><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top;">Results of the four new games added (runs finish around 30 Dec, later if fewer GPUs are available; their table is prepared in advance); rival and SAVER comparisons added (around 3 to 5 Jan); your comments on the draft included</td></tr>
+    <tr><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top;">7. Submission</td><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top; white-space: nowrap;">8 to 22 Jan</td><td style="border: 1px solid #9aa3b2; padding: 6px 8px; vertical-align: top;">Title, abstract and full author list by 14 Jan (authors cannot be added later), final paper by 22 Jan</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p style="margin: 18px 0 6px; font-weight: bold;">4. Decision by 15 Dec</p>
+<p style="margin: 0 0 10px;">If our method beats both the averaged model and random skipping on Qbert (the two tests fixed in advance), the paper leads with the method and its game scores, supported by the 26-game analysis. Krull is read when its runs end, around 18 Dec, and goes into the 20 Dec draft as the replication. If the Qbert tests are not clear, the paper leads with the three-game and 26-game analysis of where imagination errors come from. We will prepare both versions before the read, so either fits the 20 Dec draft. If the inference-time pilot shows a gain over the same planning without the check, it goes into either version as an exploratory result that needs no retraining.</p>
+
+<p style="margin: 18px 0 6px; font-weight: bold;">5. New ICML 2027 rules</p>
+<p style="margin: 0 0 10px;">ICML posted several rule changes on 24 November: a required AI disclosure statement, a required contribution type, an early rejection round on 23 February, and reciprocal reviewing. They are now in the plan. Under reciprocal reviewing, each submission must name one author with a main-track paper at a listed venue, such as ICML, NeurIPS or ICLR, who reviews for ICML between 24 February and 16 March; missed reviews can lead to desk rejection. This is set when the abstract is registered on 14 January. Would you be willing to take this role for our paper? Every author also needs a complete OpenReview profile, with publications or a DBLP link; submission opens on 8 January.</p>
+
+<p style="margin: 0;">Best,<br>Khaled</p>
+</div>
+  </div>
+</div>
+
+<script>
+const btn = document.getElementById('copy');
+const status = document.getElementById('status');
+const mail = document.getElementById('mail');
+function plainText() {
+  const c = mail.cloneNode(true);
+  c.querySelectorAll('table').forEach(t => {
+    const lines = [...t.querySelectorAll('tbody tr')].map(r => {
+      const d = [...r.cells].map(x => x.textContent.trim());
+      return d[0] + ' (' + d[1] + '): ' + d[2];
+    });
+    const p = document.createElement('p'); p.textContent = lines.join('\n'); p.style.whiteSpace = 'pre-line';
+    t.closest('.tablebox').replaceWith(p);
+  });
+  c.style.position = 'absolute'; c.style.left = '-9999px'; c.style.width = '700px';
+  document.body.appendChild(c); const s = c.innerText; c.remove(); return s;
+}
+document.getElementById('copytext').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(plainText()); status.textContent = 'Plain text copied'; }
+  catch (e) { status.textContent = 'Copy blocked: select the text below and press Ctrl+C'; }
+});
+btn.addEventListener('click', async () => {
+  const html = mail.innerHTML;
+  const text = plainText();
+  try {
+    if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+      await navigator.clipboard.write([new ClipboardItem({
+        'text/html': new Blob([html], { type: 'text/html' }),
+        'text/plain': new Blob([text], { type: 'text/plain' })
+      })]);
+    } else {
+      await navigator.clipboard.writeText(text);
+    }
+    status.textContent = 'Copied';
+  } catch (e) {
+    const r = document.createRange(); r.selectNodeContents(mail);
+    const s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+    status.textContent = 'Selected: press Ctrl+C (or Cmd+C)';
+  }
+});
+</script>
