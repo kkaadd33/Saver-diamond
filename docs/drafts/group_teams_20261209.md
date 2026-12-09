@@ -2,7 +2,7 @@ Hello everyone,
 
 Alek and I have settled on a plan up to the submission date. Here it is, together with our progress. We will go through it in detail at our next meeting.
 
-The short version: our check flags the steps where the world model's imagination is unreliable. It passed a test fixed in advance on Qbert, and Krull repeated it. In an exploratory re-analysis, a little over half of the steps it flags (56% on Qbert, 53% on Boxing, 52.5% on Krull) are among the worst 31% of steps by error, where a random pick gets 31%. In an exploratory analysis, a related check beats a random pick on 23 of the 26 Atari 100k games. On game score, our method has the highest average on Qbert, but the spread between runs is large and its lead over the two controls is not statistically clear. Krull is running as the second score test.
+The short version: our check flags the steps where the world model's imagination is unreliable. It passed a test fixed in advance on Qbert, and Krull repeated it. Two exploratory analyses add to this. A little over half of the steps it flags (56% on Qbert, 53% on Boxing, 52.5% on Krull) are among the worst 31% of steps by error, where a random pick gets 31%. And a related check beats a random pick on 23 of the 26 Atari 100k games. On game score, our method has the highest average on Qbert, but the spread between runs is large and its lead over the two controls is not statistically clear. Krull is running as the second score test.
 
 Some terms. Quick tests (offline) take models that are already trained and measure how wrong their imagined futures are. They take hours to a few days. Training runs (online) train a new agent from scratch and give the game score. Each one takes several days. Reproduced DIAMOND means our own runs of the unchanged DIAMOND baseline. The two controls are weight averaging alone, and skipping random steps instead of the flagged ones.
 
@@ -39,7 +39,7 @@ We have had some issues with the GPU cluster, so the draft and run dates below c
 - 14 Jan: title, abstract and full author list. 22 Jan: final paper. Prof. Shen, your comments on the 16 December draft by 5 Jan would help most.
 
 4. The paper
-The paper leads with what the results support: a check that needs no labels and flags unreliable imagined steps, shown in an offline test fixed in advance on Qbert and repeated on Krull, and supported by an exploratory analysis of a related check on all 26 games (it beats a random pick in 23). It then reports the game-score test on Qbert as it came out. Krull repeats that test on a second game. With 5 runs per method it gives a second estimate, and by the rule we set in advance it cannot support a claim by itself.
+The paper leads with what the results support: a check that needs no labels and flags unreliable imagined steps. We show it in an offline test fixed in advance on Qbert and repeated on Krull. An exploratory analysis of a related check on all 26 games supports it (it beats a random pick in 23). The paper then reports the game-score test on Qbert as it came out. Krull repeats that test on a second game. With 5 runs per method it gives a second estimate, and by the rule we set in advance it cannot support a claim by itself.
 
 I suggest a working title, with the final wording after the Krull result: "Can Diffusion World Models Verify Their Own Imagination? A Label-Free Check and a Pre-Registered Test on Atari 100k". ICML allows title changes until 22 January.
 
