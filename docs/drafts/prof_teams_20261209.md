@@ -20,11 +20,12 @@ I also tested four inference-time uses of the check on trained models. None show
 On DIAMOND's released models, imagination errors concentrate at reward steps in 17 of 26 games, and a closely related check (one model, two noise draws) finds the bad steps better than a random pick in 23 of 26. Counting the skipped steps too, skipping by the check lowers the error by about 1% in the median game, while skipping exactly the worst steps would lower it by about 19%.
 
 4. Plan
-- 11 Dec: full draft (earlier than the 20 December I gave you). As I wrote on 29 November, for this outcome the paper explains where imagination errors sit and why removing them in quick tests did not raise the score.
-- End of December, if the cluster holds: Krull, the same test on a second game. 4 of its 15 runs are finished.
-- Early January at the earliest: DIAMOND on Qbert with the same compute as our method. 7 of 10 runs are finished and the last three are queued.
-- By 10 Jan: extra games. Four are planned (Amidar, BattleZone, Frostbite, KungFuMaster), 6 runs each, and none has started yet. On the GPUs we have now I expect one or two complete games in time, so I run them one game after the other.
-- 14 Jan: title, abstract and full author list. 22 Jan: final paper. Your comments on the 11 December draft by 5 Jan would help most.
+We are running on 4 to 5 GPUs, and outages have cost about a quarter of the run time this month, so each date has a latest bound.
+- 11 Dec: draft with a list of what is still open. 16 Dec (latest 18 Dec): complete draft. As I wrote on 29 November, for this outcome the paper explains where imagination errors sit and why removing them in quick tests did not raise the score.
+- Krull, the same test on a second game: 6 of its 15 runs are finished. Expected 27 Dec, latest 3 Jan.
+- One extra game (Amidar, 3 runs per method): expected 6 Jan, latest 10 Jan. The other three games I mentioned (BattleZone, Frostbite, KungFuMaster) will not be complete in time on these GPUs; with 11 GPUs they would be.
+- DIAMOND on Qbert with the same compute as our method: 7 of 10 runs are finished and go into the paper; I do not promise the last three.
+- 14 Jan: title, abstract and full author list. 22 Jan: final paper. Your comments on the 16 December draft by 5 Jan would help most.
 
 Best,
 Khaled
