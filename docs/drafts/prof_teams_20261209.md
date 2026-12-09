@@ -20,10 +20,10 @@ I also tested four inference-time uses of the check on trained models. None show
 On DIAMOND's released models, imagination errors concentrate at reward steps in 17 of 26 games, and a closely related check (one model, two noise draws) finds the bad steps better than a random pick in 23 of 26. Counting the skipped steps too, skipping by the check lowers the error by about 1% in the median game, while skipping exactly the worst steps would lower it by about 19%.
 
 4. Plan
-We are running on 4 to 5 GPUs, and outages have cost about a quarter of the run time this month, so each date has a latest bound.
+We can use up to 11 GPUs. This week node failures cut us to 4 or 5, so each date is a range: the early date is with 7 or more GPUs, the late one with what we had this week.
 - 11 Dec: draft with a list of what is still open. 16 Dec (latest 18 Dec): complete draft. As I wrote on 29 November, for this outcome the paper explains where imagination errors sit and why removing them in quick tests did not raise the score.
-- Krull, the same test on a second game: 6 of its 15 runs are finished. Expected 27 Dec, latest 3 Jan.
-- One extra game (Amidar, 3 runs per method): expected 6 Jan, latest 10 Jan. The other three games I mentioned (BattleZone, Frostbite, KungFuMaster) will not be complete in time on these GPUs; with 11 GPUs they would be.
+- Krull, the same test on a second game: 6 of its 15 runs are finished. Between 23 and 27 Dec, latest 3 Jan.
+- Extra games: Amidar first (3 runs per method), between 28 Dec and 6 Jan, latest 10 Jan. The other three (BattleZone, Frostbite, KungFuMaster) fit before 10 Jan only if we hold the full 11 GPUs through December; I will confirm by 20 Dec.
 - DIAMOND on Qbert with the same compute as our method: 7 of 10 runs are finished and go into the paper; I do not promise the last three.
 - 14 Jan: title, abstract and full author list. 22 Jan: final paper. Your comments on the 16 December draft by 5 Jan would help most.
 
