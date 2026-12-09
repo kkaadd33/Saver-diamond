@@ -2,7 +2,7 @@ Hello everyone,
 
 Alek and I have settled on a plan up to the submission date. Here it is, together with our progress. We will go through it in detail at our next meeting.
 
-The short version: our check flags the steps where the world model's imagination is unreliable, and it does this better than chance. It passed a test fixed in advance on Qbert, and Krull repeated it. A related check does the same on 23 of the 26 Atari 100k games. On game score, our method has the highest average on Qbert, but the spread between runs is large and its lead over the two controls is not statistically clear. Krull is running as the second score test.
+The short version: our check flags the steps where the world model's imagination is unreliable. Of the steps it flags, 53 to 56% are among the truly worst 31% of steps on Qbert, Krull and Boxing, where a random pick gets 31%. It passed a test fixed in advance on Qbert, and Krull repeated it. A related check beats a random pick on 23 of the 26 Atari 100k games. On game score, our method has the highest average on Qbert, but the spread between runs is large and its lead over the two controls is not statistically clear. Krull is running as the second score test.
 
 Some terms. Quick tests (offline) take models that are already trained and measure how wrong their imagined futures are. They take hours to a few days. Training runs (online) train a new agent from scratch and give the game score. Each one takes about a week. Reproduced DIAMOND means our own runs of the unchanged DIAMOND baseline. The two controls are weight averaging alone, and skipping random steps instead of the flagged ones.
 
