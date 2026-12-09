@@ -43,7 +43,7 @@ We have had some issues with the GPU cluster, so the draft and run dates below c
 4. The paper
 The paper leads with what the results support: a check that needs no labels and flags unreliable imagined steps. We show it in an offline test fixed in advance on Qbert and repeated on Krull. An exploratory analysis of a related check on all 26 games supports it (it beats a random pick in 23). The paper then reports the game-score test on Qbert as it came out. Krull repeats that test on a second game. With 5 runs per method it gives a second estimate, and by the rule we set in advance it cannot support a claim by itself.
 
-I suggest a working title, with the final wording after the Krull result: "Can Diffusion World Models Verify Their Own Imagination? A Label-Free Check and a Pre-Registered Test on Atari 100k". ICML allows title changes until 22 January.
+I suggest a working title, with the final wording after the Krull result: "Can Diffusion World Models Verify Their Own Imagination? Label-Free Checking and Repair of Imagined Rollouts for Model-Based RL". ICML allows title changes until 22 January.
 
 Best,
 Khaled
