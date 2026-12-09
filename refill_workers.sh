@@ -16,6 +16,6 @@ if [ $want -le 0 ] || [ $room -le 0 ]; then [ "${DRY:-0}" = 1 ] && echo "$msg: n
 n=2; [ $want -lt 2 ] || [ $room -lt 2 ] && n=1
 name=dmd_worker_r$(date +%d%H%M); [ $(( ours + n )) -gt 7 ] && name=dmd_worker_bor$(date +%d%H%M)
 if [ "${DRY:-0}" = 1 ]; then echo "$msg: would submit $name with $n GPU(s)"; exit 0; fi
-if [ $n -eq 2 ]; then sbatch -J $name --gres=gpu:2 -c 16 --mem=128G "$P/worker.sh" >/dev/null; else sbatch -J $name --gres=gpu:1 "$P/worker.sh" >/dev/null; fi \
+if [ $n -eq 2 ]; then sbatch --exclude='gpu-[01,05,12-13,21,24,34,43,47,56]' -J $name --gres=gpu:2 -c 16 --mem=128G "$P/worker.sh" >/dev/null; else sbatch --exclude='gpu-[01,05,12-13,21,24,34,43,47,56]' -J $name --gres=gpu:1 "$P/worker.sh" >/dev/null; fi \
   && echo "$(date -Is) $msg: submitted $name with $n GPU(s)" >> "$P/docs/WATCH.txt"
 exit 0
