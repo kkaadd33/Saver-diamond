@@ -1,4 +1,5 @@
 from functools import partial
+import os
 from pathlib import Path
 import shutil
 import time
@@ -187,6 +188,7 @@ class Trainer(StateDictMixin):
         sigma_distribution_cfg = instantiate(cfg.denoiser.sigma_distribution)
         actor_critic_loss_cfg = instantiate(cfg.actor_critic.actor_critic_loss)
         self.agent.setup_training(sigma_distribution_cfg, actor_critic_loss_cfg, rl_env)
+        self._rl_env = rl_env
 
         # Training state (things to be saved/restored)
         self.epoch = 0
@@ -332,6 +334,8 @@ class Trainer(StateDictMixin):
             cfg = getattr(self._cfg, name).training
             if self.epoch > cfg.start_after_epochs:
                 steps = cfg.steps_first_epoch if self.epoch == 1 else cfg.steps_per_epoch
+                if name == "actor_critic" and os.environ.get("SAVER_ARM") in ("averaged", "dgmask", "rndmask"):  # A3.7 Averaged model, A4 masks
+                    self._rl_env.sampler.refresh()
                 to_log += self.train_component(name, steps)
         return to_log
 

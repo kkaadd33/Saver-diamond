@@ -1,6 +1,7 @@
 from collections import namedtuple
 from dataclasses import dataclass
 import math
+import os
 from typing import List, Optional, Tuple, Union
 
 import torch
@@ -74,15 +75,21 @@ class ActorCritic(nn.Module):
 
     def forward(self) -> LossAndLogs:
         c = self.loss_cfg
-        _, act, rew, end, trunc, logits_act, val, val_bootstrap, _ = self.env_loop.send(c.backup_every)
+        _, act, rew, end, trunc, logits_act, val, val_bootstrap, infos = self.env_loop.send(c.backup_every)
 
         d = Categorical(logits=logits_act)
         entropy = d.entropy().mean()
 
-        lambda_returns = compute_lambda_returns(rew, end, trunc, val_bootstrap, c.gamma, c.lambda_)
+        tau = torch.stack([i["tau"] for i in infos], dim=1) if "tau" in infos[0] else None  # Truncate, LucidWM-form (A3.7)
+        lambda_returns = compute_lambda_returns(rew, end, trunc, val_bootstrap, c.gamma, c.lambda_, tau)
 
-        loss_actions = (-d.log_prob(act) * (lambda_returns - val).detach()).mean()
-        loss_values = c.weight_value_loss * F.mse_loss(val, lambda_returns)
+        keep, extra = loss_mask(rew, end, trunc, val_bootstrap, infos, c)   # A4: None for every other arm
+        if keep is None:
+            loss_actions = (-d.log_prob(act) * (lambda_returns - val).detach()).mean()
+            loss_values = c.weight_value_loss * F.mse_loss(val, lambda_returns)
+        else:
+            loss_actions = (-d.log_prob(act) * (lambda_returns - val).detach() * keep).sum() / keep.sum()
+            loss_values = c.weight_value_loss * ((val - lambda_returns) ** 2 * keep).sum() / keep.sum()
         loss_entropy = -c.weight_entropy_loss * entropy
 
         loss = loss_actions + loss_entropy + loss_values
@@ -93,6 +100,7 @@ class ActorCritic(nn.Module):
             "loss_entropy": loss_entropy.detach(),
             "loss_values": loss_values.detach(),
             "loss_total": loss.detach(),
+            **extra,
         }
 
         return loss, metrics
@@ -113,6 +121,33 @@ class ActorCriticEncoder(nn.Module):
         return self.encoder(x)
 
 
+MASK_RATE = 0.31   # A4: share of the batch's imagined steps with no actor and no critic loss
+
+
+@torch.no_grad()
+def loss_mask(rew: Tensor, end: Tensor, trunc: Tensor, val_bootstrap: Tensor, infos: list, c) -> Tuple[Optional[Tensor], dict]:
+    """A4 (saver_atari/PLAN_AGENT.md). dgmask: dG = |G^shadow - G^main|, lambda-returns from each rollout's expected reward and its own
+    critic bootstraps, same end/trunc; the top MASK_RATE of the B x T steps get keep 0. rndmask: the same count, at random. Else None."""
+    arm = os.environ.get("SAVER_ARM", "")
+    if arm not in ("dgmask", "rndmask"):
+        return None, {}
+    n = round(MASK_RATE * rew.numel())
+    if arm == "dgmask":
+        rm, rs, vs = (torch.stack([i[k] for i in infos], dim=1) for k in ("rhat_main", "rhat_shadow", "val_shadow"))
+        gm = compute_lambda_returns(rm, end, trunc, val_bootstrap, c.gamma, c.lambda_, clip=False)
+        gs = compute_lambda_returns(rs, end, trunc, vs, c.gamma, c.lambda_, clip=False)
+        score = (gs - gm).abs()
+    else:
+        score = torch.rand(rew.shape, device=rew.device)
+    keep = torch.ones(rew.numel(), device=rew.device)
+    keep[score.flatten().topk(n).indices] = 0
+    keep = keep.view(rew.shape)
+    extra = {"masked_frac": 1 - keep.mean()}
+    if arm == "dgmask":
+        extra["dG_mean"] = score.mean()
+    return keep, extra
+
+
 @torch.no_grad()
 def compute_lambda_returns(
     rew: Tensor,
@@ -121,23 +156,27 @@ def compute_lambda_returns(
     val_bootstrap: Tensor,
     gamma: float,
     lambda_: float,
+    tau: Optional[Tensor] = None,
+    clip: bool = True,
 ) -> Tensor:
     assert rew.ndim == 2 and rew.size() == end.size() == trunc.size() == val_bootstrap.size()
 
-    rew = rew.sign()  # clip reward
+    rew = rew.sign() if clip else rew.float()  # clip reward (A4 dG uses the unclipped expected reward)
 
     end_or_trunc = (end + trunc).clip(max=1)
     not_end = 1 - end
     not_trunc = 1 - trunc
 
-    lambda_returns = rew + not_end * gamma * (not_trunc * (1 - lambda_) + trunc) * val_bootstrap
+    lam = lambda_ if tau is None else lambda_ * tau  # lambda_t = lambda x tau_t: the recursion compounds it along the rollout
+    lambda_returns = rew + not_end * gamma * (not_trunc * (1 - lam) + trunc) * val_bootstrap
 
     if lambda_ == 0:
         return lambda_returns
 
     last = val_bootstrap[:, -1]
     for t in reversed(range(rew.size(1))):
-        lambda_returns[:, t] += end_or_trunc[:, t].logical_not() * gamma * lambda_ * last
+        lam_t = lam if tau is None else lam[:, t]
+        lambda_returns[:, t] += end_or_trunc[:, t].logical_not() * gamma * lam_t * last
         last = lambda_returns[:, t]
 
     return lambda_returns
