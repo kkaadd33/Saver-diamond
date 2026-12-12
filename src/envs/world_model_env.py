@@ -1,3 +1,5 @@
+from pathlib import Path
+import os
 from dataclasses import dataclass
 from typing import Any, Dict, Generator, List, Tuple
 
@@ -31,7 +33,11 @@ class WorldModelEnv:
         cfg: WorldModelEnvConfig,
         return_denoising_trajectory: bool = False,
     ) -> None:
-        self.sampler = DiffusionSampler(denoiser, cfg.diffusion_sampler)
+        if os.environ.get('SAVER_IMAGINATION') == '1':   # SAVER overlay (saver_atari/PLAN_AGENT.md)
+            from saver_sampler import SaverSampler
+            self.sampler = SaverSampler(denoiser, cfg.diffusion_sampler, Path(os.environ.get('SAVER_SNAP_DIR', 'checkpoints/agent_versions')))
+        else:
+            self.sampler = DiffusionSampler(denoiser, cfg.diffusion_sampler)
         self.rew_end_model = rew_end_model
         self.horizon = cfg.horizon
         self.return_denoising_trajectory = return_denoising_trajectory
