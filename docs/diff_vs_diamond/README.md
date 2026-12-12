@@ -11,6 +11,6 @@ Two patch files show every line we added or changed on top of it:
 - `first_version_vs_diamond_5bcd159.patch`: the first version (score each imagined frame, regenerate the flagged ones). 2 files:
   `src/envs/world_model_env.py` and the new file `src/saver_sampler.py`. The full tree is in `code_saver/`.
 
-To rebuild the code we run: clone DIAMOND at 5bcd159 and apply the patch with `git apply`.
+In the patches, paths under `code/` are the original files and paths under `code_saver2/` or `code_saver/` are ours.
 With every option switched off, the patched code trains bit-for-bit like the original in a short test
 (`saver_atari/RESULT_r6_equivalence.md`).
