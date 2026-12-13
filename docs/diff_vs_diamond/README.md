@@ -1,6 +1,6 @@
 # What we changed in DIAMOND
 
-Base: the official DIAMOND code at commit 5bcd159 (https://github.com/eloialonso/diamond). It is not copied into this repository.
+Base: the official DIAMOND code at commit 5bcd159 (https://github.com/eloialonso/diamond). It is on the branch `diamond-original`; the branches `method-current` and `method-first-version` show the same changes as commits on top of it.
 
 Two patch files show every line we added or changed on top of it:
 
